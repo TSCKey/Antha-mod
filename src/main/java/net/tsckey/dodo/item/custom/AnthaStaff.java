@@ -111,6 +111,12 @@ public class AnthaStaff extends SwordItem {
         return stack.isDamageable() && stack.getDamage() >= stack.getMaxDamage() - 1;
     }
 
+    /** Losing durability shouldn't make the staff dip out of view, which would hide the start of the twirl. */
+    @Override
+    public boolean allowComponentsUpdateAnimation(PlayerEntity player, Hand hand, ItemStack oldStack, ItemStack newStack) {
+        return oldStack.getDamage() == newStack.getDamage();
+    }
+
     @Override
     public UseAction getUseAction(ItemStack stack) {
         return UseAction.SPEAR;

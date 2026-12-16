@@ -34,6 +34,10 @@ public class AnthaStaffProjectileEntity extends PersistentProjectileEntity {
     private static final TrackedData<Direction> LANDED_SIDE =
             DataTracker.registerData(AnthaStaffProjectileEntity.class, TrackedDataHandlerRegistry.FACING);
 
+    /** The thrown item, sent to clients so they can draw its enchantment glint. */
+    private static final TrackedData<ItemStack> DISPLAYED_STACK =
+            DataTracker.registerData(AnthaStaffProjectileEntity.class, TrackedDataHandlerRegistry.ITEM_STACK);
+
     /** Same pull as a trident with Loyalty III. */
     private static final int RETURN_STRENGTH = 3;
 
@@ -47,17 +51,23 @@ public class AnthaStaffProjectileEntity extends PersistentProjectileEntity {
 
     public AnthaStaffProjectileEntity(World world, LivingEntity thrower, ItemStack stack) {
         super(ModEntities.Antha_Staff, thrower, world, stack, null);
+        dataTracker.set(DISPLAYED_STACK, getItemStack().copy());
     }
 
     @Override
     protected void initDataTracker(DataTracker.Builder builder) {
         super.initDataTracker(builder);
         builder.add(LANDED_SIDE, Direction.UP);
+        builder.add(DISPLAYED_STACK, getDefaultItemStack());
     }
 
     @Override
     protected ItemStack getDefaultItemStack() {
         return new ItemStack(ModItems.Antha_Staff);
+    }
+
+    public ItemStack getDisplayedStack() {
+        return dataTracker.get(DISPLAYED_STACK);
     }
 
     public float getRenderingRotation() {
@@ -197,6 +207,7 @@ public class AnthaStaffProjectileEntity extends PersistentProjectileEntity {
     @Override
     public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
+        dataTracker.set(DISPLAYED_STACK, getItemStack().copy());
         hasHit = nbt.getBoolean("HasHit");
         if (nbt.contains("LandedSide")) {
             dataTracker.set(LANDED_SIDE, Direction.byId(nbt.getByte("LandedSide")));

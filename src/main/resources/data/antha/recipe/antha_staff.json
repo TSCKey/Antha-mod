@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "H",
+    "R",
+    "H"
+  ],
+  "key": {
+    "H": {
+      "item": "antha:antha_head"
+    },
+    "R": {
+      "item": "antha:antha_rod"
+    }
+  },
+  "result": {
+    "id": "antha:antha_staff",
+    "count": 1
+  }
+}

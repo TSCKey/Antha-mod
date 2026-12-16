@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_antha_rod": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "antha:antha_rod"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "antha:antha_staff"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_antha_rod"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "antha:antha_staff"
+    ]
+  }
+}

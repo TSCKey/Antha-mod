@@ -8,6 +8,7 @@ import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.render.item.ItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import net.tsckey.dodo.Antha;
@@ -32,8 +33,8 @@ public class AnthaStaffProjectileRenderer extends EntityRenderer<AnthaStaffProje
             matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(entity.getRenderingRotation() * 5f));
             matrices.translate(0, -1.0f, 0);
         } else {
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(entity.groundedOffset.getY()));
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(entity.groundedOffset.getX()));
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(groundedYaw(entity.getLandedSide())));
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(groundedPitch(entity.getLandedSide())));
             matrices.translate(0, -1.0f, 0);
         }
 
@@ -45,9 +46,22 @@ public class AnthaStaffProjectileRenderer extends EntityRenderer<AnthaStaffProje
         super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
     }
 
+    private static float groundedPitch(Direction side) {
+        return switch (side) {
+            case UP -> 285f;
+            case DOWN -> 115f;
+            default -> 215f;
+        };
+    }
 
-
-
+    private static float groundedYaw(Direction side) {
+        return switch (side) {
+            case NORTH -> 0f;
+            case EAST -> -90f;
+            case WEST -> 90f;
+            default -> 180f;
+        };
+    }
 
     @Override
     public Identifier getTexture(AnthaStaffProjectileEntity entity) {

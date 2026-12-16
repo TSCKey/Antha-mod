@@ -1,5 +1,13 @@
 {
   "item.antha.antha_head": "Antha Head",
+  "item.antha.antha_rod": "Antha Rod",
   "item.antha.antha_staff": "Antha",
-  "entity.antha.antha_staff": "Antha"
+  "item.antha.antha_staff.mode": "Mode: %s",
+  "item.antha.antha_staff.mode.throw": "Throw",
+  "item.antha.antha_staff.mode.riptide": "Riptide",
+  "item.antha.antha_staff.switch_hint": "Sneak + use to switch mode",
+  "entity.antha.antha_staff": "Antha",
+  "death.attack.antha.staff_explosion": "%1$s was blown up by a staff",
+  "death.attack.antha.staff_explosion.player": "%1$s was blown up by %2$s",
+  "death.attack.antha.staff_explosion.item": "%1$s was blown up by %2$s using %3$s"
 }

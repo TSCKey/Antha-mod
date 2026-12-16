@@ -18,6 +18,26 @@ repositories {
 	// for more information about repositories.
 }
 
+sourceSets {
+	gametest {
+		compileClasspath += main.compileClasspath + main.output
+		runtimeClasspath += main.runtimeClasspath + main.output
+	}
+}
+
+loom {
+	runs {
+		// Runs the automated in-world tests: gradlew runGametest
+		gametest {
+			server()
+			name "Game Test"
+			source sourceSets.gametest
+			vmArg "-Dfabric-api.gametest"
+			runDir "build/gametest"
+		}
+	}
+}
+
 fabricApi {
 	configureDataGeneration {
 		client = true

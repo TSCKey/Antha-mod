@@ -1,5 +1,8 @@
 {
 	"credit": "Made with Blockbench",
+	"overrides": [
+		{"predicate": {"throwing": 1}, "model": "antha:item/antha_staff_throwing"}
+	],
 	"texture_size": [64, 64],
 	"textures": {
 		"0": "antha:item/antha_staff",
@@ -249,7 +252,7 @@
 		},
 		"ground": {
 			"rotation": [91, -131, -5],
-			"scale": [0.6, 1.69, 0.6]
+			"scale": [0.14, 0.28, 0.16]
 		},
 		"gui": {
 			"rotation": [0, 6, -44],

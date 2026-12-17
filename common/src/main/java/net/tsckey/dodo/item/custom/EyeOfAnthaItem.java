@@ -26,12 +26,14 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 *///?}
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.tsckey.dodo.Antha;
 import net.tsckey.dodo.block.ModBlocks;
 import net.tsckey.dodo.entity.custom.EyeOfAnthaEntity;
+import net.tsckey.dodo.world.ArkPiece;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -41,8 +43,6 @@ public class EyeOfAnthaItem extends Item {
     public static final TagKey<Structure> LOCATED = TagKey.create(Registries.STRUCTURE, Antha.id("eye_of_antha_located"));
     /** The same reach as an Eye of Ender. */
     private static final int SEARCH_RADIUS = 100;
-    /** From the middle of the ark's height to just above its spawn block, so the eye never drops inside the hull. */
-    private static final int ABOVE_DECK = 5;
 
     public EyeOfAnthaItem(Properties settings) {
         super(settings);
@@ -90,6 +90,18 @@ public class EyeOfAnthaItem extends Item {
         BlockPos corner = found.getFirst();
         StructureStart start = world.getChunk(corner.getX() >> 4, corner.getZ() >> 4, ChunkStatus.STRUCTURE_STARTS)
                 .getStartForStructure(found.getSecond().value());
-        return start != null && start.isValid() ? start.getBoundingBox().getCenter().above(ABOVE_DECK) : corner;
+        return start != null && start.isValid() ? aboveSpawnBlock(start) : corner;
+    }
+
+    /** So the eye never drops inside the hull. */
+    public static BlockPos aboveSpawnBlock(StructureStart ark) {
+        for (StructurePiece piece : ark.getPieces()) {
+            if (piece instanceof ArkPiece half) {
+                for (var block : half.template().filterBlocks(half.templatePosition(), half.placeSettings(), ModBlocks.Antha_Spawn_Block)) {
+                    return block.pos().above();
+                }
+            }
+        }
+        return ark.getBoundingBox().getCenter();
     }
 }

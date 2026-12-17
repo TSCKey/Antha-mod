@@ -1,6 +1,10 @@
-# Replacing the ark
+# Changing the ark
 
-The ark is two structure files, which you can overwrite with your own build:
+`tools/build_ark.py` sculpts the ark and writes both of its structure files. To change the ship, edit the script
+and run `python tools/build_ark.py preview.png` in the project folder; the picture shows it from three sides.
+`gradlew :fabric:1.21.1:runClientCheck -Pcheck=ark` then takes photos of it in the game.
+
+You can also overwrite the two files with a build of your own:
 
 - `common/src/main/resources/data/antha/structure/ark/bow.nbt` (front half)
 - `common/src/main/resources/data/antha/structure/ark/stern.nbt` (back half)
@@ -18,5 +22,9 @@ Rules for both halves:
   that side, so leave a free spot there.
 - Leave about 10 blocks of open air above the deck, so Antha can fly around it.
 
-Air is skipped when the ark is placed. The placeholder is 15 × 11 × 30 per half,
-with the deck on layer 7 and the spawn block on top of it, at the first layer of the stern.
+Air is skipped when the ark is placed. The ship is 23 × 24 blocks, 40 long for the bow and 32 for the stern, with
+the deck on layer 10 and the spawn block on top of it, at the first layer of the stern.
+
+Everything inside the two boxes is protected, including the air: survival players can't place or break blocks there,
+and explosions, fire and snow don't affect it. Creative players can still change it. The game only knows about arks
+that generated with the world, so one placed with `/place` isn't protected.

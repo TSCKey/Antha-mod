@@ -16,7 +16,7 @@ public class AnthaHoverGoal extends AnthaGoal {
     public static final double RISE_FROM = 2.95;
     public static final double RISE_TO = 2.0;
     private static final int MAX_LANDING_TICKS = 60;
-    /** Wider than the ship, so he circles around it. */
+    /** Wider than the deck, so he circles around it. */
     private static final double RADIUS = 12.0;
     private static final double HEIGHT = 7.0;
     private static final double TICKS_PER_LAP = 130.0;

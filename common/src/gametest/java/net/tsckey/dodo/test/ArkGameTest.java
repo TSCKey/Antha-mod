@@ -10,7 +10,14 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
@@ -22,15 +29,22 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.tsckey.dodo.Antha;
 import net.tsckey.dodo.block.AnthaSpawnBlock;
 import net.tsckey.dodo.block.ModBlocks;
+import net.tsckey.dodo.item.custom.EyeOfAnthaItem;
+import net.tsckey.dodo.world.ArkPiece;
+import net.tsckey.dodo.world.ArkProtection;
 import net.tsckey.dodo.world.ArkStructure;
 
+import java.util.List;
 import java.util.OptionalInt;
 
 public class ArkGameTest {
@@ -49,19 +63,19 @@ public class ArkGameTest {
         StructureTemplate bow = piece(context, "bow");
         StructureTemplate stern = piece(context, "stern");
         for (Vec3i size : new Vec3i[]{bow.getSize(), stern.getSize()}) {
-            context.assertTrue(size.getX() == 15 && size.getZ() <= 48 && size.getY() <= 48, "piece size " + size);
+            context.assertTrue(size.getX() == 23 && size.getY() == 24 && size.getZ() <= 48, "piece size " + size);
         }
-        context.assertTrue(bow.getSize().getZ() + stern.getSize().getZ() == 60, "the ark should be 60 long");
+        context.assertTrue(bow.getSize().getZ() + stern.getSize().getZ() == 72, "the ark should be 72 long");
         context.assertTrue(count(bow, ModBlocks.Antha_Spawn_Block) + count(stern, ModBlocks.Antha_Spawn_Block) == 1, "one spawn block");
         var spawnBlock = stern.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), ModBlocks.Antha_Spawn_Block).get(0);
-        context.assertTrue(spawnBlock.pos().equals(new BlockPos(7, 7, 0)), "on top of the deck, at " + spawnBlock.pos());
-        context.assertTrue(stern.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.SPRUCE_PLANKS).stream()
-                .anyMatch(info -> info.pos().equals(new BlockPos(7, 6, 0))), "a plank under it");
+        context.assertTrue(spawnBlock.pos().equals(new BlockPos(11, 10, 0)), "on top of the deck, at " + spawnBlock.pos());
+        context.assertTrue(stern.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.POLISHED_BLACKSTONE).stream()
+                .anyMatch(info -> info.pos().equals(new BlockPos(11, 9, 0))), "deck under it");
         for (Rotation rotation : Rotation.values()) {
             var turned = stern.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings().setRotation(rotation), ModBlocks.Antha_Spawn_Block).get(0);
             context.assertTrue(turned.state().getValue(AnthaSpawnBlock.FACING) == rotation.rotate(Direction.NORTH), "should face the bow");
         }
-        context.assertTrue(count(bow, Blocks.SPRUCE_FENCE) > 20 && count(stern, Blocks.SPRUCE_FENCE) > 20, "railing");
+        context.assertTrue(count(bow, Blocks.NETHER_BRICK_FENCE) > 20 && count(stern, Blocks.NETHER_BRICK_FENCE) > 20, "railing");
         context.assertTrue(count(bow, Blocks.LADDER) + count(stern, Blocks.LADDER) + count(bow, Blocks.CHAIN) + count(stern, Blocks.CHAIN) == 0, "no way up");
         context.succeed();
     }
@@ -84,6 +98,78 @@ public class ArkGameTest {
         BlockPos pos = new BlockPos(2, 2, 2);
         context.setBlock(pos, state);
         context.assertFalse(Blocks.SNOW.defaultBlockState().canSurvive(context.getLevel(), context.absolutePos(pos.above())), "snow would cover it");
+        context.succeed();
+    }
+
+    /**
+     * Tells the game that half an ark is high above the test, out of the way of other tests, without building it.
+     * Returns a spot on its deck with a plank as the floor.
+     */
+    private static BlockPos arkAbove(GameTestHelper context) {
+        ServerLevel world = context.getLevel();
+        BlockPos corner = context.absolutePos(new BlockPos(0, 80, 0));
+        Structure ark = world.registryAccess().registryOrThrow(Registries.STRUCTURE).get(ARK);
+        ArkPiece piece = new ArkPiece(world.getStructureManager(), Antha.id("ark/bow"), Rotation.NONE, corner);
+        BlockPos spot = corner.offset(2, 10, 2);
+        ChunkPos chunk = new ChunkPos(spot);
+        world.getChunk(chunk.x, chunk.z).setStartForStructure(ark, new StructureStart(ark, chunk, 0, new PiecesContainer(List.of(piece))));
+        world.getChunk(chunk.x, chunk.z).addReferenceForStructure(ark, chunk.toLong());
+        world.setBlockAndUpdate(spot.below(), Blocks.DARK_OAK_PLANKS.defaultBlockState());
+        return spot;
+    }
+
+    private static void useOnTop(Player player, ItemStack stack, BlockPos floor) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false)));
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
+    public void arkCannotBeChanged(GameTestHelper context) {
+        ServerLevel world = context.getLevel();
+        BlockPos spot = arkAbove(context);
+        BlockPos floor = spot.below();
+        BlockPos elsewhere = context.absolutePos(new BlockPos(2, 3, 2));
+        world.setBlockAndUpdate(elsewhere.below(), Blocks.DARK_OAK_PLANKS.defaultBlockState());
+        Player player = AnthaGameTests.player(context);
+        context.assertTrue(ArkProtection.isArk(world, spot) && !ArkProtection.isArk(world, elsewhere), "where the ark is");
+
+        useOnTop(player, new ItemStack(Items.STONE, 5), floor);
+        context.assertTrue(world.getBlockState(spot).isAir() && player.getMainHandItem().getCount() == 5, "no placing on the ark");
+        useOnTop(player, new ItemStack(Items.FLINT_AND_STEEL), floor);
+        context.assertTrue(world.getBlockState(spot).isAir(), "no fires on the ark");
+        context.assertFalse(player.mayUseItemAt(spot, Direction.UP, new ItemStack(Items.WATER_BUCKET)), "no buckets on the ark");
+        context.assertTrue(player.blockActionRestricted(world, floor, GameType.SURVIVAL), "no breaking on the ark");
+
+        useOnTop(player, new ItemStack(Items.STONE, 5), elsewhere.below());
+        context.assertTrue(world.getBlockState(elsewhere).is(Blocks.STONE), "placing works elsewhere");
+        context.assertFalse(player.blockActionRestricted(world, elsewhere, GameType.SURVIVAL), "breaking works elsewhere");
+
+        player.getAbilities().instabuild = true;
+        context.assertFalse(player.blockActionRestricted(world, floor, GameType.CREATIVE), "creative players may break");
+        useOnTop(player, new ItemStack(Items.STONE, 5), floor);
+        context.assertTrue(world.getBlockState(spot).is(Blocks.STONE), "creative players may build");
+        context.succeed();
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
+    public void arkKeepsOutSnowFireAndExplosions(GameTestHelper context) {
+        ServerLevel world = context.getLevel();
+        BlockPos spot = arkAbove(context);
+        BlockPos horns = spot.atY(context.absolutePos(new BlockPos(0, 80 + 24, 0)).getY());
+        world.setBlockAndUpdate(horns.below(), Blocks.BLACKSTONE.defaultBlockState());
+        BlockPos elsewhere = context.absolutePos(new BlockPos(2, 3, 2));
+        world.setBlockAndUpdate(elsewhere.below(), Blocks.DARK_OAK_PLANKS.defaultBlockState());
+        for (Block block : new Block[]{Blocks.SNOW, Blocks.FIRE}) {
+            context.assertFalse(block.defaultBlockState().canSurvive(world, spot), block + " on the deck");
+            context.assertTrue(block.defaultBlockState().canSurvive(world, elsewhere), block + " elsewhere");
+        }
+        context.assertFalse(ArkProtection.isArk(world, horns), "the horns should end below this");
+        context.assertFalse(Blocks.SNOW.defaultBlockState().canSurvive(world, horns), "snow on the horns");
+
+        world.explode(null, spot.getX() + 0.5, spot.getY() + 0.5, spot.getZ() + 0.5, 3, Level.ExplosionInteraction.TNT);
+        context.assertTrue(world.getBlockState(spot.below()).is(Blocks.DARK_OAK_PLANKS), "the deck should survive explosions");
+        world.explode(null, elsewhere.getX() + 0.5, elsewhere.getY() + 0.5, elsewhere.getZ() + 0.5, 3, Level.ExplosionInteraction.TNT);
+        context.assertTrue(world.getBlockState(elsewhere.below()).isAir(), "explosions work elsewhere");
         context.succeed();
     }
 
@@ -131,7 +217,9 @@ public class ArkGameTest {
                 // The ark measures every fourth block, so a peak in between can be slightly higher.
                 context.assertTrue(clearance >= 57 && clearance <= 80, "floats " + clearance + " above ground at " + box);
                 context.assertTrue(box.maxY() < 320, "cut off at the build limit: " + box);
-                context.assertTrue(start.getPieces().size() == 2 && box.getXSpan() * box.getZSpan() == 900, "two joined halves: " + box);
+                context.assertTrue(start.getPieces().size() == 2 && box.getXSpan() * box.getZSpan() == 23 * 72, "two joined halves: " + box);
+                BlockPos eyeTarget = EyeOfAnthaItem.aboveSpawnBlock(start);
+                context.assertTrue(box.isInside(eyeTarget) && eyeTarget.getY() == box.minY() + 11, "eyes should fly to the deck, not " + eyeTarget);
             }
         }
         context.assertTrue(found >= 12, "only " + found + " arks in " + tried + " snowy spots");

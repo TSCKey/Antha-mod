@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_antha_upgrade_smithing_template": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "antha:antha_upgrade_smithing_template"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "antha:antha_upgrade_smithing_template"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_antha_upgrade_smithing_template"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "antha:antha_upgrade_smithing_template"
+    ]
+  }
+}

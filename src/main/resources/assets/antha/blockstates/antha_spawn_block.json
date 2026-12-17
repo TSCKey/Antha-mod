@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "antha:block/antha_spawn_block"
+    },
+    "facing=east": {
+      "model": "antha:block/antha_spawn_block",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "antha:block/antha_spawn_block",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "antha:block/antha_spawn_block",
+      "y": 270
+    }
+  }
+}

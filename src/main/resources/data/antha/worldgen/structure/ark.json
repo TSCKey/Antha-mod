@@ -1,0 +1,26 @@
+{
+  "type": "antha:ark",
+  "biomes": "#antha:has_structure/ark",
+  "step": "surface_structures",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    },
+    "creature": {
+      "bounding_box": "full",
+      "spawns": []
+    },
+    "ambient": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "bow": "antha:ark/bow",
+  "stern": "antha:ark/stern",
+  "clearance": {
+    "type": "minecraft:uniform",
+    "min_inclusive": 60,
+    "max_inclusive": 80
+  }
+}

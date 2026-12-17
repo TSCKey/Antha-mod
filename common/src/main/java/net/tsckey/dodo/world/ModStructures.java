@@ -1,0 +1,17 @@
+package net.tsckey.dodo.world;
+
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
+import net.tsckey.dodo.Antha;
+import net.tsckey.dodo.ModContent;
+
+public class ModStructures {
+    public static final StructureType<ArkStructure> ARK = () -> ArkStructure.CODEC;
+    public static final StructurePieceType ARK_PIECE = (StructurePieceType.StructureTemplateType) ArkPiece::new;
+
+    public static void register(ModContent.Registrar registrar) {
+        registrar.register(BuiltInRegistries.STRUCTURE_TYPE, Antha.id("ark"), ARK);
+        registrar.register(BuiltInRegistries.STRUCTURE_PIECE, Antha.id("ark_piece"), ARK_PIECE);
+    }
+}

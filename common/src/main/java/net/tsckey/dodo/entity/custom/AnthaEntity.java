@@ -1,0 +1,247 @@
+package net.tsckey.dodo.entity.custom;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.AnimationState;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.tsckey.dodo.entity.ModDamageTypes;
+import net.tsckey.dodo.entity.ModEntities;
+import net.tsckey.dodo.entity.ai.AnthaChargeGoal;
+import net.tsckey.dodo.entity.ai.AnthaExecutionGoal;
+import net.tsckey.dodo.entity.ai.AnthaHoverGoal;
+import net.tsckey.dodo.entity.ai.AnthaMeleeGoal;
+import net.tsckey.dodo.entity.ai.AnthaRoarGoal;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+/** The boss. {@link AnthaFight} runs the fight; the goals move him and carry out his attacks. */
+public class AnthaEntity extends Monster {
+    /** Damage before armor, the same on every difficulty. */
+    public static final float PUNCH_DAMAGE = 16.0F;
+    public static final float KICK_DAMAGE = 18.0F;
+    public static final float CHARGE_DAMAGE = 23.0F;
+    public static final float LIGHTNING_DAMAGE = 14.0F;
+
+    public static final double BASE_HEALTH = 200.0;
+
+    private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(AnthaEntity.class, EntityDataSerializers.INT);
+
+    private final AnthaFight fight = new AnthaFight(this);
+
+    /** Client only: one running animation per action. */
+    private final Map<AnthaAction, AnimationState> animations = new EnumMap<>(AnthaAction.class);
+
+    public AnthaEntity(EntityType<? extends AnthaEntity> type, Level world) {
+        super(type, world);
+        xpReward = 50;
+        for (AnthaAction action : AnthaAction.values()) {
+            animations.put(action, new AnimationState());
+        }
+    }
+
+    public static AttributeSupplier.Builder createAnthaAttributes() {
+        return createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, BASE_HEALTH)
+                .add(Attributes.MOVEMENT_SPEED, 0.32)
+                .add(Attributes.FOLLOW_RANGE, AnthaFight.ARENA_RADIUS)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.8)
+                .add(Attributes.STEP_HEIGHT, 1.0)
+                .add(Attributes.ATTACK_DAMAGE, PUNCH_DAMAGE);
+    }
+
+    /** Hides Antha inside his spawn block, ready to rise out of it, and starts the fight. */
+    public static AnthaEntity summon(ServerLevel world, BlockPos spawnBlock) {
+        AnthaEntity antha = new AnthaEntity(ModEntities.ANTHA, world);
+        Vec3 start = spawnBlock.above().getBottomCenter().add(0, -AnthaHoverGoal.RISE_FROM, 0);
+        antha.moveTo(start.x, start.y, start.z, 0.0F, 0.0F);
+        antha.setFlying(true);
+        antha.setAction(AnthaAction.RISE);
+        antha.fight.begin(world, spawnBlock);
+        antha.fight.faceClosestPlayer(world);
+        world.addFreshEntity(antha);
+        return antha;
+    }
+
+    public static boolean isActiveAt(ServerLevel world, BlockPos spawnBlock) {
+        return !world.getEntities(ModEntities.ANTHA, new AABB(spawnBlock).inflate(AnthaFight.ARENA_RADIUS * 2),
+                antha -> antha.isAlive() && spawnBlock.equals(antha.fight.getHome())).isEmpty();
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new AnthaHoverGoal(this));
+        goalSelector.addGoal(1, new AnthaRoarGoal(this));
+        goalSelector.addGoal(2, new AnthaExecutionGoal(this));
+        goalSelector.addGoal(3, new AnthaChargeGoal(this));
+        goalSelector.addGoal(4, new AnthaMeleeGoal(this));
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ACTION, AnthaAction.IDLE.ordinal());
+    }
+
+    public AnthaFight getFight() {
+        return fight;
+    }
+
+    public AnthaAction getAction() {
+        return AnthaAction.byId(entityData.get(ACTION));
+    }
+
+    public void setAction(AnthaAction action) {
+        entityData.set(ACTION, action.ordinal());
+    }
+
+    public AnimationState getAnimation(AnthaAction action) {
+        return animations.get(action);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
+        super.onSyncedDataUpdated(data);
+        if (ACTION.equals(data) && level().isClientSide) {
+            animations.values().forEach(AnimationState::stop);
+            animations.get(getAction()).start(tickCount);
+        }
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        fight.tick((ServerLevel) level());
+    }
+
+    /** Hurts someone with one of Antha's own damage types. Returns false if it was blocked or ignored. */
+    public boolean hit(LivingEntity target, ResourceKey<DamageType> type, float amount) {
+        return target.hurt(ModDamageTypes.of(level(), type, this), amount);
+    }
+
+    public void knockBack(LivingEntity target, double strength) {
+        target.knockback(strength, getX() - target.getX(), getZ() - target.getZ());
+        target.hurtMarked = true;
+    }
+
+    public void turnTowards(Vec3 point) {
+        float yaw = (float) (Mth.atan2(point.z - getZ(), point.x - getX()) * Mth.RAD_TO_DEG) - 90.0F;
+        setYRot(yaw);
+        setYBodyRot(yaw);
+        setYHeadRot(yaw);
+    }
+
+    /** Free flight ignores gravity and blocks. */
+    public void setFlying(boolean flying) {
+        setNoGravity(flying);
+        noPhysics = flying;
+    }
+
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return fight.isHovering() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || super.isInvulnerableTo(source);
+    }
+
+    @Override
+    public boolean causeFallDamage(float fallDistance, float damageMultiplier, DamageSource source) {
+        return false;
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        fight.end();
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        fight.end();
+        super.remove(reason);
+    }
+
+    @Override
+    public void stopSeenByPlayer(ServerPlayer player) {
+        super.stopSeenByPlayer(player);
+        fight.hideBossBar(player);
+    }
+
+    /** Only {@link AnthaFight} decides when he leaves, apart from Peaceful difficulty. */
+    @Override
+    public boolean requiresCustomPersistence() {
+        return true;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    protected boolean canRide(Entity entity) {
+        return false;
+    }
+
+    @Override
+    public boolean canUsePortal(boolean allowVehicles) {
+        return false;
+    }
+
+    @Override
+    public boolean canBeLeashed() {
+        return false;
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return SoundEvents.GOAT_SCREAMING_AMBIENT;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SoundEvents.GOAT_SCREAMING_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.GOAT_SCREAMING_DEATH;
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return super.getVoicePitch() * 0.6F;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag nbt) {
+        super.addAdditionalSaveData(nbt);
+        nbt.put("Fight", fight.toNbt());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag nbt) {
+        super.readAdditionalSaveData(nbt);
+        if (nbt.contains("Fight")) {
+            fight.readNbt(nbt.getCompound("Fight"));
+        }
+    }
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "antha_gametest",
+  "version": "1.0.0",
+  "name": "Antha Game Tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "net.tsckey.dodo.test.AnthaGameTests"
+    ]
+  },
+  "depends": {
+    "antha": "*"
+  }
+}

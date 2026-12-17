@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "antha_check",
+  "version": "1.0.0",
+  "name": "Antha Client Check",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "net.tsckey.dodo.fabric.check.FabricClientCheck"
+    ]
+  },
+  "depends": {
+    "antha": "*"
+  }
+}

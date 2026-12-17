@@ -16,6 +16,7 @@ Fabric needs [Fabric API](https://modrinth.com/mod/fabric-api). Nothing else is 
 - Where Minecraft versions differ, the code has Stonecutter comments such as `//? if >=1.21 {`. The files are checked in as 1.21.1.
 - The data files are in the 1.21.1 format too. `gradle/data-1.20.gradle.kts` converts them for 1.20.1.
 - `stonecutter.properties.toml` has all version numbers.
+- `tools/build_staffs.py` sculpts and paints the staff variants. Edit and run it instead of their models and textures.
 
 The build needs Java 25, and downloads other Java versions when a Minecraft version needs them.
 

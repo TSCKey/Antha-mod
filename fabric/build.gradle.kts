@@ -72,6 +72,12 @@ tasks {
         filesMatching(listOf("fabric.mod.json", "*.mixins.json")) { expand(values) }
     }
 
+    // Anything an earlier run left lying around could end up in another test's arena.
+    matching { it.name == "runGametest" }.configureEach {
+        val world = file("build/gametest/world")
+        doFirst { world.deleteRecursively() }
+    }
+
     withType<Jar> {
         from(rootProject.file("LICENSE")) { rename { "${it}_antha" } }
     }

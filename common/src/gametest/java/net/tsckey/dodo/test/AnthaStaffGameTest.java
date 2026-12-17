@@ -16,6 +16,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -293,26 +294,47 @@ public class AnthaStaffGameTest {
 
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
     public void staffHasConfiguredStats(GameTestHelper context) {
-        Player player = player(context, new Vec3(4, 3, 1), new ItemStack(ModItems.Antha_Staff));
-        player.tick();
-        equal(context, 11, (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE), "attack damage");
-        equal(context, 1, (float) player.getAttributeValue(Attributes.ATTACK_SPEED), "attack speed");
-        ItemStack stack = player.getMainHandItem();
-        equal(context, 367, stack.getMaxDamage(), "durability");
-        equal(context, 1, stack.getMaxStackSize(), "stack size");
-        context.assertTrue(ModItems.Antha_Staff.isValidRepairItem(stack, new ItemStack(ModItems.Antha_Head)), "heads should repair the staff");
+        for (Item item : ModItems.STAFFS) {
+            Player player = player(context, new Vec3(4, 3, 1), new ItemStack(item));
+            player.tick();
+            equal(context, 11, (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE), item + " attack damage");
+            equal(context, 1, (float) player.getAttributeValue(Attributes.ATTACK_SPEED), item + " attack speed");
+            ItemStack stack = player.getMainHandItem();
+            equal(context, 367, stack.getMaxDamage(), item + " durability");
+            equal(context, 1, stack.getMaxStackSize(), item + " stack size");
+            context.assertTrue(item.isValidRepairItem(stack, new ItemStack(ModItems.Antha_Head)), "heads should repair " + item);
+        }
         context.succeed();
     }
 
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
     public void acceptsSwordEnchantmentsOnly(GameTestHelper context) {
-        ItemStack staff = new ItemStack(ModItems.Antha_Staff);
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
-        context.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).holders().forEach(entry ->
-                context.assertTrue(entry.value().canEnchant(sword) == entry.value().canEnchant(staff),
-                        entry.key().location() + " should treat the staff like a sword"));
-        context.assertTrue(enchantment(context, Enchantments.SWEEPING_EDGE)/*? if >=1.21 {*/.value()/*?}*/.canEnchant(staff), "sweeping edge");
-        context.assertFalse(enchantment(context, Enchantments.RIPTIDE)/*? if >=1.21 {*/.value()/*?}*/.canEnchant(staff), "riptide");
+        for (Item item : ModItems.STAFFS) {
+            ItemStack staff = new ItemStack(item);
+            context.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).holders().forEach(entry ->
+                    context.assertTrue(entry.value().canEnchant(sword) == entry.value().canEnchant(staff),
+                            entry.key().location() + " should treat " + item + " like a sword"));
+            context.assertTrue(enchantment(context, Enchantments.SWEEPING_EDGE)/*? if >=1.21 {*/.value()/*?}*/.canEnchant(staff), "sweeping edge");
+            context.assertFalse(enchantment(context, Enchantments.RIPTIDE)/*? if >=1.21 {*/.value()/*?}*/.canEnchant(staff), "riptide");
+        }
+        context.succeed();
+    }
+
+    /** A thrown variant has to look like itself on every client, and come back as itself. */
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
+    public void thrownVariantsStayThemselves(GameTestHelper context) {
+        for (Item item : ModItems.STAFFS) {
+            Player thrower = player(context, new Vec3(4, 3, 4), ItemStack.EMPTY);
+            AnthaStaffProjectileEntity staff = fire(context, thrower, new ItemStack(item), new Vec3(4, 4, 4), Vec3.ZERO);
+            AnthaStaffProjectileEntity loaded = new AnthaStaffProjectileEntity(ModEntities.Antha_Staff, context.getLevel());
+            loaded.load(staff.saveWithoutId(new CompoundTag()));
+            staff.discard();
+            for (AnthaStaffProjectileEntity thrown : List.of(staff, loaded)) {
+                context.assertTrue(thrown.getDisplayedStack().is(item), "a thrown " + item + " looks like " + thrown.getDisplayedStack());
+                context.assertTrue(thrown.getPickupItemStackOrigin().is(item), "a thrown " + item + " comes back as " + thrown.getPickupItemStackOrigin());
+            }
+        }
         context.succeed();
     }
 }

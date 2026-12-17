@@ -46,7 +46,7 @@ import java.util.function.BooleanSupplier;
 /**
  * Plays through the mod in a real client and takes pictures, so that every loader and Minecraft version can be compared.
  * A developer tool that never ships: gradlew :fabric:1.21.1:runClientCheck -Pcheck=staff
- * Scenarios: fight, entrance, entrance_night, eye, looks, staff. Pictures land in build/client-check/screenshots.
+ * Scenarios: fight, entrance, entrance_night, eye, looks, staff, staffs. Pictures land in build/client-check/screenshots.
  */
 public class ClientCheck {
     static final String SCENARIO = System.getProperty("antha.check", "fight");
@@ -83,7 +83,7 @@ public class ClientCheck {
             if (mc.screen instanceof AccessibilityOnboardingScreen) { mc.options.onboardAccessibility = false; mc.setScreen(new TitleScreen()); }
             if (mc.screen instanceof TitleScreen && mc.getOverlay() == null && ++tick > 20) {
                 started = true; ignoreInput(); mc.options.pauseOnLostFocus = false; mc.options.renderDistance().set(12);
-                switch (SCENARIO) { case "fight" -> plan(); case "entrance", "entrance_night", "eye" -> entrance(); case "looks" -> looks(); case "staff" -> staff(); default -> throw new IllegalArgumentException("No such check: " + SCENARIO); }
+                switch (SCENARIO) { case "fight" -> plan(); case "entrance", "entrance_night", "eye" -> entrance(); case "looks" -> looks(); case "staff" -> staff(); case "staffs" -> staffs(); default -> throw new IllegalArgumentException("No such check: " + SCENARIO); }
                 String name = "check" + System.currentTimeMillis();
                 mc.createWorldOpenFlows().createFreshLevel(name, new LevelSettings(name, GameType.SPECTATOR, false, Difficulty.HARD, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                         new WorldOptions(20261216L, true, false), WorldPresets::createNormalWorldDimensions/*? if >=1.21 {*/, mc.screen/*?}*/);
@@ -280,6 +280,33 @@ public class ClientCheck {
         wait(6, "mode", () -> { shot("staff_mode"); LOG.info("mode after sneak-use {}", net.tsckey.dodo.item.custom.AnthaStaff.getMode(mc.player.getMainHandItem())); mc.options.keyShift.setDown(false); });
         wait(10, "gui", () -> { mc.options.guiScale().set(4); mc.resizeDisplay(); mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); });
         wait(10, "gui", () -> { shot("staff_gui"); LOG.info("ALL DONE"); });
+        wait(10, "end", () -> {});
+    }
+    /** Every staff variant: held, from the side, up close, thrown and in the inventory. */
+    void staffs() {
+        look = false;
+        var first = net.minecraft.client.CameraType.FIRST_PERSON; var front = net.minecraft.client.CameraType.THIRD_PERSON_FRONT;
+        List<String> names = List.of("slayed_staff", "kalkabot_staff", "nasnas_staff", "miraj_staff");
+        wait(60, "joined", () -> { cmd("gamerule doDaylightCycle false"); cmd("time set 6000"); cmd("weather clear"); cmd("gamerule doMobSpawning false"); cmd("gamerule sendCommandFeedback false");
+            cmd("fill -12 199 -24 12 199 12 snow_block"); cmd("gamemode survival @a"); cmd("effect give @a resistance infinite 5 true"); tp(0.5, 200, 6.5, "180 0"); });
+        for (String name : names) {
+            wait(5, name, () -> { cmd("item replace entity @a weapon.mainhand with antha:" + name); view(first); });
+            wait(40, name, () -> { shot(name + "_first"); view(front); }); wait(10, name, () -> { shot(name + "_third"); view(first); mc.options.keyUse.setDown(true); });
+            wait(20, name, () -> { shot(name + "_charge"); mc.options.keyUse.setDown(false); });
+            wait(4, name, () -> shot(name + "_thrown"));
+            wait(60, name, () -> LOG.info("{} back in hand: {}", name, mc.player.getMainHandItem()));
+        }
+        wait(5, "close", () -> { cmd("gamemode spectator @a"); mc.options.hideGui = true; });
+        for (int i = 0; i < names.size(); i++) { int x = 40 * i; String name = names.get(i);
+            wait(5, name, () -> tp(x + .9, 252.1 - 1.62, 2.4, "160 0"));
+            wait(30, name, () -> cmd("summon item_display " + x + " 250 0 {item:{id:\"antha:" + name + "\"," + COUNT + "},transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[2f,2f,2f]},brightness:{sky:15,block:0}}"));
+            wait(20, name, () -> shot(name + "_close"));
+            wait(5, name, () -> tp(x - 1.7, 252.4 - 1.62, 1.8, "223 5")); wait(20, name, () -> shot(name + "_corner"));
+            wait(5, name, () -> tp(x + 6.2, 250 - 1.62, 0, "90 0")); wait(20, name, () -> shot(name + "_side"));
+        }
+        wait(5, "gui", () -> { mc.options.hideGui = false; cmd("gamemode survival @a"); tp(0.5, 200, 6.5, "180 0"); for (String name : names) cmd("give @a antha:" + name); });
+        wait(30, "gui", () -> { mc.options.guiScale().set(4); mc.resizeDisplay(); mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); });
+        wait(10, "gui", () -> { shot("staffs_gui"); LOG.info("ALL DONE"); });
         wait(10, "end", () -> {});
     }
     void entrance() {

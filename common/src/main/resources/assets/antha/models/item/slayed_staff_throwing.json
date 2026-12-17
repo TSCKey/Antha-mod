@@ -1,0 +1,25 @@
+{
+  "parent": "antha:item/slayed_staff",
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [10, 0, 180],
+      "translation": [0, -1.25, 1],
+      "scale": [0.64, 0.64, 0.64]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [10, 0, 180],
+      "translation": [0, -1.25, 1],
+      "scale": [0.64, 0.64, 0.64]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, 1, 210],
+      "translation": [8.25, 10.25, -2.75],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 1, 210],
+      "translation": [8.25, 10.25, -2.75],
+      "scale": [0.5, 0.5, 0.5]
+    }
+  }
+}

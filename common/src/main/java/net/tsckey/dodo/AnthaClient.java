@@ -1,0 +1,61 @@
+package net.tsckey.dodo;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.GoatRenderer;
+import net.minecraft.client.renderer.item.ClampedItemPropertyFunction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Item;
+import net.tsckey.dodo.entity.ModEntities;
+import net.tsckey.dodo.entity.client.AnthaModel;
+import net.tsckey.dodo.entity.client.AnthaRenderer;
+import net.tsckey.dodo.entity.client.AnthaStaffProjectileRenderer;
+import net.tsckey.dodo.entity.client.AnthaTitleCard;
+import net.tsckey.dodo.entity.client.EyeOfAnthaRenderer;
+import net.tsckey.dodo.item.ModItems;
+import net.tsckey.dodo.item.client.StaffTwirl;
+
+import java.util.function.BiConsumer;
+import java.util.function.Supplier;
+
+/** What the client needs from the mod. Each loader hooks these up in its own way. */
+public final class AnthaClient {
+    private AnthaClient() {
+    }
+
+    public static void registerRenderers(RendererRegistrar registrar) {
+        registrar.register(ModEntities.Antha_Staff, AnthaStaffProjectileRenderer::new);
+        registrar.register(ModEntities.ANTHA, AnthaRenderer::new);
+        registrar.register(ModEntities.ANTHA_GOAT, GoatRenderer::new);
+        registrar.register(ModEntities.EYE_OF_ANTHA, EyeOfAnthaRenderer::new);
+    }
+
+    public static void registerModelLayers(BiConsumer<ModelLayerLocation, Supplier<LayerDefinition>> registrar) {
+        registrar.accept(AnthaModel.LAYER, AnthaModel::getTexturedModelData);
+    }
+
+    /** Lets the item model switch to its throwing pose while the staff is being charged. */
+    public static void registerItemProperties(ItemPropertyRegistrar registrar) {
+        registrar.register(ModItems.Antha_Staff, ResourceLocation.withDefaultNamespace("throwing"),
+                (stack, world, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
+    }
+
+    public static void endTick(Minecraft client) {
+        AnthaTitleCard.tick(client);
+        StaffTwirl.tick(client);
+    }
+
+    @FunctionalInterface
+    public interface RendererRegistrar {
+        <T extends Entity> void register(EntityType<? extends T> type, EntityRendererProvider<T> renderer);
+    }
+
+    @FunctionalInterface
+    public interface ItemPropertyRegistrar {
+        void register(Item item, ResourceLocation id, ClampedItemPropertyFunction property);
+    }
+}

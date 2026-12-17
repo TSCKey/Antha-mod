@@ -1,0 +1,36 @@
+{
+	"schemaVersion": 1,
+	"id": "antha",
+	"version": "${version}",
+	"name": "Antha",
+	"description": "${description}",
+	"authors": [
+		"TSCKey and Dodo!"
+	],
+	"contact": {
+		"sources": "https://github.com/TSCKey/Antha-mod"
+	},
+	"license": "MIT",
+	"icon": "assets/antha/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"net.tsckey.dodo.fabric.AnthaFabric"
+		],
+		"client": [
+			"net.tsckey.dodo.fabric.client.AnthaFabricClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "antha.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=${loader}",
+		"minecraft": "${minecraft}",
+		"java": ">=${java}",
+		"fabric-api": "*"
+	}
+}

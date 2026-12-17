@@ -2,8 +2,8 @@
 
 The ark is two structure files, which you can overwrite with your own build:
 
-- `src/main/resources/data/antha/structure/ark/bow.nbt` (front half)
-- `src/main/resources/data/antha/structure/ark/stern.nbt` (back half)
+- `common/src/main/resources/data/antha/structure/ark/bow.nbt` (front half)
+- `common/src/main/resources/data/antha/structure/ark/stern.nbt` (back half)
 
 Rules for both halves:
 

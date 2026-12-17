@@ -1,0 +1,44 @@
+package net.tsckey.dodo.item;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
+import net.tsckey.dodo.block.ModBlocks;
+
+import java.util.List;
+
+/** Where the mod's items go in the creative inventory. */
+public final class ModCreativeTabs {
+    private static final ResourceKey<CreativeModeTab> INGREDIENTS = vanilla("ingredients");
+    private static final ResourceKey<CreativeModeTab> COMBAT = vanilla("combat");
+    private static final ResourceKey<CreativeModeTab> FUNCTIONAL_BLOCKS = vanilla("functional_blocks");
+    public static final List<ResourceKey<CreativeModeTab>> CHANGED = List.of(INGREDIENTS, COMBAT, FUNCTIONAL_BLOCKS);
+
+    private ModCreativeTabs() {
+    }
+
+    private static ResourceKey<CreativeModeTab> vanilla(String name) {
+        return ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.withDefaultNamespace(name));
+    }
+
+    public static void addTo(ResourceKey<CreativeModeTab> tab, Entries entries) {
+        if (tab == INGREDIENTS) {
+            entries.add(ModItems.Antha_Head);
+            entries.addAfter(Items.ENDER_EYE, ModItems.Antha_Eye);
+            entries.addAfter(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, ModItems.Antha_Upgrade);
+        } else if (tab == COMBAT) {
+            entries.addAfter(Items.TRIDENT, ModItems.Antha_Staff);
+        } else if (tab == FUNCTIONAL_BLOCKS) {
+            entries.add(ModBlocks.Antha_Spawn_Block);
+        }
+    }
+
+    public interface Entries {
+        void add(ItemLike item);
+
+        void addAfter(ItemLike existing, ItemLike item);
+    }
+}

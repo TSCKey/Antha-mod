@@ -1,0 +1,25 @@
+# Every version number used by the build.
+mod.id = "antha"
+mod.version = "1.0.0"
+mod.group = "net.tsckey.dodo"
+mod.description = "A haunted ark in the snow, the one-eyed Deceiver who waits on it, and a staff worth fighting him for."
+
+deps.fabric_loader = "0.20.1"
+# The oldest Fabric Loader players can use.
+mod.min_fabric_loader = "0.16.10"
+loomx.loom_version = "1.19.7"
+
+["1.21.1"]
+mod.java = "21"
+
+[common."1.21.1"]
+deps.neoform = "1.21.1-20240808.144430"
+
+[fabric."1.21.1"]
+mod.minecraft = "1.21.1"
+deps.fabric_api = "0.116.17+1.21.1"
+
+[neoforge."1.21.1"]
+mod.minecraft = "[1.21.1]"
+mod.min_neoforge = "21.1"
+deps.neoforge = "21.1.268"

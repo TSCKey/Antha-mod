@@ -47,8 +47,13 @@ way to make the Antha Staff. Beating him should be possible in full diamond armo
 
 ## Ark
 
-- About 60 × 15 blocks: open main deck, small cabin, spawn block in the middle of
-  the deck, low railing around the edge. Stored as two pieces of at most 48 blocks.
+- Modelled on the user's picture: a goat skull with one glowing eye and curling horns for
+  a bow, a gray stone hull with black ribs and a jagged red vein, four legs on each side
+  and a spiked tail. 72 blocks long, 23 wide and 24 tall; the open deck is 15 wide, with a
+  low railing and the spawn block near its middle. Stored as two pieces of at most 48
+  blocks, written by `tools/build_ark.py`.
+- Survival players can't place or break blocks on it, at any time. Explosions and fire
+  don't damage it, and snow never settles on it. Creative players can change it.
 - Biomes: snowy plains, snowy taiga, ice spikes, snowy slopes, frozen peaks.
 - The bottom of the hull is 60–80 blocks above the highest ground under the hull
   *(highest ground is proposed)*. The ground is sampled every 4 blocks.
@@ -57,7 +62,7 @@ way to make the Antha Staff. Beating him should be possible in full diamond armo
 - Spacing 80 and separation 20 chunks, the same as the woodland mansion.
 - No way up. No natural mob spawns on it *(proposed)*.
 - Works with `/locate`. Only appears in newly generated chunks.
-- The placeholder is replaced by overwriting the two piece files. Their sizes and
+- The ship is replaced by overwriting the two piece files. Their sizes and
   the join between them are written down next to the files.
 
 ## Antha
@@ -144,7 +149,7 @@ goat damage. They can't be bred or milked, and drop no horns, items or experienc
 
 ## Non-goals
 
-Higher staff tiers, ark loot, a hand-built ark, custom sounds or music, and any
+Higher staff tiers, ark loot, custom sounds or music, and any
 new dependency.
 
 ## Approaches

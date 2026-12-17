@@ -21,6 +21,7 @@
   "block.antha.antha_spawn_block": "Antha Spawn Block",
   "block.antha.antha_spawn_block.active": "Antha is already here",
   "block.antha.antha_spawn_block.peaceful": "Antha won't come in Peaceful difficulty",
+  "structure.antha.ark.protected": "The ark can't be changed",
   "entity.antha.antha": "Antha",
   "bossbar.antha.antha": "The Deceiver",
   "entity.antha.antha_goat": "Antha Goat",

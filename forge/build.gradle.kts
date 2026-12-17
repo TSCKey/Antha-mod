@@ -106,7 +106,7 @@ tasks {
             "loader" to sc.properties["mod.min_forge"],
             "minecraft" to sc.properties["mod.minecraft"],
             "java" to sc.properties["mod.java"],
-            "mixins" to "\"PlayerMixin\"",
+            "mixins" to ", \"PlayerMixin\"",
             "refmap" to "\n\t\"refmap\": \"antha.refmap.json\",",
         )
         inputs.properties(values)

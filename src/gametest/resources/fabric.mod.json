@@ -9,6 +9,7 @@
       "net.tsckey.dodo.test.AnthaStaffGameTest",
       "net.tsckey.dodo.test.AnthaItemsGameTest",
       "net.tsckey.dodo.test.ArkGameTest",
+      "net.tsckey.dodo.test.EyeOfAnthaGameTest",
       "net.tsckey.dodo.test.AnthaFightGameTest"
     ]
   },

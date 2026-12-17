@@ -12,6 +12,7 @@ import net.minecraft.registry.Registry;
 import net.tsckey.dodo.item.custom.AnthaStaff;
 import net.tsckey.dodo.item.custom.AnthaStaffStats;
 import net.tsckey.dodo.item.custom.AnthaToolMaterial;
+import net.tsckey.dodo.item.custom.EyeOfAnthaItem;
 import net.tsckey.dodo.item.custom.StaffMode;
 
 import java.util.List;
@@ -21,7 +22,7 @@ public class ModItems {
 
     public static final Item Antha_Upgrade = registerItem("antha_upgrade_smithing_template", createUpgradeTemplate());
 
-    public static final Item Antha_Eye = registerItem("eye_of_antha", new Item(new Item.Settings()));
+    public static final Item Antha_Eye = registerItem("eye_of_antha", new EyeOfAnthaItem(new Item.Settings()));
 
     public static final Item Antha_Staff = registerItem("antha_staff", new AnthaStaff(AnthaToolMaterial.BASIC, AnthaStaffStats.BASIC, new Item.Settings()
             .component(ModComponents.STAFF_MODE, StaffMode.THROW)

@@ -13,6 +13,7 @@ import net.tsckey.dodo.entity.custom.AnthaEntity;
 import net.tsckey.dodo.entity.custom.AnthaFight;
 import net.tsckey.dodo.entity.custom.AnthaGoatEntity;
 import net.tsckey.dodo.entity.custom.AnthaStaffProjectileEntity;
+import net.tsckey.dodo.entity.custom.EyeOfAnthaEntity;
 
 public class ModEntities {
     public static final EntityType<AnthaStaffProjectileEntity> Antha_Staff = Registry.register(Registries.ENTITY_TYPE,
@@ -29,6 +30,11 @@ public class ModEntities {
             Identifier.of(Antha.MOD_ID, "antha_goat"),
             EntityType.Builder.<AnthaGoatEntity>create(AnthaGoatEntity::new, SpawnGroup.MONSTER)
                     .dimensions(0.9F, 1.3F).maxTrackingRange(10).build());
+
+    public static final EntityType<EyeOfAnthaEntity> EYE_OF_ANTHA = Registry.register(Registries.ENTITY_TYPE,
+            Identifier.of(Antha.MOD_ID, "eye_of_antha"),
+            EntityType.Builder.<EyeOfAnthaEntity>create(EyeOfAnthaEntity::new, SpawnGroup.MISC)
+                    .dimensions(0.25F, 0.25F).maxTrackingRange(4).trackingTickInterval(4).build());
 
     public static void registerModEntities() {
         Antha.LOGGER.info("Registering Mod Entities for " + Antha.MOD_ID);

@@ -9,6 +9,7 @@ import net.tsckey.dodo.entity.client.AnthaModel;
 import net.tsckey.dodo.entity.client.AnthaRenderer;
 import net.tsckey.dodo.entity.client.AnthaStaffProjectileRenderer;
 import net.tsckey.dodo.entity.client.AnthaTitleCard;
+import net.tsckey.dodo.entity.client.EyeOfAnthaRenderer;
 import net.minecraft.client.item.ModelPredicateProviderRegistry;
 import net.minecraft.client.render.entity.GoatEntityRenderer;
 import net.minecraft.util.Identifier;
@@ -24,6 +25,7 @@ public class AnthaClient implements ClientModInitializer {
         EntityModelLayerRegistry.registerModelLayer(AnthaModel.LAYER, AnthaModel::getTexturedModelData);
         EntityRendererRegistry.register(ModEntities.ANTHA, AnthaRenderer::new);
         EntityRendererRegistry.register(ModEntities.ANTHA_GOAT, GoatEntityRenderer::new);
+        EntityRendererRegistry.register(ModEntities.EYE_OF_ANTHA, EyeOfAnthaRenderer::new);
         HauntedBlockModel.register();
         AnthaTitleCard.register();
         StaffTwirl.register();

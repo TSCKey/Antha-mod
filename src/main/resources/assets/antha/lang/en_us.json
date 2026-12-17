@@ -7,6 +7,8 @@
   "item.antha.antha_upgrade_smithing_template.base_slot_description": "Add a trident",
   "item.antha.antha_upgrade_smithing_template.additions_slot_description": "Add an Antha Head",
   "item.antha.eye_of_antha": "Eye of Antha",
+  "item.antha.eye_of_antha.no_ark": "The eye sees no ark in this world",
+  "entity.antha.eye_of_antha": "Eye of Antha",
   "item.antha.antha_staff": "Antha Staff",
   "item.antha.antha_staff.mode": "Mode: %s",
   "item.antha.antha_staff.mode.throw": "Throw",

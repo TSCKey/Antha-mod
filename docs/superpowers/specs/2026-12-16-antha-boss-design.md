@@ -29,6 +29,11 @@ way to make the Antha Staff. Beating him should be possible in full diamond armo
 ## Eye of Antha
 
 - Eye of Ender surrounded by 8 Packed Ice → 1 Eye of Antha.
+- Thrown anywhere but at the spawn block, it flies towards the nearest ark like an Eye of
+  Ender, with the same 1 in 5 chance to shatter. It aims just above the ark's spawn block,
+  and climbs about 30 blocks when the ark is right overhead. Without an ark in the world
+  it isn't used up and a message says so.
+- Look: the user's own picture, as a 32×32 texture.
 - Consumed when it summons Antha; not in creative *(proposed)*.
 - Refused and kept if an Antha is already active at that block, or on Peaceful
   *(proposed)*.

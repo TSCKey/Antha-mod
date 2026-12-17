@@ -19,7 +19,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+//? if >=1.21 {
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+//?} else {
+/*import net.minecraft.world.level.chunk.ChunkStatus;
+*///?}
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -63,7 +67,9 @@ public class EyeOfAnthaItem extends Item {
         world.gameEvent(GameEvent.PROJECTILE_SHOOT, eye.position(), GameEvent.Context.of(user));
         world.playSound(null, user.getX(), user.getY(), user.getZ(), SoundEvents.ENDER_EYE_LAUNCH, SoundSource.NEUTRAL,
                 1.0F, Mth.lerp(world.random.nextFloat(), 0.33F, 0.5F));
-        stack.consume(1, user);
+        if (!user.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
         user.awardStat(Stats.ITEM_USED.get(this));
         user.swing(hand, true);
         return InteractionResultHolder.success(stack);

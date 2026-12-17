@@ -4,13 +4,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.tsckey.dodo.Antha;
@@ -37,14 +35,14 @@ public class EyeOfAnthaGameTest {
     public void eyeLooksForArks(GameTestHelper context) {
         var structures = context.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE);
         var located = structures.getTag(EyeOfAnthaItem.LOCATED).orElseThrow();
-        context.assertTrue(located.size() == 1 && located.get(0).is(ResourceLocation.fromNamespaceAndPath(Antha.MOD_ID, "ark")), "should look for the ark only");
+        context.assertTrue(located.size() == 1 && located.get(0).is(Antha.id("ark")), "should look for the ark only");
         context.succeed();
     }
 
     /** The test world is flat and has no arks. */
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
     public void eyeIsKeptWithoutAnArk(GameTestHelper context) {
-        Player player = context.makeMockPlayer(GameType.SURVIVAL);
+        Player player = AnthaGameTests.player(context);
         player.setPos(context.absoluteVec(new Vec3(4, 3, 4)));
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.Antha_Eye, 2));
         ModItems.Antha_Eye.use(context.getLevel(), player, InteractionHand.MAIN_HAND);

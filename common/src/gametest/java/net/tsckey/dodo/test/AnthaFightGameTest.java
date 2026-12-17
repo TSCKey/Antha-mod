@@ -14,7 +14,9 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+//? if >=1.21 {
 import net.minecraft.server.network.CommonListenerCookie;
+//?}
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
@@ -84,11 +86,16 @@ public class AnthaFightGameTest {
 
     private static ServerPlayer join(GameTestHelper context, GameType mode, double x, double y, double z) {
         ServerLevel world = context.getLevel();
-        CommonListenerCookie data = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "fighter"), false);
-        ServerPlayer player = new ServerPlayer(world.getServer(), world, data.gameProfile(), data.clientInformation());
+        GameProfile profile = new GameProfile(UUID.randomUUID(), "fighter");
+        //? if >=1.21 {
+        CommonListenerCookie data = CommonListenerCookie.createInitial(profile, false);
+        ServerPlayer player = new ServerPlayer(world.getServer(), world, profile, data.clientInformation());
+        //?} else {
+        /*ServerPlayer player = new ServerPlayer(world.getServer(), world, profile);
+        *///?}
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
-        world.getServer().getPlayerList().placeNewPlayer(connection, player, data);
+        world.getServer().getPlayerList().placeNewPlayer(connection, player/*? if >=1.21 {*/, data/*?}*/);
         player.setGameMode(mode);
         Vec3 pos = context.absoluteVec(Vec3.atBottomCenterOf(HOME).add(x, 1 + y, z));
         player.teleportTo(pos.x, pos.y, pos.z);
@@ -151,10 +158,10 @@ public class AnthaFightGameTest {
         context.assertTrue(player.getMainHandItem().getCount() == 4, "a second eye during the lightning should be kept");
         context.runAtTickTime(15, () -> {
             context.assertTrue(anthas(context).size() == 1, "Antha should have appeared");
-            near(context, 200, anthas(context).getFirst().getMaxHealth(), 0, "health for one player");
+            near(context, 200, anthas(context).get(0).getMaxHealth(), 0, "health for one player");
             context.useBlock(HOME, player);
             context.assertTrue(player.getMainHandItem().getCount() == 4, "eye should be refused while he is active");
-            anthas(context).getFirst().discard();
+            anthas(context).get(0).discard();
             context.useBlock(HOME, player);
             context.assertTrue(player.getMainHandItem().getCount() == 3, "he can be summoned again");
         });
@@ -442,7 +449,11 @@ public class AnthaFightGameTest {
             context.assertTrue(antha.getFight().isBound(cheater) && !cheater.getAbilities().flying, "should be bound");
             near(context, antha.getFight().getDeck().y, cheater.getY(), 0.01, "should be on the deck");
             near(context, 0, cheater.getAttributeValue(Attributes.MOVEMENT_SPEED), 0, "walking speed");
+            //? if >=1.21 {
             near(context, 0, cheater.getAttributeValue(Attributes.JUMP_STRENGTH), 0, "jump strength");
+            //?} else {
+            /*context.assertTrue(cheater.getJumpBoostPower() + 0.42F > 1, "wraps around to a huge downward jump on the client");
+            *///?}
             Vec3 away = antha.getFight().getDeck().add(-5, 3, 0);
             cheater.teleportTo(away.x, away.y, away.z);
             cheater.getAbilities().flying = true;

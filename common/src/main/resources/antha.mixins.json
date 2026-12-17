@@ -1,0 +1,13 @@
+{
+	"required": true,${refmap}
+	"package": "net.tsckey.dodo.mixin",
+	"compatibilityLevel": "JAVA_${java}",
+	"mixins": [${mixins}],
+	"client": [
+		"client.ItemInHandRendererMixin",
+		"client.LivingEntityRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

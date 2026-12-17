@@ -97,7 +97,7 @@ public class AnthaGoatEntity extends Goat {
     }
 
     @Override
-    public boolean canBeLeashed() {
+    public boolean canBeLeashed(/*? if <1.21 {*//*Player player*//*?}*/) {
         return false;
     }
 
@@ -107,7 +107,7 @@ public class AnthaGoatEntity extends Goat {
     }
 
     @Override
-    protected int getBaseExperienceReward() {
+    /*? if >=1.21 {*/protected int getBaseExperienceReward()/*?} else {*//*public int getExperienceReward()*//*?}*/ {
         return 0;
     }
 

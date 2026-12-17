@@ -74,6 +74,8 @@ tasks {
             "loader" to sc.properties["mod.min_neoforge"],
             "minecraft" to sc.properties["mod.minecraft"],
             "java" to sc.properties["mod.java"],
+            "mixins" to "",
+            "refmap" to "",
         )
         inputs.properties(values)
         filesMatching(listOf("META-INF/neoforge.mods.toml", "*.mixins.json")) { expand(values) }

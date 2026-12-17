@@ -9,7 +9,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -51,6 +50,8 @@ import java.util.function.BooleanSupplier;
  */
 public class ClientCheck {
     static final String SCENARIO = System.getProperty("antha.check", "fight");
+    static final String RIPTIDE = /*? if >=1.21 {*/"[antha:staff_mode=riptide]"/*?} else {*//*"{StaffMode:riptide}"*//*?}*/;
+    static final String COUNT = /*? if >=1.21 {*/"count:1"/*?} else {*//*"Count:1b"*//*?}*/;
     static final Logger LOG = LoggerFactory.getLogger("CHECK");
     Minecraft mc; boolean started; int tick;
     record Step(BooleanSupplier ready, int timeout, String name, Runnable run) {}
@@ -62,7 +63,7 @@ public class ClientCheck {
     void until(BooleanSupplier b, int timeout, String name, Runnable r) { steps.add(new Step(b, timeout, name, r)); }
     MinecraftServer server() { return mc.getSingleplayerServer(); }
     ServerLevel world() { return server().overworld(); }
-    ServerPlayer sp() { return server().getPlayerList().getPlayers().getFirst(); }
+    ServerPlayer sp() { return server().getPlayerList().getPlayers().get(0); }
     void cmd(String c) { server().execute(() -> server().getCommands().performPrefixedCommand(server().createCommandSourceStack(), c)); }
     void on(Runnable r) { server().execute(() -> { try { r.run(); } catch (Throwable t) { LOG.error("server step", t); } }); }
     void shot(String n) { Screenshot.grab(mc.gameDirectory, n + ".png", mc.getMainRenderTarget(), t -> {}); LOG.info("shot {}", n); }
@@ -80,12 +81,12 @@ public class ClientCheck {
     void tick() {
         if (!started) {
             if (mc.screen instanceof AccessibilityOnboardingScreen) { mc.options.onboardAccessibility = false; mc.setScreen(new TitleScreen()); }
-            if (mc.screen instanceof TitleScreen && ++tick > 20) {
+            if (mc.screen instanceof TitleScreen && mc.getOverlay() == null && ++tick > 20) {
                 started = true; ignoreInput(); mc.options.pauseOnLostFocus = false; mc.options.renderDistance().set(12);
                 switch (SCENARIO) { case "fight" -> plan(); case "entrance", "entrance_night", "eye" -> entrance(); case "looks" -> looks(); case "staff" -> staff(); default -> throw new IllegalArgumentException("No such check: " + SCENARIO); }
                 String name = "check" + System.currentTimeMillis();
                 mc.createWorldOpenFlows().createFreshLevel(name, new LevelSettings(name, GameType.SPECTATOR, false, Difficulty.HARD, true, new GameRules(), WorldDataConfiguration.DEFAULT),
-                        new WorldOptions(20261216L, true, false), WorldPresets::createNormalWorldDimensions, mc.screen);
+                        new WorldOptions(20261216L, true, false), WorldPresets::createNormalWorldDimensions/*? if >=1.21 {*/, mc.screen/*?}*/);
             }
             return;
         }
@@ -132,7 +133,7 @@ public class ClientCheck {
     void findArk() {
         ServerLevel w = world();
         var reg = w.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        var entry = reg.getHolder(ResourceLocation.fromNamespaceAndPath("antha", "ark")).orElseThrow();
+        var entry = reg.getHolder(net.minecraft.resources.ResourceKey.create(Registries.STRUCTURE, net.tsckey.dodo.Antha.id("ark"))).orElseThrow();
         long t = System.nanoTime();
         var found = w.getChunkSource().getGenerator().findNearestMapStructure(w, HolderSet.direct(entry), w.getSharedSpawnPos(), 100, false);
         LOG.info("locate: {} in {} ms, from {}", found == null ? null : found.getFirst(), (System.nanoTime() - t) / 1_000_000, w.getSharedSpawnPos());
@@ -151,7 +152,7 @@ public class ClientCheck {
             highest = Math.max(highest, y);
         }
         ark = box;
-        LOG.info("ark box {} biome {} clearance {} spawn block {} blocks {}", box, w.getBiome(spawn.atY(highest)).getRegisteredName(), box.minY() - highest, spawn, blocks);
+        LOG.info("ark box {} biome {} clearance {} spawn block {} blocks {}", box, w.getBiome(spawn.atY(highest)).unwrapKey().orElseThrow().location(), box.minY() - highest, spawn, blocks);
         LOG.info("above spawn block: {}", w.getBlockState(spawn.above()));
     }
 
@@ -243,8 +244,8 @@ public class ClientCheck {
         wait(16, "roar", () -> {}); headShot("look_roar", 25, 3.4, -.3);
         wait(2, "night", () -> cmd("time set 18000"));
         wait(30, "night", () -> {}); headShot("look_night", 15, 3.5, -.3);
-        wait(2, "item", () -> { mc.setCameraEntity(mc.player); cmd("time set 6000"); cmd("kill @e[type=antha:antha]"); cmd("item replace entity @a weapon.mainhand with antha:antha_head"); cmd("summon item 0.5 200.5 4.2 {Item:{id:'antha:antha_head',count:1},PickupDelay:32767}");
-            cmd("setblock 1 201 3 stone"); cmd("setblock 2 201 3 stone"); cmd("summon item_frame 1 201 4 {Facing:3b,Item:{id:'antha:antha_head',count:1}}"); mc.options.hideGui = false; tp(0.5, 200, 6.5, "180 10"); });
+        wait(2, "item", () -> { mc.setCameraEntity(mc.player); cmd("time set 6000"); cmd("kill @e[type=antha:antha]"); cmd("item replace entity @a weapon.mainhand with antha:antha_head"); cmd("summon item 0.5 200.5 4.2 {Item:{id:'antha:antha_head'," + COUNT + "},PickupDelay:32767}");
+            cmd("setblock 1 201 3 stone"); cmd("setblock 2 201 3 stone"); cmd("summon item_frame 1 201 4 {Facing:3b,Item:{id:'antha:antha_head'," + COUNT + "}}"); mc.options.hideGui = false; tp(0.5, 200, 6.5, "180 10"); });
         wait(50, "held", () -> shot("item_held"));
         wait(3, "third", () -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
         wait(10, "third", () -> { shot("item_third"); mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); mc.options.guiScale().set(4); mc.resizeDisplay(); mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); });
@@ -268,7 +269,7 @@ public class ClientCheck {
         wait(5, "other slot", () -> { mc.player.getInventory().selected = 1; });
         for (int t : new int[]{2, 3, 5}) wait(t, "switch", () -> shot("staff_switch_" + t));
         for (var v : List.of(first, back)) {
-            wait(40, "mode", () -> { tp(0.5, 200, 6.5, "180 -20"); cmd("item replace entity @a weapon.mainhand with antha:antha_staff[antha:staff_mode=riptide]"); cmd("weather rain"); view(v); });
+            wait(40, "mode", () -> { tp(0.5, 200, 6.5, "180 -20"); cmd("item replace entity @a weapon.mainhand with antha:antha_staff" + RIPTIDE); cmd("weather rain"); view(v); });
             wait(60, "riptide charge", () -> mc.options.keyUse.setDown(true));
             wait(20, "riptide charge", () -> { shot("riptide_charge_" + v); mc.options.keyUse.setDown(false); });
             int[] age = {0};
@@ -276,7 +277,7 @@ public class ClientCheck {
         }
         wait(20, "sneak", () -> { view(first); tp(0.5, 200, 6.5, "180 0"); mc.options.keyShift.setDown(true); });
         wait(20, "sneak use", () -> mc.options.keyUse.setDown(true)); wait(2, "sneak use", () -> mc.options.keyUse.setDown(false));
-        wait(6, "mode", () -> { shot("staff_mode"); LOG.info("mode after sneak-use {}", mc.player.getMainHandItem().getComponents().get(net.tsckey.dodo.item.ModComponents.STAFF_MODE)); mc.options.keyShift.setDown(false); });
+        wait(6, "mode", () -> { shot("staff_mode"); LOG.info("mode after sneak-use {}", net.tsckey.dodo.item.custom.AnthaStaff.getMode(mc.player.getMainHandItem())); mc.options.keyShift.setDown(false); });
         wait(10, "gui", () -> { mc.options.guiScale().set(4); mc.resizeDisplay(); mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); });
         wait(10, "gui", () -> { shot("staff_gui"); LOG.info("ALL DONE"); });
         wait(10, "end", () -> {});

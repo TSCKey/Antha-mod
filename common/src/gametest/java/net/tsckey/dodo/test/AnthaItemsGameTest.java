@@ -1,20 +1,31 @@
 package net.tsckey.dodo.test;
 
+//? if >=1.21 {
 import net.minecraft.core.component.DataComponents;
+//?}
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+//? if >=1.21 {
 import net.minecraft.world.item.crafting.CraftingInput;
+//?} else {
+/*import net.minecraft.core.NonNullList;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.inventory.TransientCraftingContainer;
+*///?}
 import net.minecraft.world.item.crafting.RecipeType;
+//? if >=1.21 {
 import net.minecraft.world.item.crafting.SmithingRecipeInput;
+//?}
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -28,19 +39,54 @@ import java.util.List;
 
 public class AnthaItemsGameTest {
     private static ItemStack smith(GameTestHelper context, ItemStack base) {
-        SmithingRecipeInput input = new SmithingRecipeInput(new ItemStack(ModItems.Antha_Upgrade), base, new ItemStack(ModItems.Antha_Head));
+        //? if >=1.21 {
+        var input = new SmithingRecipeInput(new ItemStack(ModItems.Antha_Upgrade), base, new ItemStack(ModItems.Antha_Head));
+        //?} else {
+        /*var input = new SimpleContainer(new ItemStack(ModItems.Antha_Upgrade), base, new ItemStack(ModItems.Antha_Head), ItemStack.EMPTY);
+        *///?}
         return context.getLevel().getRecipeManager().getRecipeFor(RecipeType.SMITHING, input, context.getLevel())
-                .map(recipe -> recipe.value().assemble(input, context.getLevel().registryAccess())).orElse(ItemStack.EMPTY);
+                .map(recipe -> recipe/*? if >=1.21 {*/.value()/*?}*/.assemble(input, context.getLevel().registryAccess())).orElse(ItemStack.EMPTY);
     }
 
     private static ItemStack craft(GameTestHelper context, Item... grid) {
-        CraftingInput input = CraftingInput.of(3, 3, Arrays.stream(grid).map(ItemStack::new).toList());
+        //? if >=1.21 {
+        var input = CraftingInput.of(3, 3, Arrays.stream(grid).map(ItemStack::new).toList());
+        //?} else {
+        /*var input = new TransientCraftingContainer(null, 3, 3, NonNullList.of(ItemStack.EMPTY, Arrays.stream(grid).map(ItemStack::new).toArray(ItemStack[]::new)));
+        *///?}
         return context.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, context.getLevel())
-                .map(recipe -> recipe.value().assemble(input, context.getLevel().registryAccess())).orElse(ItemStack.EMPTY);
+                .map(recipe -> recipe/*? if >=1.21 {*/.value()/*?}*/.assemble(input, context.getLevel().registryAccess())).orElse(ItemStack.EMPTY);
     }
 
+    //? if >=1.21 {
     private static void enchant(GameTestHelper context, ItemStack stack, ResourceKey<Enchantment> key, int level) {
         stack.enchant(context.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(key), level);
+    }
+
+    private static int level(GameTestHelper context, ItemStack stack, ResourceKey<Enchantment> key) {
+        return EnchantmentHelper.getItemEnchantmentLevel(
+                context.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(key), stack);
+    }
+    //?} else {
+    /*private static void enchant(GameTestHelper context, ItemStack stack, Enchantment enchantment, int level) {
+        stack.enchant(enchantment, level);
+    }
+
+    private static int level(GameTestHelper context, ItemStack stack, Enchantment enchantment) {
+        return EnchantmentHelper.getItemEnchantmentLevel(enchantment, stack);
+    }
+    *///?}
+
+    private static int enchantments(ItemStack stack) {
+        return /*? if >=1.21 {*/stack.getEnchantments()/*?} else {*//*EnchantmentHelper.getEnchantments(stack)*//*?}*/.size();
+    }
+
+    static void name(ItemStack stack, String name) {
+        //? if >=1.21 {
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+        //?} else {
+        /*stack.setHoverName(Component.literal(name));
+        *///?}
     }
 
     private static void expect(GameTestHelper context, ItemStack stack, Item item, int count) {
@@ -59,23 +105,21 @@ public class AnthaItemsGameTest {
         ItemStack trident = new ItemStack(Items.TRIDENT);
         enchant(context, trident, Enchantments.UNBREAKING, 3);
         enchant(context, trident, Enchantments.MENDING, 1);
-        for (ResourceKey<Enchantment> removed : List.of(Enchantments.LOYALTY, Enchantments.RIPTIDE, Enchantments.CHANNELING,
+        for (var removed : List.of(Enchantments.LOYALTY, Enchantments.RIPTIDE, Enchantments.CHANNELING,
                 Enchantments.IMPALING, Enchantments.VANISHING_CURSE)) {
             enchant(context, trident, removed, 1);
         }
         trident.setDamageValue(42);
-        trident.set(DataComponents.CUSTOM_NAME, Component.literal("Poseidon"));
+        name(trident, "Poseidon");
 
         ItemStack staff = smith(context, trident);
         expect(context, staff, ModItems.Antha_Staff, 1);
-        ItemEnchantments kept = staff.getEnchantments();
-        var enchantments = context.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT);
-        context.assertTrue(kept.size() == 2, "expected 2 enchantments, got " + kept);
-        context.assertTrue(kept.getLevel(enchantments.getHolderOrThrow(Enchantments.UNBREAKING)) == 3, "unbreaking III should stay");
-        context.assertTrue(kept.getLevel(enchantments.getHolderOrThrow(Enchantments.MENDING)) == 1, "mending should stay");
+        context.assertTrue(enchantments(staff) == 2, "expected 2 enchantments, got " + enchantments(staff));
+        context.assertTrue(level(context, staff, Enchantments.UNBREAKING) == 3, "unbreaking III should stay");
+        context.assertTrue(level(context, staff, Enchantments.MENDING) == 1, "mending should stay");
         context.assertTrue(staff.getDamageValue() == 42, "damage should stay");
         context.assertTrue(staff.getHoverName().getString().equals("Poseidon"), "name should stay");
-        context.assertTrue(trident.getEnchantments().size() == 7, "the trident itself should not change");
+        context.assertTrue(enchantments(trident) == 7, "the trident itself should not change");
         context.succeed();
     }
 
@@ -95,19 +139,19 @@ public class AnthaItemsGameTest {
 
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
     public void upgradeIsInChests(GameTestHelper context) {
-        for (ResourceKey<LootTable> chest : List.of(BuiltInLootTables.NETHER_BRIDGE, BuiltInLootTables.END_CITY_TREASURE,
+        for (var chest : List.of(BuiltInLootTables.NETHER_BRIDGE, BuiltInLootTables.END_CITY_TREASURE,
                 BuiltInLootTables.ANCIENT_CITY, BuiltInLootTables.BASTION_TREASURE, BuiltInLootTables.BASTION_OTHER,
                 BuiltInLootTables.BASTION_BRIDGE, BuiltInLootTables.BASTION_HOGLIN_STABLE)) {
             int found = upgradesIn(context, chest, 2000);
             // 140 expected; this range is about 6 standard deviations wide on each side.
-            context.assertTrue(found > 70 && found < 210, chest.location() + " had " + found + " upgrades in 2000 chests");
+            context.assertTrue(found > 70 && found < 210, chest + " had " + found + " upgrades in 2000 chests");
         }
         context.assertTrue(upgradesIn(context, BuiltInLootTables.SIMPLE_DUNGEON, 2000) == 0, "dungeons should have none");
         context.succeed();
     }
 
-    private static int upgradesIn(GameTestHelper context, ResourceKey<LootTable> chest, int chests) {
-        LootTable table = context.getLevel().getServer().reloadableRegistries().getLootTable(chest);
+    private static int upgradesIn(GameTestHelper context, /*? if >=1.21 {*/ResourceKey<LootTable>/*?} else {*//*ResourceLocation*//*?}*/ chest, int chests) {
+        LootTable table = context.getLevel().getServer()./*? if >=1.21 {*/reloadableRegistries()/*?} else {*//*getLootData()*//*?}*/.getLootTable(chest);
         LootParams parameters = new LootParams.Builder(context.getLevel())
                 .withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST);
         int found = 0;

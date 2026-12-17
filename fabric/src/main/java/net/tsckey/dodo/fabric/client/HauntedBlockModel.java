@@ -37,8 +37,14 @@ public class HauntedBlockModel extends ForwardingBakedModel {
         BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.Antha_Spawn_Block, RenderType.cutoutMipped());
         ResourceLocation block = BuiltInRegistries.BLOCK.getKey(ModBlocks.Antha_Spawn_Block);
         ModelLoadingPlugin.register(plugin -> plugin.modifyModelAfterBake().register((model, context) -> {
+            //? if >=1.21 {
             ModelResourceLocation id = context.topLevelId();
-            if (model == null || id == null || !id.id().equals(block) || !RendererAccess.INSTANCE.hasRenderer()) {
+            boolean ours = id != null && id.id().equals(block);
+            //?} else {
+            /*boolean ours = context.id() instanceof ModelResourceLocation id
+                    && id.getNamespace().equals(block.getNamespace()) && id.getPath().equals(block.getPath());
+            *///?}
+            if (model == null || !ours || !RendererAccess.INSTANCE.hasRenderer()) {
                 return model;
             }
             return new HauntedBlockModel(model, RendererAccess.INSTANCE.getRenderer().materialFinder()

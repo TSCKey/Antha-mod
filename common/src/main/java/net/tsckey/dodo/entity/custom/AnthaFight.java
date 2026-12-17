@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -207,11 +208,11 @@ public class AnthaFight {
     }
 
     public Vec3 getSpawnBlockTop() {
-        return home == null ? antha.position() : home.above().getBottomCenter();
+        return home == null ? antha.position() : Vec3.atBottomCenterOf(home.above());
     }
 
     public Vec3 getDeck() {
-        return landing == null ? getSpawnBlockTop() : landing.getBottomCenter();
+        return landing == null ? getSpawnBlockTop() : Vec3.atBottomCenterOf(landing);
     }
 
     /** Next to a spawn block that stands on the deck, starting at its front. On top of one that is level with the deck. */
@@ -221,7 +222,7 @@ public class AnthaFight {
             BlockPos spot = spawnBlock.relative(side, 2);
             BlockPos floor = spot.below();
             if (world.getBlockState(floor).isFaceSturdy(world, floor, Direction.UP)
-                    && world.noCollision(antha, antha.getType().getDimensions().makeBoundingBox(spot.getBottomCenter()))) {
+                    && world.noCollision(antha, antha.getType().getDimensions().makeBoundingBox(Vec3.atBottomCenterOf(spot)))) {
                 return spot;
             }
         }
@@ -417,15 +418,24 @@ public class AnthaFight {
     }
 
     void readNbt(CompoundTag nbt) {
-        home = NbtUtils.readBlockPos(nbt, "Home").orElse(null);
-        landing = NbtUtils.readBlockPos(nbt, "Landing").orElse(null);
-        phase = Math.clamp(nbt.getInt("Phase"), 1, 3);
+        home = readPos(nbt, "Home");
+        landing = readPos(nbt, "Landing");
+        phase = Mth.clamp(nbt.getInt("Phase"), 1, 3);
         hovering = nbt.getBoolean("Hovering");
         hoverTicks = nbt.getInt("HoverTicks");
         roarPending = nbt.getBoolean("RoarPending");
         lastPlayerTime = nbt.getLong("LastPlayerTime");
         // He may have been saved in the middle of a flying move that won't be picked up again.
         antha.setFlying(false);
+    }
+
+    @Nullable
+    private static BlockPos readPos(CompoundTag nbt, String key) {
+        //? if >=1.21 {
+        return NbtUtils.readBlockPos(nbt, key).orElse(null);
+        //?} else {
+        /*return nbt.contains(key) ? NbtUtils.readBlockPos(nbt.getCompound(key)) : null;
+        *///?}
     }
 
     /** A spot lightning is about to hit, marked so players can step away. */

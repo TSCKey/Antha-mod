@@ -3,12 +3,10 @@ package net.tsckey.dodo.test;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -22,12 +20,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.tsckey.dodo.entity.ModEntities;
 import net.tsckey.dodo.entity.custom.AnthaStaffProjectileEntity;
-import net.tsckey.dodo.item.ModComponents;
 import net.tsckey.dodo.item.ModItems;
 import net.tsckey.dodo.item.custom.AnthaStaff;
 import net.tsckey.dodo.item.custom.StaffMode;
@@ -36,7 +32,7 @@ import java.util.List;
 
 public class AnthaStaffGameTest {
     private static Player player(GameTestHelper context, Vec3 pos, ItemStack held) {
-        Player player = context.makeMockPlayer(GameType.SURVIVAL);
+        Player player = AnthaGameTests.player(context);
         Vec3 abs = context.absoluteVec(pos);
         player.moveTo(abs.x, abs.y, abs.z, 0.0F, 0.0F);
         player.setItemInHand(InteractionHand.MAIN_HAND, held);
@@ -45,7 +41,7 @@ public class AnthaStaffGameTest {
 
     private static ItemStack staff(StaffMode mode) {
         ItemStack stack = new ItemStack(ModItems.Antha_Staff);
-        stack.set(ModComponents.STAFF_MODE, mode);
+        AnthaStaff.setMode(stack, mode);
         return stack;
     }
 
@@ -54,7 +50,7 @@ public class AnthaStaffGameTest {
         ItemStack stack = player.getMainHandItem();
         stack.use(context.getLevel(), player, InteractionHand.MAIN_HAND);
         if (player.isUsingItem()) {
-            stack.releaseUsing(context.getLevel(), player, stack.getUseDuration(player) - ticks);
+            stack.releaseUsing(context.getLevel(), player, stack.getUseDuration(/*? if >=1.21 {*/player/*?}*/) - ticks);
             player.stopUsingItem();
         }
     }
@@ -91,9 +87,15 @@ public class AnthaStaffGameTest {
         context.assertTrue(Math.abs(expected - actual) < 0.01F, what + ": expected " + expected + " but was " + actual);
     }
 
+    //? if >=1.21 {
     private static Holder<Enchantment> enchantment(GameTestHelper context, ResourceKey<Enchantment> key) {
         return context.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(key);
     }
+    //?} else {
+    /*private static Enchantment enchantment(GameTestHelper context, Enchantment enchantment) {
+        return enchantment;
+    }
+    *///?}
 
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
     public void thrownStaffExplodes(GameTestHelper context) {
@@ -124,13 +126,13 @@ public class AnthaStaffGameTest {
         ItemStack stack = staff(StaffMode.THROW);
         stack.enchant(enchantment(context, Enchantments.SHARPNESS), 5);
         stack.setDamageValue(40);
-        stack.set(DataComponents.CUSTOM_NAME, Component.literal("Bob"));
+        AnthaItemsGameTest.name(stack, "Bob");
         Player thrower = player(context, new Vec3(4, 2, 4), ItemStack.EMPTY);
         AnthaStaffProjectileEntity staff = fire(context, thrower, stack, new Vec3(4, 3, 4), new Vec3(0, -1, 0));
         context.runAtTickTime(20, () -> {
             staff.playerTouch(thrower);
             context.assertTrue(ItemStack.matches(stack, thrower.getMainHandItem()),
-                    "picked up staff should match the thrown one, got " + thrower.getMainHandItem().getComponents());
+                    "picked up staff should match the thrown one, got " + thrower.getMainHandItem());
             context.assertTrue(staff.isRemoved(), "the thrown staff should be gone after pickup");
             context.succeed();
         });
@@ -227,8 +229,8 @@ public class AnthaStaffGameTest {
         List<AnthaStaffProjectileEntity> thrown = context.getLevel().getEntitiesOfClass(AnthaStaffProjectileEntity.class,
                 player.getBoundingBox().inflate(3), Entity::isAlive);
         context.assertTrue(thrown.size() == 1, "expected one thrown staff, found " + thrown.size());
-        context.assertTrue(thrown.getFirst().getPickupItemStackOrigin().getDamageValue() == 1, "a throw should cost 1 durability");
-        thrown.getFirst().discard();
+        context.assertTrue(thrown.get(0).getPickupItemStackOrigin().getDamageValue() == 1, "a throw should cost 1 durability");
+        thrown.get(0).discard();
         context.succeed();
     }
 
@@ -308,9 +310,9 @@ public class AnthaStaffGameTest {
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
         context.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).holders().forEach(entry ->
                 context.assertTrue(entry.value().canEnchant(sword) == entry.value().canEnchant(staff),
-                        entry.getRegisteredName() + " should treat the staff like a sword"));
-        context.assertTrue(enchantment(context, Enchantments.SWEEPING_EDGE).value().canEnchant(staff), "sweeping edge");
-        context.assertFalse(enchantment(context, Enchantments.RIPTIDE).value().canEnchant(staff), "riptide");
+                        entry.key().location() + " should treat the staff like a sword"));
+        context.assertTrue(enchantment(context, Enchantments.SWEEPING_EDGE)/*? if >=1.21 {*/.value()/*?}*/.canEnchant(staff), "sweeping edge");
+        context.assertFalse(enchantment(context, Enchantments.RIPTIDE)/*? if >=1.21 {*/.value()/*?}*/.canEnchant(staff), "riptide");
         context.succeed();
     }
 }

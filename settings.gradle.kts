@@ -21,8 +21,9 @@ rootProject.name = "antha"
 // common holds the game code; every loader compiles it into its own jar, for each Minecraft version it supports.
 stonecutter {
     create(rootProject) {
-        branch("common") { versions("1.21.1") }
-        branch("fabric") { versions("1.21.1") }
+        branch("common") { versions("1.20.1", "1.21.1") }
+        branch("fabric") { versions("1.20.1", "1.21.1") }
+        branch("forge") { versions("1.20.1") }
         branch("neoforge") { versions("1.21.1") }
         vcsVersion = "1.21.1"
     }

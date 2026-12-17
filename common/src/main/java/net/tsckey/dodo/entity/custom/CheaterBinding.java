@@ -13,16 +13,30 @@ import net.tsckey.dodo.Antha;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+//? if <1.21 {
+/*import java.util.UUID;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+*///?}
 
 /**
  * Holds a creative player on the ground. Nothing here is saved with the player, so leaving the game while bound
  * can't leave them stuck.
  */
 class CheaterBinding {
+    //? if >=1.21 {
     private static final AttributeModifier STOP = new AttributeModifier(Antha.id("cheater_binding"),
             -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     private static final List<Holder<Attribute>> STOPPED =
             List.of(Attributes.MOVEMENT_SPEED, Attributes.JUMP_STRENGTH);
+    //?} else {
+    /*private static final AttributeModifier STOP = new AttributeModifier(UUID.fromString("5b0f4d3e-6a53-4c0e-9d5c-1d0f2b7a9e11"),
+            "Antha cheater binding", -1.0, AttributeModifier.Operation.MULTIPLY_TOTAL);
+    private static final List<Attribute> STOPPED = List.of(Attributes.MOVEMENT_SPEED);
+    // Players have no jump strength here, but this much Jump Boost wraps around and keeps them down instead.
+    private static final int NO_JUMP = 128;
+    private static final int NO_JUMP_TICKS = 5;
+    *///?}
 
     private final ServerPlayer player;
     private final Vec3 pos;
@@ -31,9 +45,9 @@ class CheaterBinding {
         this.player = player;
         this.pos = pos;
         player.stopFallFlying();
-        for (Holder<Attribute> attribute : STOPPED) {
+        for (var attribute : STOPPED) {
             AttributeInstance instance = player.getAttribute(attribute);
-            if (instance != null && !instance.hasModifier(STOP.id())) {
+            if (instance != null && !instance.hasModifier(STOP/*? if >=1.21 {*/.id()/*?}*/)) {
                 instance.addTransientModifier(STOP);
             }
         }
@@ -55,6 +69,9 @@ class CheaterBinding {
     }
 
     private void hold() {
+        //? if <1.21 {
+        /*player.addEffect(new MobEffectInstance(MobEffects.JUMP, NO_JUMP_TICKS, NO_JUMP, false, false, false));
+        *///?}
         if (player.getAbilities().flying) {
             player.getAbilities().flying = false;
             player.onUpdateAbilities();
@@ -70,10 +87,10 @@ class CheaterBinding {
     }
 
     void release() {
-        for (Holder<Attribute> attribute : STOPPED) {
+        for (var attribute : STOPPED) {
             AttributeInstance instance = player.getAttribute(attribute);
             if (instance != null) {
-                instance.removeModifier(STOP.id());
+                instance.removeModifier(STOP/*? if >=1.21 {*/.id()/*?} else {*//*.getId()*//*?}*/);
             }
         }
     }

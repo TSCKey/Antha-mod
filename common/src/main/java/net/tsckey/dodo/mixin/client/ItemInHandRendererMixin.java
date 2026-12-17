@@ -6,7 +6,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -43,7 +42,7 @@ public class ItemInHandRendererMixin {
                                   PoseStack matrices, MultiBufferSource vertexConsumers, int light, Operation<Void> original) {
         InteractionHand hand = (entity.getMainArm() == HumanoidArm.LEFT) == leftHanded ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         float angle = stack.getItem() instanceof AnthaStaff
-                ? StaffTwirl.getAngle(entity, hand, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)) : 0.0F;
+                ? StaffTwirl.getAngle(entity, hand, StaffTwirl.getTickDelta()) : 0.0F;
         if (angle == 0.0F) {
             original.call(entity, stack, mode, leftHanded, matrices, vertexConsumers, light);
             return;

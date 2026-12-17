@@ -34,10 +34,10 @@ import net.tsckey.dodo.world.ArkStructure;
 import java.util.OptionalInt;
 
 public class ArkGameTest {
-    private static final ResourceLocation ARK = ResourceLocation.fromNamespaceAndPath(Antha.MOD_ID, "ark");
+    private static final ResourceLocation ARK = Antha.id("ark");
 
     private static StructureTemplate piece(GameTestHelper context, String name) {
-        return context.getLevel().getStructureManager().get(ResourceLocation.fromNamespaceAndPath(Antha.MOD_ID, "ark/" + name)).orElseThrow();
+        return context.getLevel().getStructureManager().get(Antha.id("ark/" + name)).orElseThrow();
     }
 
     private static int count(StructureTemplate piece, Block block) {
@@ -53,12 +53,12 @@ public class ArkGameTest {
         }
         context.assertTrue(bow.getSize().getZ() + stern.getSize().getZ() == 60, "the ark should be 60 long");
         context.assertTrue(count(bow, ModBlocks.Antha_Spawn_Block) + count(stern, ModBlocks.Antha_Spawn_Block) == 1, "one spawn block");
-        var spawnBlock = stern.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), ModBlocks.Antha_Spawn_Block).getFirst();
+        var spawnBlock = stern.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), ModBlocks.Antha_Spawn_Block).get(0);
         context.assertTrue(spawnBlock.pos().equals(new BlockPos(7, 7, 0)), "on top of the deck, at " + spawnBlock.pos());
         context.assertTrue(stern.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.SPRUCE_PLANKS).stream()
                 .anyMatch(info -> info.pos().equals(new BlockPos(7, 6, 0))), "a plank under it");
         for (Rotation rotation : Rotation.values()) {
-            var turned = stern.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings().setRotation(rotation), ModBlocks.Antha_Spawn_Block).getFirst();
+            var turned = stern.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings().setRotation(rotation), ModBlocks.Antha_Spawn_Block).get(0);
             context.assertTrue(turned.state().getValue(AnthaSpawnBlock.FACING) == rotation.rotate(Direction.NORTH), "should face the bow");
         }
         context.assertTrue(count(bow, Blocks.SPRUCE_FENCE) > 20 && count(stern, Blocks.SPRUCE_FENCE) > 20, "railing");
@@ -93,7 +93,7 @@ public class ArkGameTest {
         ServerLevel world = context.getLevel();
         RegistryAccess registries = world.registryAccess();
         Structure ark = registries.registryOrThrow(Registries.STRUCTURE).get(ARK);
-        var set = registries.registryOrThrow(Registries.STRUCTURE_SET).get(ResourceLocation.fromNamespaceAndPath(Antha.MOD_ID, "arks"));
+        var set = registries.registryOrThrow(Registries.STRUCTURE_SET).get(Antha.id("arks"));
         context.assertTrue(ark != null && set != null, "the ark should be registered");
         context.assertTrue(set.placement() instanceof RandomSpreadStructurePlacement spread
                 && spread.spacing() == 80 && spread.separation() == 20, "same rarity as the mansion");

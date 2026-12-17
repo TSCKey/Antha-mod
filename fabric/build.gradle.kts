@@ -55,6 +55,8 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(sc.properties["mod.java"])
 }
 
+if (sc.current.parsed < "1.21") apply(from = rootProject.file("gradle/data-1.20.gradle.kts"))
+
 tasks {
     processResources {
         val values = mapOf(
@@ -63,6 +65,8 @@ tasks {
             "loader" to sc.properties["mod.min_fabric_loader"],
             "minecraft" to sc.properties["mod.minecraft"],
             "java" to sc.properties["mod.java"],
+            "mixins" to if (sc.current.parsed < "1.21") "\"PlayerMixin\"" else "",
+            "refmap" to "",
         )
         inputs.properties(values)
         filesMatching(listOf("fabric.mod.json", "*.mixins.json")) { expand(values) }

@@ -18,6 +18,11 @@ import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+//? if <1.21 {
+/*import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
+*///?}
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
@@ -31,6 +36,10 @@ import net.tsckey.dodo.entity.ai.AnthaExecutionGoal;
 import net.tsckey.dodo.entity.ai.AnthaHoverGoal;
 import net.tsckey.dodo.entity.ai.AnthaMeleeGoal;
 import net.tsckey.dodo.entity.ai.AnthaRoarGoal;
+//? if <1.21 {
+/*import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.tsckey.dodo.entity.ai.PathFollower;
+*///?}
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -44,6 +53,7 @@ public class AnthaEntity extends Monster {
     public static final float LIGHTNING_DAMAGE = 14.0F;
 
     public static final double BASE_HEALTH = 200.0;
+    private static final float STEP_HEIGHT = 1.0F;
 
     private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(AnthaEntity.class, EntityDataSerializers.INT);
 
@@ -55,6 +65,9 @@ public class AnthaEntity extends Monster {
     public AnthaEntity(EntityType<? extends AnthaEntity> type, Level world) {
         super(type, world);
         xpReward = 50;
+        //? if <1.21 {
+        /*setMaxUpStep(STEP_HEIGHT);
+        *///?}
         for (AnthaAction action : AnthaAction.values()) {
             animations.put(action, new AnimationState());
         }
@@ -66,14 +79,16 @@ public class AnthaEntity extends Monster {
                 .add(Attributes.MOVEMENT_SPEED, 0.32)
                 .add(Attributes.FOLLOW_RANGE, AnthaFight.ARENA_RADIUS)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.8)
-                .add(Attributes.STEP_HEIGHT, 1.0)
+                //? if >=1.21 {
+                .add(Attributes.STEP_HEIGHT, STEP_HEIGHT)
+                //?}
                 .add(Attributes.ATTACK_DAMAGE, PUNCH_DAMAGE);
     }
 
     /** Hides Antha inside his spawn block, ready to rise out of it, and starts the fight. */
     public static AnthaEntity summon(ServerLevel world, BlockPos spawnBlock) {
         AnthaEntity antha = new AnthaEntity(ModEntities.ANTHA, world);
-        Vec3 start = spawnBlock.above().getBottomCenter().add(0, -AnthaHoverGoal.RISE_FROM, 0);
+        Vec3 start = Vec3.atBottomCenterOf(spawnBlock.above()).add(0, -AnthaHoverGoal.RISE_FROM, 0);
         antha.moveTo(start.x, start.y, start.z, 0.0F, 0.0F);
         antha.setFlying(true);
         antha.setAction(AnthaAction.RISE);
@@ -97,11 +112,29 @@ public class AnthaEntity extends Monster {
         goalSelector.addGoal(4, new AnthaMeleeGoal(this));
     }
 
+    //? if >=1.21 {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(ACTION, AnthaAction.IDLE.ordinal());
     }
+    //?} else {
+    /*@Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(ACTION, AnthaAction.IDLE.ordinal());
+    }
+
+    @Override
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
+        return ModEntities.ANTHA_EYE_HEIGHT;
+    }
+
+    @Override
+    protected PathNavigation createNavigation(Level world) {
+        return new PathFollower(this, world);
+    }
+    *///?}
 
     public AnthaFight getFight() {
         return fight;
@@ -202,12 +235,12 @@ public class AnthaEntity extends Monster {
     }
 
     @Override
-    public boolean canUsePortal(boolean allowVehicles) {
+    public boolean /*? if >=1.21 {*/canUsePortal(boolean allowVehicles)/*?} else {*//*canChangeDimensions()*//*?}*/ {
         return false;
     }
 
     @Override
-    public boolean canBeLeashed() {
+    public boolean canBeLeashed(/*? if <1.21 {*//*Player player*//*?}*/) {
         return false;
     }
 

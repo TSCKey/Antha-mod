@@ -1,3 +1,4 @@
+//? if >=1.21 {
 package net.tsckey.dodo.item;
 
 import net.minecraft.core.component.DataComponentType;
@@ -14,3 +15,4 @@ public class ModComponents {
         registrar.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Antha.id("staff_mode"), STAFF_MODE);
     }
 }
+//?}

@@ -7,7 +7,7 @@ import net.tsckey.dodo.Antha;
 import net.tsckey.dodo.ModContent;
 
 public class ModStructures {
-    public static final StructureType<ArkStructure> ARK = () -> ArkStructure.CODEC;
+    public static final StructureType<ArkStructure> ARK = () -> ArkStructure.CODEC/*? if <1.21 {*//*.codec()*//*?}*/;
     public static final StructurePieceType ARK_PIECE = (StructurePieceType.StructureTemplateType) ArkPiece::new;
 
     public static void register(ModContent.Registrar registrar) {

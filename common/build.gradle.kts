@@ -1,10 +1,17 @@
+import net.neoforged.moddevgradle.dsl.NeoForgeExtension
+import net.neoforged.moddevgradle.legacyforge.dsl.LegacyForgeExtension
+
 plugins {
-    id("net.neoforged.moddev")
+    `java-library`
 }
 
 // Compiled against plain Minecraft only to prove that no loader code slipped in. The loaders compile these sources again.
-neoForge {
-    neoFormVersion = sc.properties["deps.neoform"]
+if (sc.current.parsed < "1.20.2") {
+    apply(plugin = "net.neoforged.moddev.legacyforge")
+    configure<LegacyForgeExtension> { mcpVersion = sc.current.version }
+} else {
+    apply(plugin = "net.neoforged.moddev")
+    configure<NeoForgeExtension> { neoFormVersion = sc.properties["deps.neoform"] }
 }
 
 dependencies {

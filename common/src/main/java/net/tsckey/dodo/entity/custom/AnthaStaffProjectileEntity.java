@@ -41,6 +41,9 @@ public class AnthaStaffProjectileEntity extends AbstractArrow {
     /** Same pull as a trident with Loyalty III. */
     private static final int RETURN_STRENGTH = 3;
 
+    //? if <1.21 {
+    /*private ItemStack thrownStack = new ItemStack(ModItems.Antha_Staff);
+    *///?}
     private float rotation;
     private boolean hasHit;
     private boolean wasReturning;
@@ -50,10 +53,16 @@ public class AnthaStaffProjectileEntity extends AbstractArrow {
     }
 
     public AnthaStaffProjectileEntity(Level world, LivingEntity thrower, ItemStack stack) {
+        //? if >=1.21 {
         super(ModEntities.Antha_Staff, thrower, world, stack, null);
+        //?} else {
+        /*super(ModEntities.Antha_Staff, thrower, world);
+        thrownStack = stack.copy();
+        *///?}
         entityData.set(DISPLAYED_STACK, getPickupItemStackOrigin().copy());
     }
 
+    //? if >=1.21 {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
@@ -65,6 +74,24 @@ public class AnthaStaffProjectileEntity extends AbstractArrow {
     protected ItemStack getDefaultPickupItem() {
         return new ItemStack(ModItems.Antha_Staff);
     }
+    //?} else {
+    /*@Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(LANDED_SIDE, Direction.UP);
+        entityData.define(DISPLAYED_STACK, new ItemStack(ModItems.Antha_Staff));
+    }
+
+    @Override
+    protected ItemStack getPickupItem() {
+        return thrownStack.copy();
+    }
+
+    // Newer games keep the thrown item themselves, under this name.
+    public ItemStack getPickupItemStackOrigin() {
+        return thrownStack;
+    }
+    *///?}
 
     public ItemStack getDisplayedStack() {
         return entityData.get(DISPLAYED_STACK);
@@ -200,6 +227,9 @@ public class AnthaStaffProjectileEntity extends AbstractArrow {
     @Override
     public void addAdditionalSaveData(CompoundTag nbt) {
         super.addAdditionalSaveData(nbt);
+        //? if <1.21 {
+        /*nbt.put("item", thrownStack.save(new CompoundTag()));
+        *///?}
         nbt.putBoolean("HasHit", hasHit);
         nbt.putByte("LandedSide", (byte) getLandedSide().get3DDataValue());
     }
@@ -207,6 +237,11 @@ public class AnthaStaffProjectileEntity extends AbstractArrow {
     @Override
     public void readAdditionalSaveData(CompoundTag nbt) {
         super.readAdditionalSaveData(nbt);
+        //? if <1.21 {
+        /*if (nbt.contains("item")) {
+            thrownStack = ItemStack.of(nbt.getCompound("item"));
+        }
+        *///?}
         entityData.set(DISPLAYED_STACK, getPickupItemStackOrigin().copy());
         hasHit = nbt.getBoolean("HasHit");
         if (nbt.contains("LandedSide")) {

@@ -40,7 +40,7 @@ public final class AnthaClient {
 
     /** Lets the item model switch to its throwing pose while the staff is being charged. */
     public static void registerItemProperties(ItemPropertyRegistrar registrar) {
-        registrar.register(ModItems.Antha_Staff, ResourceLocation.withDefaultNamespace("throwing"),
+        registrar.register(ModItems.Antha_Staff, Antha.vanillaId("throwing"),
                 (stack, world, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
     }
 

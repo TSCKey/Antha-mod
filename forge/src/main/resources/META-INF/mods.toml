@@ -1,0 +1,25 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "MIT"
+
+[[mods]]
+modId = "antha"
+version = "${version}"
+displayName = "Antha"
+description = "${description}"
+authors = "TSCKey and Dodo!"
+logoFile = "assets/antha/icon.png"
+
+[[dependencies.antha]]
+modId = "forge"
+mandatory = true
+versionRange = "[${loader},)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.antha]]
+modId = "minecraft"
+mandatory = true
+versionRange = "${minecraft}"
+ordering = "NONE"
+side = "BOTH"

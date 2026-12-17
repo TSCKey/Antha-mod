@@ -9,7 +9,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+//? if >=1.21 {
 import net.minecraft.world.ItemInteractionResult;
+//?}
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -54,40 +57,57 @@ public class AnthaSpawnBlock extends Block {
     }
 
     @Override
-    protected BlockState rotate(BlockState state, Rotation rotation) {
+    public BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
     }
 
     @Override
-    protected BlockState mirror(BlockState state, Mirror mirror) {
+    public BlockState mirror(BlockState state, Mirror mirror) {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 
+    //? if >=1.21 {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return switch (summon(stack, state, world, pos, player)) {
+            case SUCCESS -> ItemInteractionResult.SUCCESS;
+            case CONSUME -> ItemInteractionResult.CONSUME;
+            default -> ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        };
+    }
+    //?} else {
+    /*@Override
+    public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return summon(player.getItemInHand(hand), state, world, pos, player);
+    }
+    *///?}
+
+    private InteractionResult summon(ItemStack stack, BlockState state, Level world, BlockPos pos, Player player) {
         if (!stack.is(ModItems.Antha_Eye)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.PASS;
         }
         if (!(world instanceof ServerLevel serverWorld)) {
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
         if (world.getDifficulty() == Difficulty.PEACEFUL) {
             player.displayClientMessage(Component.translatable("block.antha.antha_spawn_block.peaceful"), true);
-            return ItemInteractionResult.CONSUME;
+            return InteractionResult.CONSUME;
         }
         if (state.getValue(SUMMONING) || AnthaEntity.isActiveAt(serverWorld, pos)) {
             player.displayClientMessage(Component.translatable("block.antha.antha_spawn_block.active"), true);
-            return ItemInteractionResult.CONSUME;
+            return InteractionResult.CONSUME;
         }
-        stack.consume(1, player);
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
         world.setBlockAndUpdate(pos, state.setValue(SUMMONING, true));
         world.scheduleTick(pos, this, SUMMON_DELAY);
-        AnthaFight.showLightning(serverWorld, pos.above().getBottomCenter());
-        return ItemInteractionResult.SUCCESS;
+        AnthaFight.showLightning(serverWorld, Vec3.atBottomCenterOf(pos.above()));
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    protected void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
+    public void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
         if (state.getValue(SUMMONING)) {
             world.setBlockAndUpdate(pos, state.setValue(SUMMONING, false));
             if (!AnthaEntity.isActiveAt(world, pos)) {

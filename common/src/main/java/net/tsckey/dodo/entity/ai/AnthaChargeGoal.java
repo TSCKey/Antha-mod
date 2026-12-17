@@ -67,7 +67,7 @@ public class AnthaChargeGoal extends AnthaGoal {
             }
             direction = target.position().subtract(antha.position()).multiply(1, 0, 1).normalize();
             antha.setAction(AnthaAction.CHARGE);
-            antha.playSound(SoundEvents.TRIDENT_RIPTIDE_3.value(), 2.0F, 0.8F);
+            antha.playSound(SoundEvents.TRIDENT_RIPTIDE_3/*? if >=1.21 {*/.value()/*?}*/, 2.0F, 0.8F);
         } else if (antha.horizontalCollision) {
             finished = true;
             return;

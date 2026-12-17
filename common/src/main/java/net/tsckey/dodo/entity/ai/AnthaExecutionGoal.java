@@ -62,13 +62,16 @@ public class AnthaExecutionGoal extends AnthaGoal {
         if (ticks == WIND_UP_TICKS) {
             antha.setAction(AnthaAction.CHARGE);
             antha.setFlying(true);
-            antha.playSound(SoundEvents.TRIDENT_RIPTIDE_3.value(), 3.0F, 0.6F);
+            antha.playSound(SoundEvents.TRIDENT_RIPTIDE_3/*? if >=1.21 {*/.value()/*?}*/, 3.0F, 0.6F);
         }
         Vec3 path = cheater.position().subtract(antha.position());
         antha.setDeltaMovement(path.length() > SPEED ? path.normalize().scale(SPEED) : path);
         if (path.length() < 1.5 || ticks > WIND_UP_TICKS + MAX_DASH_TICKS) {
             antha.playSound(SoundEvents.GOAT_SCREAMING_RAM_IMPACT, 3.0F, 0.5F);
+            Vec3 movement = cheater.getDeltaMovement();
             antha.hit(cheater, ModDamageTypes.ANTHA_EXECUTION, Float.MAX_VALUE);
+            // Older games have no damage without knockback.
+            cheater.setDeltaMovement(movement);
             if (cheater.isAlive()) {
                 cheater.kill();
             }

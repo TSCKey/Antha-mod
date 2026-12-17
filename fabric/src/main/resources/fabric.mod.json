@@ -22,10 +22,7 @@
 		]
 	},
 	"mixins": [
-		{
-			"config": "antha.client.mixins.json",
-			"environment": "client"
-		}
+		"antha.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=${loader}",

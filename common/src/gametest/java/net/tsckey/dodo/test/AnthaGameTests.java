@@ -4,7 +4,15 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Rotation;
+//? if >=1.21 {
+import net.minecraft.world.level.GameType;
+//?} else {
+/*import com.mojang.authlib.GameProfile;
+import net.minecraft.core.BlockPos;
+import java.util.UUID;
+*///?}
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -33,8 +41,32 @@ public class AnthaGameTests {
         GameTest test = method.getAnnotation(GameTest.class);
         String name = (tests.getSimpleName() + "." + method.getName()).toLowerCase(Locale.ROOT);
         return new TestFunction(test.batch(), name, test.template(), Rotation.NONE, test.timeoutTicks(), test.setupTicks(),
-                test.required(), test.manualOnly(), test.attempts(), test.requiredSuccesses(), test.skyAccess(),
+                test.required(), /*? if >=1.21 {*/test.manualOnly(), test.attempts(), test.requiredSuccesses(), test.skyAccess(),/*?}*/
                 context -> run(tests, method, context));
+    }
+
+    /** A player in survival who isn't connected to anything. */
+    public static Player player(GameTestHelper context) {
+        //? if >=1.21 {
+        return context.makeMockPlayer(GameType.SURVIVAL);
+        //?} else {
+        /*return new Player(context.getLevel(), BlockPos.ZERO, 0.0F, new GameProfile(UUID.randomUUID(), "test-mock-player")) {
+            @Override
+            public boolean isSpectator() {
+                return false;
+            }
+
+            @Override
+            public boolean isCreative() {
+                return false;
+            }
+
+            @Override
+            public boolean isLocalPlayer() {
+                return true;
+            }
+        };
+        *///?}
     }
 
     private static void run(Class<?> tests, Method method, GameTestHelper context) {

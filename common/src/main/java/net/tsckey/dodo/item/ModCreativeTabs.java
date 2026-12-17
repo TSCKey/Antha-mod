@@ -2,10 +2,10 @@ package net.tsckey.dodo.item;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
+import net.tsckey.dodo.Antha;
 import net.tsckey.dodo.block.ModBlocks;
 
 import java.util.List;
@@ -21,7 +21,7 @@ public final class ModCreativeTabs {
     }
 
     private static ResourceKey<CreativeModeTab> vanilla(String name) {
-        return ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.withDefaultNamespace(name));
+        return ResourceKey.create(Registries.CREATIVE_MODE_TAB, Antha.vanillaId(name));
     }
 
     public static void addTo(ResourceKey<CreativeModeTab> tab, Entries entries) {

@@ -11,7 +11,7 @@ authors = "TSCKey and Dodo!"
 logoFile = "assets/antha/icon.png"
 
 [[mixins]]
-config = "antha.client.mixins.json"
+config = "antha.mixins.json"
 
 [[dependencies.antha]]
 modId = "neoforge"

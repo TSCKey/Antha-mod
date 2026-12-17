@@ -1,7 +1,6 @@
 package net.tsckey.dodo.entity.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -36,11 +35,11 @@ public class AnthaTitleCard {
         }
     }
 
-    public static void render(GuiGraphics context, DeltaTracker tickCounter) {
+    public static void render(GuiGraphics context, float tickDelta) {
         if (age >= TOTAL_TICKS || Minecraft.getInstance().options.hideGui) {
             return;
         }
-        float time = age + tickCounter.getGameTimeDeltaPartialTick(false);
+        float time = age + tickDelta;
         float alpha = Mth.clamp(Math.min(time / FADE_IN_TICKS, (TOTAL_TICKS - time) / FADE_OUT_TICKS), 0.0F, 1.0F);
         int height = Math.min(context.guiHeight() * 3 / 4, context.guiWidth() * 3 / 4 * TEXTURE_HEIGHT / TEXTURE_WIDTH);
         int width = height * TEXTURE_WIDTH / TEXTURE_HEIGHT;

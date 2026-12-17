@@ -19,7 +19,9 @@ import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.tsckey.dodo.entity.custom.AnthaStaffProjectileEntity;
+//? if >=1.21 {
 import net.tsckey.dodo.item.ModComponents;
+//?}
 
 import java.util.List;
 
@@ -29,10 +31,19 @@ public class AnthaStaff extends SwordItem {
     public static final int LAUNCH_TICKS = 20;
     public static final int LAUNCH_COOLDOWN_TICKS = 20;
 
+    private static final int USE_TICKS = 72000;
+    //? if <1.21 {
+    /*private static final String MODE_KEY = "StaffMode";
+    *///?}
+
     private final AnthaStaffStats stats;
 
     public AnthaStaff(Tier material, AnthaStaffStats stats, Properties settings) {
+        //? if >=1.21 {
         super(material, settings);
+        //?} else {
+        /*super(material, 0, -3.0F, settings);
+        *///?}
         this.stats = stats;
     }
 
@@ -41,7 +52,19 @@ public class AnthaStaff extends SwordItem {
     }
 
     public static StaffMode getMode(ItemStack stack) {
+        //? if >=1.21 {
         return stack.getOrDefault(ModComponents.STAFF_MODE, StaffMode.THROW);
+        //?} else {
+        /*return stack.getTag() == null ? StaffMode.THROW : StaffMode.CODEC.byName(stack.getTag().getString(MODE_KEY), StaffMode.THROW);
+        *///?}
+    }
+
+    public static void setMode(ItemStack stack, StaffMode mode) {
+        //? if >=1.21 {
+        stack.set(ModComponents.STAFF_MODE, mode);
+        //?} else {
+        /*stack.getOrCreateTag().putString(MODE_KEY, mode.getSerializedName());
+        *///?}
     }
 
     @Override
@@ -50,7 +73,7 @@ public class AnthaStaff extends SwordItem {
         if (user.isShiftKeyDown()) {
             if (!world.isClientSide) {
                 StaffMode mode = getMode(stack).next();
-                stack.set(ModComponents.STAFF_MODE, mode);
+                setMode(stack, mode);
                 user.displayClientMessage(mode.getDisplayText(), true);
             }
             return InteractionResultHolder.sidedSuccess(stack, world.isClientSide());
@@ -65,13 +88,18 @@ public class AnthaStaff extends SwordItem {
     @Override
     public void releaseUsing(ItemStack stack, Level world, LivingEntity user, int remainingUseTicks) {
         if (!(user instanceof Player player)
-                || getUseDuration(stack, user) - remainingUseTicks < MIN_CHARGE_TICKS
+                || USE_TICKS - remainingUseTicks < MIN_CHARGE_TICKS
                 || isAboutToBreak(stack)) {
             return;
         }
 
         if (!world.isClientSide) {
-            stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(player.getUsedItemHand()));
+            InteractionHand hand = player.getUsedItemHand();
+            //? if >=1.21 {
+            stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+            //?} else {
+            /*stack.hurtAndBreak(1, player, holder -> holder.broadcastBreakEvent(hand));
+            *///?}
         }
         if (getMode(stack) == StaffMode.RIPTIDE) {
             launchPlayer(stack, world, player);
@@ -84,12 +112,12 @@ public class AnthaStaff extends SwordItem {
     private void throwStaff(ItemStack stack, Level world, Player player) {
         AnthaStaffProjectileEntity staff = new AnthaStaffProjectileEntity(world, player, stack);
         staff.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, THROW_SPEED, 1.0F);
-        if (player.hasInfiniteMaterials()) {
+        if (player.getAbilities().instabuild) {
             staff.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
         }
         world.addFreshEntity(staff);
-        world.playSound(null, staff, SoundEvents.TRIDENT_THROW.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
-        if (!player.hasInfiniteMaterials()) {
+        world.playSound(null, staff, SoundEvents.TRIDENT_THROW/*? if >=1.21 {*/.value()/*?}*/, SoundSource.PLAYERS, 1.0F, 1.0F);
+        if (!player.getAbilities().instabuild) {
             player.getInventory().removeItem(stack);
         }
     }
@@ -98,12 +126,17 @@ public class AnthaStaff extends SwordItem {
     private void launchPlayer(ItemStack stack, Level world, Player player) {
         Vec3 push = player.getLookAngle().scale(stats.launchStrength());
         player.push(push.x, push.y, push.z);
+        //? if >=1.21 {
         player.startAutoSpinAttack(LAUNCH_TICKS, stats.launchDamage(), stack);
+        //?} else {
+        /*player.startAutoSpinAttack(LAUNCH_TICKS);
+        ((StaffLauncher) player).antha$setLaunch(stack, stats.launchDamage());
+        *///?}
         if (player.onGround()) {
             player.move(MoverType.SELF, new Vec3(0.0, 1.2, 0.0));
         }
         player.getCooldowns().addCooldown(this, LAUNCH_COOLDOWN_TICKS);
-        world.playSound(null, player, SoundEvents.TRIDENT_RIPTIDE_2.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        world.playSound(null, player, SoundEvents.TRIDENT_RIPTIDE_2/*? if >=1.21 {*/.value()/*?}*/, SoundSource.PLAYERS, 1.0F, 1.0F);
     }
 
     /** Like the trident, a staff on its last point of durability can't be thrown or launched. */
@@ -115,11 +148,11 @@ public class AnthaStaff extends SwordItem {
     // Each loader has its own hook for that, which is why neither of these can be marked as an override here.
 
     /** Fabric's hook. */
-    public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
+    public boolean /*? if >=1.21 {*/allowComponentsUpdateAnimation/*?} else {*//*allowNbtUpdateAnimation*//*?}*/(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
         return oldStack.getDamageValue() == newStack.getDamageValue();
     }
 
-    /** NeoForge's hook. Follows what Fabric does, so that the staff moves the same on both. */
+    /** NeoForge's and Forge's hook. Follows what Fabric does, so that the staff moves the same on both. */
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
         return !ItemStack.matches(oldStack, newStack)
                 && (!ItemStack.isSameItem(oldStack, newStack) || oldStack.getDamageValue() == newStack.getDamageValue());
@@ -131,12 +164,12 @@ public class AnthaStaff extends SwordItem {
     }
 
     @Override
-    public int getUseDuration(ItemStack stack, LivingEntity user) {
-        return 72000;
+    public int getUseDuration(ItemStack stack/*? if >=1.21 {*/, LivingEntity user/*?}*/) {
+        return USE_TICKS;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag type) {
+    public void appendHoverText(ItemStack stack, /*? if >=1.21 {*/TooltipContext context/*?} else {*//*Level world*//*?}*/, List<Component> tooltip, TooltipFlag type) {
         tooltip.add(getMode(stack).getDisplayText().copy().withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.antha.antha_staff.switch_hint").withStyle(ChatFormatting.DARK_GRAY));
     }

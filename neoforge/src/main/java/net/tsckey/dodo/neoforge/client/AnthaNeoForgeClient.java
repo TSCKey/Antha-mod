@@ -22,7 +22,8 @@ public class AnthaNeoForgeClient {
         modBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> AnthaClient.registerModelLayers(event::registerLayerDefinition));
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(
                 () -> AnthaClient.registerItemProperties(ItemProperties::register)));
-        modBus.addListener((RegisterGuiLayersEvent event) -> event.registerAboveAll(Antha.id("title_card"), AnthaTitleCard::render));
+        modBus.addListener((RegisterGuiLayersEvent event) -> event.registerAboveAll(Antha.id("title_card"),
+                (graphics, tracker) -> AnthaTitleCard.render(graphics, tracker.getGameTimeDeltaPartialTick(false))));
         modBus.addListener(HauntedBlockModel::replace);
 
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> AnthaClient.endTick(Minecraft.getInstance()));

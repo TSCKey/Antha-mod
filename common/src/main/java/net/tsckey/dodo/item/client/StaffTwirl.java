@@ -5,8 +5,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TridentItem;
 import net.tsckey.dodo.item.custom.AnthaStaff;
+//? if <1.21 {
+/*import net.tsckey.dodo.item.custom.StaffLauncher;
+*///?}
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -23,19 +27,45 @@ public final class StaffTwirl {
 
     private static final Map<Player, Twirl> TWIRLS = new WeakHashMap<>();
 
+    //? if <1.21 {
+    /*private static float lastTickDelta;
+    *///?}
+
     private StaffTwirl() {
     }
 
     /** The hand a player is launching the staff from, or null if they aren't. */
     @Nullable
     public static InteractionHand getLaunchHand(LivingEntity entity) {
-        if (!(entity instanceof Player player) || !player.isAutoSpinAttack() || player.getWeaponItem().getItem() instanceof TridentItem) {
+        if (!(entity instanceof Player player) || !player.isAutoSpinAttack() || getSpinItem(player).getItem() instanceof TridentItem) {
             return null;
         }
         if (player.getMainHandItem().getItem() instanceof AnthaStaff) {
             return InteractionHand.MAIN_HAND;
         }
         return player.getOffhandItem().getItem() instanceof AnthaStaff ? InteractionHand.OFF_HAND : null;
+    }
+
+    private static ItemStack getSpinItem(Player player) {
+        //? if >=1.21 {
+        return player.getWeaponItem();
+        //?} else {
+        /*ItemStack staff = ((StaffLauncher) player).antha$getLaunchedStaff();
+        return staff != null ? staff : player.getMainHandItem();
+        *///?}
+    }
+
+    /** How far the game is between two ticks. Stands still while it is paused. */
+    public static float getTickDelta() {
+        Minecraft client = Minecraft.getInstance();
+        //? if >=1.21 {
+        return client.getTimer().getGameTimeDeltaPartialTick(false);
+        //?} else {
+        /*if (!client.isPaused()) {
+            lastTickDelta = client.getFrameTime();
+        }
+        return lastTickDelta;
+        *///?}
     }
 
     /** Degrees to turn the staff held in the given hand; 0 when it isn't twirling. */

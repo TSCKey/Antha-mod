@@ -4,7 +4,9 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.tsckey.dodo.block.ModBlocks;
 import net.tsckey.dodo.entity.ModEntities;
+//? if >=1.21 {
 import net.tsckey.dodo.item.ModComponents;
+//?}
 import net.tsckey.dodo.item.ModItems;
 import net.tsckey.dodo.recipe.ModRecipes;
 import net.tsckey.dodo.world.ModStructures;
@@ -15,7 +17,9 @@ public final class ModContent {
     }
 
     public static void register(Registrar registrar) {
+        //? if >=1.21 {
         ModComponents.register(registrar);
+        //?}
         ModBlocks.register(registrar);
         ModItems.register(registrar);
         ModEntities.register(registrar);

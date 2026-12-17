@@ -36,10 +36,17 @@ public enum AnthaToolMaterial implements Tier {
         return attackDamage;
     }
 
+    //? if >=1.21 {
     @Override
     public TagKey<Block> getIncorrectBlocksForDrops() {
         return BlockTags.INCORRECT_FOR_WOODEN_TOOL;
     }
+    //?} else {
+    /*@Override
+    public int getLevel() {
+        return 0;
+    }
+    *///?}
 
     @Override
     public int getEnchantmentValue() {

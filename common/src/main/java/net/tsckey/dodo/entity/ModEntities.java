@@ -19,13 +19,15 @@ import net.tsckey.dodo.platform.AnthaPlatform;
 import java.util.function.BiConsumer;
 
 public class ModEntities {
+    public static final float ANTHA_EYE_HEIGHT = 2.2F;
+
     public static final EntityType<AnthaStaffProjectileEntity> Antha_Staff =
             AnthaPlatform.INSTANCE.build("antha_staff", EntityType.Builder.<AnthaStaffProjectileEntity>of(AnthaStaffProjectileEntity::new, MobCategory.MISC)
                     .sized(0.5f, 1.15f));
 
     public static final EntityType<AnthaEntity> ANTHA =
             AnthaPlatform.INSTANCE.build("antha", EntityType.Builder.<AnthaEntity>of(AnthaEntity::new, MobCategory.MONSTER)
-                    .sized(0.95F, 2.6F).eyeHeight(2.2F).fireImmune().clientTrackingRange(10));
+                    .sized(0.95F, 2.6F)/*? if >=1.21 {*/.eyeHeight(ANTHA_EYE_HEIGHT)/*?}*/.fireImmune().clientTrackingRange(10));
 
     public static final EntityType<AnthaGoatEntity> ANTHA_GOAT =
             AnthaPlatform.INSTANCE.build("antha_goat", EntityType.Builder.<AnthaGoatEntity>of(AnthaGoatEntity::new, MobCategory.MONSTER)

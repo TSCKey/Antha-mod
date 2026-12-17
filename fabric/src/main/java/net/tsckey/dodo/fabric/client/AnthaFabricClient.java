@@ -21,8 +21,14 @@ public class AnthaFabricClient implements ClientModInitializer {
         HauntedBlockModel.register();
 
         ClientTickEvents.END_CLIENT_TICK.register(AnthaClient::endTick);
-        HudRenderCallback.EVENT.register(AnthaTitleCard::render);
+        //? if >=1.21 {
+        HudRenderCallback.EVENT.register((graphics, tracker) -> AnthaTitleCard.render(graphics, tracker.getGameTimeDeltaPartialTick(false)));
         ClientPlayNetworking.registerGlobalReceiver(ShowAnthaTitlePayload.ID, (payload, context) -> AnthaTitleCard.show());
+        //?} else {
+        /*HudRenderCallback.EVENT.register(AnthaTitleCard::render);
+        ClientPlayNetworking.registerGlobalReceiver(ShowAnthaTitlePayload.ID,
+                (client, handler, buffer, sender) -> client.execute(AnthaTitleCard::show));
+        *///?}
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> AnthaTitleCard.hide());
     }
 }

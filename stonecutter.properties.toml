@@ -9,15 +9,29 @@ deps.fabric_loader = "0.20.1"
 mod.min_fabric_loader = "0.16.10"
 loomx.loom_version = "1.19.7"
 
+["1.20.1"]
+mod.java = "17"
+
 ["1.21.1"]
 mod.java = "21"
 
 [common."1.21.1"]
 deps.neoform = "1.21.1-20240808.144430"
 
+[fabric."1.20.1"]
+mod.minecraft = "1.20.1"
+deps.fabric_api = "0.92.13+1.20.1"
+
 [fabric."1.21.1"]
 mod.minecraft = "1.21.1"
 deps.fabric_api = "0.116.17+1.21.1"
+
+[forge."1.20.1"]
+mod.minecraft = "[1.20.1]"
+mod.min_forge = "47"
+deps.forge = "1.20.1-47.4.29"
+# Forge doesn't come with it, so it travels inside the jar.
+deps.mixinextras = "0.5.5"
 
 [neoforge."1.21.1"]
 mod.minecraft = "[1.21.1]"

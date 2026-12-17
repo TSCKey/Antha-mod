@@ -24,8 +24,11 @@ public class ModItems {
     public static final Item Antha_Eye = new EyeOfAnthaItem(new Item.Properties());
 
     public static final Item Antha_Staff = new AnthaStaff(AnthaToolMaterial.BASIC, AnthaStaffStats.BASIC, new Item.Properties()
+            //? if >=1.21 {
             .component(ModComponents.STAFF_MODE, StaffMode.THROW)
-            .attributes(SwordItem.createAttributes(AnthaToolMaterial.BASIC, 0, -3.0F)));
+            .attributes(SwordItem.createAttributes(AnthaToolMaterial.BASIC, 0, -3.0F))
+            //?}
+    );
 
     private static Item createUpgradeTemplate() {
         String key = "item.antha.antha_upgrade_smithing_template.";

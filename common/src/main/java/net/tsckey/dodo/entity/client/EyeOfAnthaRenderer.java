@@ -1,6 +1,9 @@
 package net.tsckey.dodo.entity.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+//? if <1.21 {
+/*import com.mojang.math.Axis;
+*///?}
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -35,6 +38,9 @@ public class EyeOfAnthaRenderer extends EntityRenderer<EyeOfAnthaEntity> {
         }
         matrices.pushPose();
         matrices.mulPose(entityRenderDispatcher.cameraOrientation());
+        //? if <1.21 {
+        /*matrices.mulPose(Axis.YP.rotationDegrees(180.0F));
+        *///?}
         // Shades the side facing the camera as if it faced the sky.
         matrices.last().normal().rotationX(-Mth.HALF_PI);
         itemRenderer.renderStatic(eye.getItem(), ItemDisplayContext.GROUND, light, OverlayTexture.NO_OVERLAY,

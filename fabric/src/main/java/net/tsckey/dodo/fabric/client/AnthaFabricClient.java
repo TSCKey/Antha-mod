@@ -10,7 +10,10 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.tsckey.dodo.AnthaClient;
 import net.tsckey.dodo.entity.client.AnthaTitleCard;
-import net.tsckey.dodo.network.ShowAnthaTitlePayload;
+import net.tsckey.dodo.network.ShowTitlePayload;
+//? if <1.21 {
+/*import net.tsckey.dodo.network.TitleCard;
+*///?}
 
 public class AnthaFabricClient implements ClientModInitializer {
     @Override
@@ -23,11 +26,14 @@ public class AnthaFabricClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(AnthaClient::endTick);
         //? if >=1.21 {
         HudRenderCallback.EVENT.register((graphics, tracker) -> AnthaTitleCard.render(graphics, tracker.getGameTimeDeltaPartialTick(false)));
-        ClientPlayNetworking.registerGlobalReceiver(ShowAnthaTitlePayload.ID, (payload, context) -> AnthaTitleCard.show());
+        ClientPlayNetworking.registerGlobalReceiver(ShowTitlePayload.ID, (payload, context) -> AnthaTitleCard.show(payload.card()));
         //?} else {
         /*HudRenderCallback.EVENT.register(AnthaTitleCard::render);
-        ClientPlayNetworking.registerGlobalReceiver(ShowAnthaTitlePayload.ID,
-                (client, handler, buffer, sender) -> client.execute(AnthaTitleCard::show));
+        ClientPlayNetworking.registerGlobalReceiver(ShowTitlePayload.ID,
+                (client, handler, buffer, sender) -> {
+                    TitleCard card = buffer.readEnum(TitleCard.class);
+                    client.execute(() -> AnthaTitleCard.show(card));
+                });
         *///?}
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> AnthaTitleCard.hide());
     }

@@ -15,7 +15,10 @@ import net.tsckey.dodo.entity.client.AnthaModel;
 import net.tsckey.dodo.entity.client.AnthaRenderer;
 import net.tsckey.dodo.entity.client.AnthaStaffProjectileRenderer;
 import net.tsckey.dodo.entity.client.AnthaTitleCard;
+import net.tsckey.dodo.entity.client.DevilGoatRenderer;
 import net.tsckey.dodo.entity.client.EyeOfAnthaRenderer;
+import net.tsckey.dodo.entity.client.SlayedModel;
+import net.tsckey.dodo.entity.client.SlayedRenderer;
 import net.tsckey.dodo.item.ModItems;
 import net.tsckey.dodo.item.client.StaffTwirl;
 
@@ -32,10 +35,13 @@ public final class AnthaClient {
         registrar.register(ModEntities.ANTHA, AnthaRenderer::new);
         registrar.register(ModEntities.ANTHA_GOAT, GoatRenderer::new);
         registrar.register(ModEntities.EYE_OF_ANTHA, EyeOfAnthaRenderer::new);
+        registrar.register(ModEntities.SLAYED, SlayedRenderer::new);
+        registrar.register(ModEntities.DEVIL_GOAT, DevilGoatRenderer::new);
     }
 
     public static void registerModelLayers(BiConsumer<ModelLayerLocation, Supplier<LayerDefinition>> registrar) {
         registrar.accept(AnthaModel.LAYER, AnthaModel::getTexturedModelData);
+        registrar.accept(SlayedModel.LAYER, SlayedModel::getTexturedModelData);
     }
 
     /** Lets a staff's model switch to its throwing pose while the staff is being charged. */

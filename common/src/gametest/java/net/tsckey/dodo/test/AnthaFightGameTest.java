@@ -50,12 +50,12 @@ import java.util.UUID;
 
 /** Every test has its own batch, so that the arenas don't overlap. */
 public class AnthaFightGameTest {
-    private static final BlockPos HOME = new BlockPos(4, 12, 4);
+    static final BlockPos HOME = new BlockPos(4, 12, 4);
 
     // Setup
 
     /** A wooden deck in the air with the spawn block in the middle, and nobody on it. */
-    private static void arena(GameTestHelper context) {
+    static void arena(GameTestHelper context) {
         clear(context);
         // The test server ticks faster than chunks load, and Antha would freeze when entering an unloaded one.
         ChunkPos middle = new ChunkPos(context.absolutePos(HOME));
@@ -79,12 +79,12 @@ public class AnthaFightGameTest {
         List.copyOf(players.getPlayers()).forEach(players::remove);
     }
 
-    private static void finish(GameTestHelper context) {
+    static void finish(GameTestHelper context) {
         clear(context);
         context.succeed();
     }
 
-    private static ServerPlayer join(GameTestHelper context, GameType mode, double x, double y, double z) {
+    static ServerPlayer join(GameTestHelper context, GameType mode, double x, double y, double z) {
         ServerLevel world = context.getLevel();
         GameProfile profile = new GameProfile(UUID.randomUUID(), "fighter");
         //? if >=1.21 {
@@ -103,7 +103,7 @@ public class AnthaFightGameTest {
     }
 
     /** Enough health to stand there for the whole test. */
-    private static ServerPlayer tank(GameTestHelper context, double x, double z) {
+    static ServerPlayer tank(GameTestHelper context, double x, double z) {
         ServerPlayer player = join(context, GameType.SURVIVAL, x, 0, z);
         player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1024);
         player.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
@@ -125,13 +125,13 @@ public class AnthaFightGameTest {
 
     private static AnthaEntity summonLanded(GameTestHelper context) {
         AnthaEntity antha = summon(context);
-        antha.getFight().finishHovering();
+        antha.getFight().finishEntering();
         antha.setFlying(false);
         antha.setPos(antha.getFight().getDeck());
         return antha;
     }
 
-    private static void near(GameTestHelper context, double expected, double actual, double tolerance, String what) {
+    static void near(GameTestHelper context, double expected, double actual, double tolerance, String what) {
         context.assertTrue(Math.abs(expected - actual) <= tolerance, what + ": expected " + expected + ", got " + actual);
     }
 
@@ -200,7 +200,7 @@ public class AnthaFightGameTest {
                 context.assertFalse(antha.hurt(context.getLevel().damageSources().generic(), 50), "can't be hurt while hovering");
             } else if (antha.tickCount >= 315 && !checked[1]) {
                 checked[1] = true;
-                context.assertFalse(antha.getFight().isHovering(), "should have landed, is at " + antha.position().subtract(antha.getFight().getDeck()) + " doing " + antha.getAction());
+                context.assertFalse(antha.getFight().isEntering(), "should have landed, is at " + antha.position().subtract(antha.getFight().getDeck()) + " doing " + antha.getAction());
                 context.assertTrue(!antha.noPhysics && !antha.isNoGravity(), "should walk normally");
                 near(context, deck, antha.getY(), 0.6, "height after landing");
                 context.assertTrue(antha.hurt(context.getLevel().damageSources().generic(), 5), "can be hurt after landing");
@@ -234,7 +234,7 @@ public class AnthaFightGameTest {
             context.assertTrue(antha.getAction() == AnthaAction.HOVER, "should hover after rising");
         });
         context.runAtTickTime(320, () -> {
-            context.assertFalse(antha.getFight().isHovering(), "should have landed");
+            context.assertFalse(antha.getFight().isEntering(), "should have landed");
             near(context, top.y - 1, antha.getY(), 0.1, "should stand on the deck, not on the block");
             context.assertTrue(antha.getFight().getDeck().equals(context.absoluteVec(Vec3.atBottomCenterOf(block.east(2)))), "should land in front of the block");
             context.assertTrue(player.isAlive(), "player");
@@ -540,7 +540,7 @@ public class AnthaFightGameTest {
             near(context, antha.getHealth(), loaded.getHealth(), 0, "health");
             context.assertTrue(loaded.getFight().getPhase() == 3, "phase");
             context.assertTrue(context.absolutePos(HOME).equals(loaded.getFight().getHome()), "home");
-            context.assertFalse(loaded.getFight().isHovering(), "should not hover again");
+            context.assertFalse(loaded.getFight().isEntering(), "should not hover again");
             finish(context);
         });
     }

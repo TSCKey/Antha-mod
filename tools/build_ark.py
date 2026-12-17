@@ -3,7 +3,6 @@
 Run it from the project folder after changing something:  python tools/build_ark.py [preview.png]
 Coordinates: x across (the ship is symmetrical), y up, z from the snout (0) to the tail.
 """
-import gzip
 import math
 import random
 import struct
@@ -11,8 +10,9 @@ import sys
 import zlib
 from pathlib import Path
 
+import structure_file
+
 FOLDER = Path('common/src/main/resources/data/antha/structure/ark')
-DATA_VERSION = 3953  # Minecraft 1.21
 WIDTH, HEIGHT, LENGTH = 23, 24, 72
 CENTER = WIDTH // 2
 DECK = 9
@@ -229,31 +229,9 @@ def connect_fences():
             blocks[x, y, z] = block(name, waterlogged='false', **joined)
 
 
-def nbt(kind, value):
-    if kind == 3:
-        return struct.pack('>i', value)
-    if kind == 8:
-        return struct.pack('>H', len(value.encode())) + value.encode()
-    if kind == 9:
-        inner, values = value
-        return struct.pack('>bi', inner, len(values)) + b''.join(nbt(inner, v) for v in values)
-    return b''.join(struct.pack('>b', k) + nbt(8, name) + nbt(k, v) for name, (k, v) in value.items()) + b'\0'
-
-
 def write(name, start, end):
-    chosen = sorted((y, z - start, x, made) for (x, y, z), made in blocks.items() if start <= z < end)
-    palette = sorted({made for *_, made in chosen})
-    states = []
-    for block_name, properties in palette:
-        state = {'Name': (8, block_name)}
-        if properties:
-            state['Properties'] = (10, {key: (8, value) for key, value in properties})
-        states.append(state)
-    data = {'DataVersion': (3, DATA_VERSION), 'size': (9, (3, [WIDTH, HEIGHT, end - start])), 'palette': (9, (10, states)),
-            'blocks': (9, (10, [{'pos': (9, (3, [x, y, z])), 'state': (3, palette.index(made))} for y, z, x, made in chosen])),
-            'entities': (9, (10, []))}
-    (FOLDER / f'{name}.nbt').write_bytes(gzip.compress(b'\x0a\0\0' + nbt(10, data), mtime=0))
-    print(name, (WIDTH, HEIGHT, end - start), len(chosen), 'blocks')
+    chosen = {(x, y, z - start): made for (x, y, z), made in blocks.items() if start <= z < end}
+    structure_file.save(FOLDER / f'{name}.nbt', (WIDTH, HEIGHT, end - start), chosen)
 
 
 def preview(path):

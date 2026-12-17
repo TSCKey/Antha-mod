@@ -17,7 +17,7 @@ import net.tsckey.dodo.entity.ModEntities;
 import net.tsckey.dodo.item.ModCreativeTabs;
 import net.tsckey.dodo.loot.ModLootTables;
 //? if >=1.21 {
-import net.tsckey.dodo.network.ShowAnthaTitlePayload;
+import net.tsckey.dodo.network.ShowTitlePayload;
 //?}
 
 public class AnthaFabric implements ModInitializer {
@@ -28,7 +28,7 @@ public class AnthaFabric implements ModInitializer {
         ModCreativeTabs.CHANGED.forEach(tab -> ItemGroupEvents.modifyEntriesEvent(tab)
                 .register(entries -> ModCreativeTabs.addTo(tab, new TabEntries(entries))));
         //? if >=1.21 {
-        PayloadTypeRegistry.playS2C().register(ShowAnthaTitlePayload.ID, ShowAnthaTitlePayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(ShowTitlePayload.ID, ShowTitlePayload.CODEC);
         LootTableEvents.MODIFY.register((key, table, source, registries) -> ModLootTables.addTo(key, table::withPool));
         //?} else {
         /*LootTableEvents.MODIFY.register((resources, manager, id, table, source) -> ModLootTables.addTo(id, table::withPool));

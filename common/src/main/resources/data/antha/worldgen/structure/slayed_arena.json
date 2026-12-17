@@ -1,0 +1,20 @@
+{
+  "type": "antha:slayed_arena",
+  "biomes": "#antha:has_structure/slayed_arena",
+  "step": "top_layer_modification",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    },
+    "creature": {
+      "bounding_box": "full",
+      "spawns": []
+    },
+    "ambient": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "template": "antha:slayed_arena"
+}

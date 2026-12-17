@@ -75,7 +75,8 @@ Four staffs that look different but work exactly like the Antha Staff. Their loo
 
 - `tools/build_staffs.py` writes their models and textures. The flames, embers and sparkles are part of
   an animated texture, so they show in the inventory and while the staff flies too.
-- For now they come only from the creative inventory or commands. There is no recipe.
+- The Slayed Staff is made from an Antha Staff and a Slayed Heart (see the Slain's design).
+  The others come only from the creative inventory or commands for now. They have no recipe.
 
 ## Non-goals
 

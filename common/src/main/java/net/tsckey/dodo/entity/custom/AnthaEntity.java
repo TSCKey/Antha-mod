@@ -57,7 +57,7 @@ public class AnthaEntity extends Monster {
 
     private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(AnthaEntity.class, EntityDataSerializers.INT);
 
-    private final AnthaFight fight = new AnthaFight(this);
+    private final AnthaFight fight = createFight();
 
     /** Client only: one running animation per action. */
     private final Map<AnthaAction, AnimationState> animations = new EnumMap<>(AnthaAction.class);
@@ -136,6 +136,10 @@ public class AnthaEntity extends Monster {
     }
     *///?}
 
+    protected AnthaFight createFight() {
+        return new AnthaFight(this, "bossbar.antha.antha");
+    }
+
     public AnthaFight getFight() {
         return fight;
     }
@@ -167,6 +171,19 @@ public class AnthaEntity extends Monster {
         fight.tick((ServerLevel) level());
     }
 
+    protected double getBaseHealth() {
+        return BASE_HEALTH;
+    }
+
+    /** Lands a punch, kick or charge. Returns false if it was blocked or ignored. */
+    public boolean strike(LivingEntity target, AnthaAction attack) {
+        return hit(target, ModDamageTypes.ANTHA_ATTACK, switch (attack) {
+            case KICK -> KICK_DAMAGE;
+            case CHARGE -> CHARGE_DAMAGE;
+            default -> PUNCH_DAMAGE;
+        });
+    }
+
     /** Hurts someone with one of Antha's own damage types. Returns false if it was blocked or ignored. */
     public boolean hit(LivingEntity target, ResourceKey<DamageType> type, float amount) {
         return target.hurt(ModDamageTypes.of(level(), type, this), amount);
@@ -192,7 +209,7 @@ public class AnthaEntity extends Monster {
 
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return fight.isHovering() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || super.isInvulnerableTo(source);
+        return fight.isEntering() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || super.isInvulnerableTo(source);
     }
 
     @Override

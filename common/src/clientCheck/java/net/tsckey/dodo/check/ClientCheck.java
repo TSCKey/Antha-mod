@@ -46,7 +46,7 @@ import java.util.function.BooleanSupplier;
 /**
  * Plays through the mod in a real client and takes pictures, so that every loader and Minecraft version can be compared.
  * A developer tool that never ships: gradlew :fabric:1.21.1:runClientCheck -Pcheck=staff
- * Scenarios: fight, entrance, entrance_night, eye, looks, ark, staff, staffs. Pictures land in build/client-check/screenshots.
+ * Scenarios: fight, entrance, entrance_night, eye, looks, ark, staff, staffs, slayed. Pictures land in build/client-check/screenshots.
  */
 public class ClientCheck {
     static final String SCENARIO = System.getProperty("antha.check", "fight");
@@ -62,7 +62,7 @@ public class ClientCheck {
     void wait(int n, String name, Runnable r) { int[] c = {0}; steps.add(new Step(() -> ++c[0] >= n, n + 5, name, r)); }
     void until(BooleanSupplier b, int timeout, String name, Runnable r) { steps.add(new Step(b, timeout, name, r)); }
     MinecraftServer server() { return mc.getSingleplayerServer(); }
-    ServerLevel world() { return server().overworld(); }
+    ServerLevel world() { return server().getLevel(mc.level == null ? net.minecraft.world.level.Level.OVERWORLD : mc.level.dimension()); }
     ServerPlayer sp() { return server().getPlayerList().getPlayers().get(0); }
     void cmd(String c) { server().execute(() -> server().getCommands().performPrefixedCommand(server().createCommandSourceStack(), c)); }
     void on(Runnable r) { server().execute(() -> { try { r.run(); } catch (Throwable t) { LOG.error("server step", t); } }); }
@@ -83,7 +83,7 @@ public class ClientCheck {
             if (mc.screen instanceof AccessibilityOnboardingScreen) { mc.options.onboardAccessibility = false; mc.setScreen(new TitleScreen()); }
             if (mc.screen instanceof TitleScreen && mc.getOverlay() == null && ++tick > 20) {
                 started = true; ignoreInput(); mc.options.pauseOnLostFocus = false; mc.options.renderDistance().set(12);
-                switch (SCENARIO) { case "fight" -> plan(); case "entrance", "entrance_night", "eye" -> entrance(); case "looks" -> looks(); case "ark" -> arkLooks(); case "staff" -> staff(); case "staffs" -> staffs(); default -> throw new IllegalArgumentException("No such check: " + SCENARIO); }
+                switch (SCENARIO) { case "fight" -> plan(); case "entrance", "entrance_night", "eye" -> entrance(); case "looks" -> looks(); case "ark" -> arkLooks(); case "staff" -> staff(); case "staffs" -> staffs(); case "slayed" -> slayed(); default -> throw new IllegalArgumentException("No such check: " + SCENARIO); }
                 String name = "check" + System.currentTimeMillis();
                 mc.createWorldOpenFlows().createFreshLevel(name, new LevelSettings(name, GameType.SPECTATOR, false, Difficulty.HARD, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                         new WorldOptions(20261216L, true, false), WorldPresets::createNormalWorldDimensions/*? if >=1.21 {*/, mc.screen/*?}*/);
@@ -100,7 +100,7 @@ public class ClientCheck {
                 mc.player.setXRot((float) -(Mth.atan2(d.y, d.horizontalDistance()) * 57.2957763671875));
             }
             if (a.getAction() != last) { last = a.getAction(); actionAge = 0; } else actionAge++;
-            int at = switch (last) { case IDLE -> 12; case HOVER -> 60; case LAND -> 9; case PUNCH -> 6; case KICK -> 9; case WIND_UP -> 15; case CHARGE -> 3; case ROAR -> 18; case RISE -> 999; };
+            int at = switch (last) { case IDLE -> 12; case HOVER -> 60; case LAND -> 9; case PUNCH -> 6; case KICK -> 9; case WIND_UP -> 15; case CHARGE -> 3; case ROAR -> 18; default -> 999; };
             if (actionAge == at - 2 && shots.getOrDefault(last, 0) < 2) sideCamera(a);
             if (actionAge == at && shots.merge(last, 1, Integer::sum) <= 2) shot("action_" + last + "_" + shots.get(last));
         }
@@ -185,7 +185,7 @@ public class ClientCheck {
         wait(4, "summon bolt", () -> { shot("summon"); LOG.info("eyes left {}", mc.player.getMainHandItem()); });
         until(() -> antha() != null, 60, "antha appeared", () -> LOG.info("bar/hover"));
         wait(100, "second eye", () -> use(spawn));
-        until(() -> serverAntha() != null && !serverAntha().getFight().isHovering(), 250, "landed", () -> {});
+        until(() -> serverAntha() != null && !serverAntha().getFight().isEntering(), 250, "landed", () -> {});
         until(() -> shots.getOrDefault(AnthaAction.PUNCH, 0) >= 1 && shots.getOrDefault(AnthaAction.KICK, 0) >= 1, 1200, "phase 1 attacks", () -> { on(() -> serverAntha().setHealth(130)); watchBolts = false; });
         wait(75, "lightning watch", () -> watchBolts = true);
         wait(250, "goats", () -> { LOG.info("goats {} fire {}", count(AnthaGoatEntity.class), fires()); shot("phase2"); on(() -> serverAntha().setHealth(60)); });
@@ -343,6 +343,81 @@ public class ClientCheck {
         wait(10, "gui", () -> { shot("staffs_gui"); LOG.info("ALL DONE"); });
         wait(10, "end", () -> {});
     }
+    SlayedEntity slayedBoss() { return antha() instanceof SlayedEntity s ? s : null; }
+    /** Finds the nearest arena in the Nether and checks that his seal is there. */
+    void findArena() {
+        ServerLevel w = server().getLevel(net.minecraft.world.level.Level.NETHER);
+        var entry = w.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(net.minecraft.resources.ResourceKey.create(Registries.STRUCTURE, net.tsckey.dodo.Antha.id("slayed_arena"))).orElseThrow();
+        long t = System.nanoTime();
+        var found = w.getChunkSource().getGenerator().findNearestMapStructure(w, HolderSet.direct(entry), BlockPos.ZERO, 100, false);
+        LOG.info("locate arena: {} in {} ms", found == null ? null : found.getFirst(), (System.nanoTime() - t) / 1_000_000);
+        ChunkPos cp = new ChunkPos(found.getFirst());
+        BoundingBox box = w.getChunk(cp.x, cp.z).getStartForStructure(entry.value()).getBoundingBox();
+        BlockPos middle = box.getCenter().atY(box.minY() + net.tsckey.dodo.world.SlayedArenaStructure.FLOOR - 1);
+        LOG.info("arena {} middle {} is {} in {}", box, middle, w.getBlockState(middle).getBlock(), w.getBiome(middle).unwrapKey().orElseThrow().location());
+        spawn = middle; ark = box;
+    }
+    void nether(double x, double y, double z, String rest) { cmd("execute in minecraft:the_nether run tp @a " + (spawn.getX() + .5 + x) + " " + (spawn.getY() + 1 + y) + " " + (spawn.getZ() + .5 + z) + " " + rest); }
+    void arenaCam(double x, double y, double z, double tx, double ty, double tz) { Vec3 o = Vec3.atBottomCenterOf(spawn.above()); cam(o.add(x, y, z), o.add(tx, ty, tz)); }
+    /** Looks at him from a direction measured from where he faces. */
+    void bossCam(double turn, double dist, double up) { SlayedEntity a = slayedBoss(); Vec3 m = a.position().add(0, 2.2, 0); cam(m.add(Vec3.directionFromRotation(0, (float) (a.yBodyRot + turn)).scale(dist)).add(0, up, 0), m); }
+    /** Waits until he does something, then takes pictures at these ages of it. */
+    void catchAction(AnthaAction wanted, double turn, double dist, double up, int... ages) {
+        until(() -> slayedBoss() != null && slayedBoss().getAction() == wanted, 900, wanted.name(), () -> { mc.options.hideGui = true; on(() -> { sp().clearFire(); sp().setHealth(sp().getMaxHealth()); }); slayedCam(wanted, turn, dist, up); });
+        int before = 0;
+        for (int age : ages) { wait(Math.max(1, age - before), wanted.name(), () -> { if (slayedBoss() != null) { LOG.info("{} at {}: doing {}, player {} blocks away", wanted, age, slayedBoss().getAction(), slayedBoss().distanceTo(mc.player)); } shot("s_" + wanted.name().toLowerCase(Locale.ROOT) + "_" + age); slayedCam(wanted, turn, dist, up); }); before = age; }
+        wait(1, wanted.name(), () -> { mc.setCameraEntity(mc.player); view(net.minecraft.client.CameraType.FIRST_PERSON); });
+    }
+    /** Away from the player's own eyes their game doesn't move them, so being pulled is filmed from behind them. */
+    void slayedCam(AnthaAction wanted, double turn, double dist, double up) {
+        if (wanted == AnthaAction.PULL || wanted == AnthaAction.HOLD) { mc.setCameraEntity(mc.player); view(net.minecraft.client.CameraType.THIRD_PERSON_BACK); } else bossCam(turn, dist, up);
+    }
+    void slayed() {
+        look = false; for (AnthaAction x : AnthaAction.values()) shots.put(x, 99);
+        wait(60, "joined", () -> { mc.options.fov().set(70); cmd("gamerule doMobSpawning false"); cmd("gamerule sendCommandFeedback false"); cmd("gamerule keepInventory true"); on(this::findArena); });
+        until(() -> spawn != null, 3000, "arena", () -> nether(0, 8, 15, "180 20"));
+        wait(400, "loaded", () -> { mc.options.hideGui = true; arenaCam(0, 11, 21, 0, 1, 0); });
+        wait(5, "arena", () -> { shot("s_arena"); arenaCam(-19, 7, 6, 0, 1, 0); });
+        wait(5, "arena", () -> { shot("s_arena_side"); arenaCam(1.2, 1.9, 7.5, 0, 1.9, 0); });
+        wait(5, "chained", () -> { shot("s_chained"); arenaCam(0.9, 2.4, 4.2, 0, 2.6, 0); });
+        wait(5, "chained", () -> { shot("s_face"); arenaCam(5.5, 2.5, -4.5, 0, 1.8, 0); });
+        wait(5, "chained", () -> { shot("s_chained_back"); mc.setCameraEntity(mc.player); mc.options.hideGui = false; mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); cmd("gamemode survival @a"); cmd("effect give @a resistance infinite 2 true"); cmd("effect give @a regeneration infinite 3 true"); cmd("effect give @a fire_resistance infinite 0 true");
+            cmd("give @a antha:antha_core 2"); nether(0.6, 0, 4.2, "180 -10"); });
+        wait(50, "core", () -> { shot("s_player"); LOG.info("core in hand {}", mc.player.getMainHandItem()); mc.gameMode.interact(mc.player, slayedBoss(), InteractionHand.MAIN_HAND); });
+        until(() -> slayedBoss().getAction() == AnthaAction.BREAK_FREE, 40, "waking", () -> { LOG.info("core left {}", mc.player.getMainHandItem()); nether(0, 0, 7, "180 -8"); });
+        wait(26, "title", () -> { shot("s_title"); cmd("execute as @a run attribute @s minecraft:generic.max_health base set 1000"); bossCam(25, 8, 0); });
+        for (int t : new int[]{6, 4, 6, 12}) wait(t, "waking", () -> { shot("s_wake_" + mc.level.getGameTime() % 1000); });
+        wait(1, "phase 1", () -> { mc.setCameraEntity(mc.player); nether(0, 0, 10, "180 -5"); });
+        until(() -> slayedBoss().getAction() == AnthaAction.IDLE, 60, "walks", () -> bossCam(35, 7, 0));
+        wait(12, "walks", () -> shot("s_walk"));
+        catchAction(AnthaAction.CHARGE, 60, 8, 0.5, 2, 5);
+        catchAction(AnthaAction.PUNCH, 50, 6, 0, 6);
+        catchAction(AnthaAction.KICK, 60, 6, 0, 9);
+        wait(1, "burning", () -> { LOG.info("burning {} hits so far {}", mc.player.isOnFire(), hits); on(() -> serverAntha().setHealth(190)); });
+        catchAction(AnthaAction.ROAR, 20, 7, 0, 16);
+        wait(5, "goats", () -> { mc.setCameraEntity(mc.player); nether(0, 0, 13, "150 8"); on(() -> serverAntha().moveTo(spawn.getX() + .5, spawn.getY() + 1, spawn.getZ() + .5)); });
+        catchAction(AnthaAction.PULL, 75, 12, 2, 6, 11, 14, 18, 24);
+        catchAction(AnthaAction.HOLD, 70, 7, 0, 6, 20, 34);
+        wait(20, "goat", () -> { mc.setCameraEntity(mc.player); mc.options.hideGui = false; LOG.info("goats {} hits {}", count(DevilGoatEntity.class), hits); for (Entity e : mc.level.entitiesForRendering()) if (e instanceof DevilGoatEntity g) { Vec3 c = g.position().add(0, .8, 0); cam(c.add(Vec3.directionFromRotation(0, g.yBodyRot + 40).scale(3)).add(0, .6, 0), c); break; } });
+        wait(3, "goat", () -> shot("s_goat"));
+        until(() -> mc.player.hasEffect(net.minecraft.world.effect.MobEffects.WITHER), 1200, "withered", () -> LOG.info("wither level {}", mc.player.getEffect(net.minecraft.world.effect.MobEffects.WITHER).getAmplifier() + 1));
+        wait(5, "phase 3", () -> { mc.setCameraEntity(mc.player); on(() -> serverAntha().setHealth(90)); });
+        wait(80, "far", () -> { nether(0, 0, 13, "180 0"); on(() -> serverAntha().moveTo(spawn.getX() + .5, spawn.getY() + 1, spawn.getZ() + .5)); });
+        catchAction(AnthaAction.AIM, 40, 8, 1, 20);
+        catchAction(AnthaAction.LOCK, 40, 8, 1, 6);
+        catchAction(AnthaAction.BEAM, 40, 8, 1, 3, 8);
+        wait(5, "again", () -> { mc.setCameraEntity(mc.player); mc.options.hideGui = false; look = true; LOG.info("hits {}", hits); });
+        until(() -> slayedBoss().getAction() == AnthaAction.AIM, 900, "aim", () -> {});
+        wait(22, "aim", () -> shot("s_aimed_at_player"));
+        until(() -> slayedBoss().getAction() == AnthaAction.BEAM, 100, "beam", () -> {});
+        wait(3, "beam", () -> shot("s_beam_at_player"));
+        wait(10, "beaten", () -> { look = false; cmd("kill @e[type=antha:slayed]"); });
+        wait(60, "heart", () -> { for (Entity e : mc.level.entitiesForRendering()) if (e instanceof ItemEntity i) LOG.info("dropped {}", i.getItem()); cmd("clear @a"); for (String i : List.of("antha_core", "slayed_heart", "slayed_seal", "antha_staff", "slayed_staff")) cmd("give @a antha:" + i); nether(0, 0, 4, "180 10"); cmd("execute in minecraft:the_nether run setblock " + spawn.getX() + " " + (spawn.getY() + 1) + " " + (spawn.getZ() + 2) + " smithing_table"); });
+        wait(30, "smithing", () -> use(spawn.offset(0, 1, 2)));
+        wait(15, "smithing", () -> { mc.options.guiScale().set(4); mc.resizeDisplay(); on(() -> { sp().containerMenu.getSlot(1).setByPlayer(new ItemStack(ModItems.Antha_Staff)); sp().containerMenu.getSlot(2).setByPlayer(new ItemStack(ModItems.Slayed_Heart)); }); });
+        wait(15, "smithing", () -> { shot("s_smithing"); LOG.info("smithing result {}", mc.player.containerMenu.getSlot(3).getItem()); LOG.info("ALL DONE"); });
+        wait(10, "end", () -> {});
+    }
     void entrance() {
         look = false; for (AnthaAction x : AnthaAction.values()) shots.put(x, 99);
         wait(60, "joined", () -> { LOG.info("language {}", mc.getLanguageManager().getSelected()); cmd("gamerule doWeatherCycle false"); cmd("weather clear"); cmd("time set 6000"); cmd("gamerule doDaylightCycle false"); cmd("gamerule sendCommandFeedback false"); on(this::findArk); });
@@ -370,7 +445,7 @@ public class ClientCheck {
         wait(4, "lightning", () -> { shot("e_lightning"); tp(spawn.getX() + 5.5, spawn.getY(), spawn.getZ() + .5, "90 -5"); });
         until(() -> antha() != null, 60, "antha", () -> {});
         for (int t : new int[]{2, 4, 4, 4, 5, 5, 6, 8, 10, 30, 30, 10, 10}) { wait(t, "rise", () -> { AnthaEntity a = antha(); String n = "e_" + a.tickCount; LOG.info("{} {} height above block {}", a.tickCount, a.getAction(), a.getY() - spawn.getY() - 1); shot(n); }); }
-        until(() -> serverAntha() != null && !serverAntha().getFight().isHovering(), 300, "landed", () -> LOG.info("landed at {} on {}", serverAntha().position().subtract(Vec3.atBottomCenterOf(spawn)), serverAntha().getBlockStateOn().getBlock()));
+        until(() -> serverAntha() != null && !serverAntha().getFight().isEntering(), 300, "landed", () -> LOG.info("landed at {} on {}", serverAntha().position().subtract(Vec3.atBottomCenterOf(spawn)), serverAntha().getBlockStateOn().getBlock()));
         wait(5, "landed", () -> { shot("e_landed"); cmd("kill @e[type=antha:antha]"); LOG.info("ALL DONE"); });
         wait(30, "end", () -> {});
     }

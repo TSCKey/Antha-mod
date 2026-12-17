@@ -21,7 +21,7 @@ import net.tsckey.dodo.entity.ModEntities;
 import net.tsckey.dodo.entity.client.AnthaTitleCard;
 import net.tsckey.dodo.item.ModCreativeTabs;
 import net.tsckey.dodo.loot.ModLootTables;
-import net.tsckey.dodo.network.ShowAnthaTitlePayload;
+import net.tsckey.dodo.network.ShowTitlePayload;
 
 @Mod(Antha.MOD_ID)
 public class AnthaNeoForge {
@@ -45,8 +45,8 @@ public class AnthaNeoForge {
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").optional().playToClient(ShowAnthaTitlePayload.ID, ShowAnthaTitlePayload.CODEC,
-                (payload, context) -> AnthaTitleCard.show());
+        event.registrar("1").optional().playToClient(ShowTitlePayload.ID, ShowTitlePayload.CODEC,
+                (payload, context) -> AnthaTitleCard.show(payload.card()));
     }
 
     private record TabEntries(BuildCreativeModeTabContentsEvent event) implements ModCreativeTabs.Entries {

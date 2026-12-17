@@ -28,7 +28,9 @@ public final class ModCreativeTabs {
     public static void addTo(ResourceKey<CreativeModeTab> tab, Entries entries) {
         if (tab == INGREDIENTS) {
             entries.add(ModItems.Antha_Head);
+            entries.add(ModItems.Slayed_Heart);
             entries.addAfter(Items.ENDER_EYE, ModItems.Antha_Eye);
+            entries.addAfter(ModItems.Antha_Eye, ModItems.Antha_Core);
             entries.addAfter(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, ModItems.Antha_Upgrade);
         } else if (tab == COMBAT) {
             ItemLike previous = Items.TRIDENT;
@@ -38,6 +40,7 @@ public final class ModCreativeTabs {
             }
         } else if (tab == FUNCTIONAL_BLOCKS) {
             entries.add(ModBlocks.Antha_Spawn_Block);
+            entries.add(ModBlocks.Slayed_Seal);
         }
     }
 

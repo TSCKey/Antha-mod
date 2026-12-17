@@ -39,10 +39,14 @@ import java.util.List;
 
 public class AnthaItemsGameTest {
     private static ItemStack smith(GameTestHelper context, ItemStack base) {
+        return smith(context, new ItemStack(ModItems.Antha_Upgrade), base, new ItemStack(ModItems.Antha_Head));
+    }
+
+    private static ItemStack smith(GameTestHelper context, ItemStack template, ItemStack base, ItemStack addition) {
         //? if >=1.21 {
-        var input = new SmithingRecipeInput(new ItemStack(ModItems.Antha_Upgrade), base, new ItemStack(ModItems.Antha_Head));
+        var input = new SmithingRecipeInput(template, base, addition);
         //?} else {
-        /*var input = new SimpleContainer(new ItemStack(ModItems.Antha_Upgrade), base, new ItemStack(ModItems.Antha_Head), ItemStack.EMPTY);
+        /*var input = new SimpleContainer(template, base, addition, ItemStack.EMPTY);
         *///?}
         return context.getLevel().getRecipeManager().getRecipeFor(RecipeType.SMITHING, input, context.getLevel())
                 .map(recipe -> recipe/*? if >=1.21 {*/.value()/*?}*/.assemble(input, context.getLevel().registryAccess())).orElse(ItemStack.EMPTY);
@@ -120,6 +124,28 @@ public class AnthaItemsGameTest {
         context.assertTrue(staff.getDamageValue() == 42, "damage should stay");
         context.assertTrue(staff.getHoverName().getString().equals("Poseidon"), "name should stay");
         context.assertTrue(enchantments(trident) == 7, "the trident itself should not change");
+        context.succeed();
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
+    public void coreRecipe(GameTestHelper context) {
+        Item quartz = Items.QUARTZ;
+        Item glow = Items.GLOWSTONE;
+        expect(context, craft(context, quartz, glow, quartz, glow, Items.NETHER_STAR, glow, quartz, glow, quartz), ModItems.Antha_Core, 1);
+        context.succeed();
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
+    public void heartTurnsStaffIntoSlayedStaff(GameTestHelper context) {
+        ItemStack staff = new ItemStack(ModItems.Antha_Staff);
+        enchant(context, staff, Enchantments.SHARPNESS, 4);
+        staff.setDamageValue(12);
+        ItemStack heart = new ItemStack(ModItems.Slayed_Heart);
+        ItemStack slayed = smith(context, ItemStack.EMPTY, staff, heart);
+        expect(context, slayed, ModItems.Slayed_Staff, 1);
+        context.assertTrue(level(context, slayed, Enchantments.SHARPNESS) == 4 && slayed.getDamageValue() == 12, "enchantments and damage should stay");
+        context.assertTrue(smith(context, new ItemStack(ModItems.Antha_Upgrade), staff, heart).isEmpty(), "needs no template");
+        context.assertTrue(smith(context, ItemStack.EMPTY, new ItemStack(Items.TRIDENT), heart).isEmpty(), "needs an Antha Staff");
         context.succeed();
     }
 

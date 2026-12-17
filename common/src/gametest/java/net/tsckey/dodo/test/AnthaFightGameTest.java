@@ -58,6 +58,8 @@ public class AnthaFightGameTest {
         // The test server ticks faster than chunks load, and Antha would freeze when entering an unloaded one.
         ChunkPos middle = new ChunkPos(context.absolutePos(HOME));
         ChunkPos.rangeClosed(middle, 2).forEach(chunk -> context.getLevel().setChunkForced(chunk.x, chunk.z, true));
+        // Chunks only tick once the ones around them are there too, so wait for all of them now.
+        ChunkPos.rangeClosed(middle, 4).forEach(chunk -> context.getLevel().getChunk(chunk.x, chunk.z));
         for (int x = -7; x <= 7; x++) {
             for (int z = -7; z <= 7; z++) {
                 context.setBlock(HOME.offset(x, 0, z), Blocks.OAK_PLANKS);
@@ -176,22 +178,27 @@ public class AnthaFightGameTest {
 
     // Phase 1
 
-    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "antha_hover", timeoutTicks = 360)
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "antha_hover", timeoutTicks = 1200)
     public void hoversThenLands(GameTestHelper context) {
         arena(context);
         tank(context, 5, 5);
         AnthaEntity antha = summon(context);
         double deck = antha.getFight().getDeck().y;
-        context.runAtTickTime(120, () -> {
-            context.assertTrue(antha.getAction() == AnthaAction.HOVER && antha.getY() > deck + 4, "should be in the air");
-            context.assertFalse(antha.hurt(context.getLevel().damageSources().generic(), 50), "can't be hurt while hovering");
-        });
-        context.runAtTickTime(315, () -> {
-            context.assertFalse(antha.getFight().isHovering(), "should have landed, is at " + antha.position().subtract(antha.getFight().getDeck()) + " doing " + antha.getAction() + " age " + antha.tickCount);
-            context.assertTrue(!antha.noPhysics && !antha.isNoGravity(), "should walk normally");
-            near(context, deck, antha.getY(), 0.6, "height after landing");
-            context.assertTrue(antha.hurt(context.getLevel().damageSources().generic(), 5), "can be hurt after landing");
-            finish(context);
+        // Goes by his own age: on a slow machine he starts ticking later than the test does.
+        boolean[] checked = new boolean[2];
+        context.onEachTick(() -> {
+            if (antha.tickCount >= 120 && !checked[0]) {
+                checked[0] = true;
+                context.assertTrue(antha.getAction() == AnthaAction.HOVER && antha.getY() > deck + 4, "should be in the air");
+                context.assertFalse(antha.hurt(context.getLevel().damageSources().generic(), 50), "can't be hurt while hovering");
+            } else if (antha.tickCount >= 315 && !checked[1]) {
+                checked[1] = true;
+                context.assertFalse(antha.getFight().isHovering(), "should have landed, is at " + antha.position().subtract(antha.getFight().getDeck()) + " doing " + antha.getAction());
+                context.assertTrue(!antha.noPhysics && !antha.isNoGravity(), "should walk normally");
+                near(context, deck, antha.getY(), 0.6, "height after landing");
+                context.assertTrue(antha.hurt(context.getLevel().damageSources().generic(), 5), "can be hurt after landing");
+                finish(context);
+            }
         });
     }
 

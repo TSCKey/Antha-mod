@@ -65,7 +65,7 @@ tasks {
             "loader" to sc.properties["mod.min_fabric_loader"],
             "minecraft" to sc.properties["mod.minecraft"],
             "java" to sc.properties["mod.java"],
-            "mixins" to if (sc.current.parsed < "1.21") "\"PlayerMixin\"" else "",
+            "mixins" to if (sc.current.parsed < "1.21") ", \"PlayerMixin\"" else "",
             "refmap" to "",
         )
         inputs.properties(values)

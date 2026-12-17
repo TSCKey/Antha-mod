@@ -46,7 +46,7 @@ import java.util.function.BooleanSupplier;
 /**
  * Plays through the mod in a real client and takes pictures, so that every loader and Minecraft version can be compared.
  * A developer tool that never ships: gradlew :fabric:1.21.1:runClientCheck -Pcheck=staff
- * Scenarios: fight, entrance, entrance_night, eye, looks, staff, staffs. Pictures land in build/client-check/screenshots.
+ * Scenarios: fight, entrance, entrance_night, eye, looks, ark, staff, staffs. Pictures land in build/client-check/screenshots.
  */
 public class ClientCheck {
     static final String SCENARIO = System.getProperty("antha.check", "fight");
@@ -83,7 +83,7 @@ public class ClientCheck {
             if (mc.screen instanceof AccessibilityOnboardingScreen) { mc.options.onboardAccessibility = false; mc.setScreen(new TitleScreen()); }
             if (mc.screen instanceof TitleScreen && mc.getOverlay() == null && ++tick > 20) {
                 started = true; ignoreInput(); mc.options.pauseOnLostFocus = false; mc.options.renderDistance().set(12);
-                switch (SCENARIO) { case "fight" -> plan(); case "entrance", "entrance_night", "eye" -> entrance(); case "looks" -> looks(); case "staff" -> staff(); case "staffs" -> staffs(); default -> throw new IllegalArgumentException("No such check: " + SCENARIO); }
+                switch (SCENARIO) { case "fight" -> plan(); case "entrance", "entrance_night", "eye" -> entrance(); case "looks" -> looks(); case "ark" -> arkLooks(); case "staff" -> staff(); case "staffs" -> staffs(); default -> throw new IllegalArgumentException("No such check: " + SCENARIO); }
                 String name = "check" + System.currentTimeMillis();
                 mc.createWorldOpenFlows().createFreshLevel(name, new LevelSettings(name, GameType.SPECTATOR, false, Difficulty.HARD, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                         new WorldOptions(20261216L, true, false), WorldPresets::createNormalWorldDimensions/*? if >=1.21 {*/, mc.screen/*?}*/);
@@ -232,6 +232,40 @@ public class ClientCheck {
                 before = item;
             }
         }
+    }
+    /** Across, up and towards the bow, measured from the spawn block. */
+    Vec3 fromSpawn(double across, double up, double ahead) {
+        Direction bow = world().getBlockState(spawn).getValue(net.tsckey.dodo.block.AnthaSpawnBlock.FACING), right = bow.getClockWise();
+        return Vec3.atCenterOf(spawn).add(right.getStepX() * across + bow.getStepX() * ahead, up, right.getStepZ() * across + bow.getStepZ() * ahead);
+    }
+    void arkShot(String n, double[] at, double[] to) {
+        wait(2, n, () -> { mc.setCameraEntity(mc.player); Vec3 p = fromSpawn(at[0], at[1], at[2]); tp(p.x, p.y, p.z, "0 0"); });
+        wait(80, n, () -> cam(fromSpawn(at[0], at[1], at[2]), fromSpawn(to[0], to[1], to[2])));
+        wait(70, n, () -> shot(n));
+    }
+    void arkLooks() {
+        look = false;
+        for (AnthaAction x : AnthaAction.values()) shots.put(x, 99);
+        wait(60, "joined", () -> { mc.options.fov().set(60); mc.options.hideGui = true; cmd("gamerule doWeatherCycle false"); cmd("weather clear"); cmd("time set 3000"); cmd("gamerule doDaylightCycle false"); cmd("gamerule doMobSpawning false"); on(this::findArk); });
+        until(() -> ark != null && spawn != null, 3000, "ark found", () -> {});
+        double[] middle = {0, 0, 4};
+        arkShot("ark_side", new double[]{-58, 8, 4}, middle);
+        arkShot("ark_bow", new double[]{-26, 9, 66}, new double[]{0, 0, 26});
+        arkShot("ark_front", new double[]{0, 5, 66}, new double[]{0, 2, 30});
+        arkShot("ark_stern", new double[]{-34, 18, -48}, middle);
+        arkShot("ark_below", new double[]{-36, -24, 40}, middle);
+        arkShot("ark_deck", new double[]{0, 5, -21}, new double[]{0, 3, 20});
+        arkShot("ark_deck_back", new double[]{0, 5, 20}, new double[]{0, 1, -20});
+        wait(2, "survival", () -> { mc.setCameraEntity(mc.player); mc.options.hideGui = false; cmd("gamemode survival @a"); Vec3 p = fromSpawn(0, -0.5, -4); tp(p.x, p.y, p.z, "0 60"); cmd("item replace entity @a weapon.mainhand with stone 5"); });
+        wait(40, "place", () -> { use(BlockPos.containing(fromSpawn(0, -1, -6))); LOG.info("holding right after placing: {}", mc.player.getMainHandItem()); });
+        wait(10, "break", () -> { LOG.info("placed: {} holding {}", world().getBlockState(BlockPos.containing(fromSpawn(0, 0, -6))), mc.player.getMainHandItem()); shot("ark_protected"); mc.gameMode.startDestroyBlock(BlockPos.containing(fromSpawn(0, -1, -6)), Direction.UP); });
+        for (int i = 0; i < 80; i++) wait(1, "mine", () -> mc.gameMode.continueDestroyBlock(BlockPos.containing(fromSpawn(0, -1, -6)), Direction.UP));
+        wait(10, "snow", () -> { LOG.info("mined: server {} client {}", world().getBlockState(BlockPos.containing(fromSpawn(0, -1, -6))), mc.level.getBlockState(BlockPos.containing(fromSpawn(0, -1, -6)))); cmd("gamemode spectator @a"); cmd("weather rain"); mc.options.hideGui = true; });
+        arkShot("ark_snowing", new double[]{-30, 12, 30}, middle);
+        wait(600, "snowed", () -> on(this::findArk));
+        wait(40, "night", () -> { cmd("weather clear"); cmd("time set 18000"); });
+        arkShot("ark_night", new double[]{-26, 9, 66}, new double[]{0, 0, 26});
+        wait(5, "done", () -> LOG.info("ARK DONE"));
     }
     void looks() {
         for (AnthaAction x : AnthaAction.values()) shots.put(x, 99);

@@ -2,7 +2,13 @@
 	"required": true,${refmap}
 	"package": "net.tsckey.dodo.mixin",
 	"compatibilityLevel": "JAVA_${java}",
-	"mixins": [${mixins}],
+	"mixins": [
+		"ArkExplosionMixin",
+		"ArkFireMixin",
+		"ArkItemStackMixin",
+		"ArkPlayerMixin",
+		"ArkSnowMixin"${mixins}
+	],
 	"client": [
 		"client.ItemInHandRendererMixin",
 		"client.LivingEntityRendererMixin"

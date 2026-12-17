@@ -48,6 +48,6 @@ public enum AnthaToolMaterial implements ToolMaterial {
 
     @Override
     public Ingredient getRepairIngredient() {
-        return Ingredient.ofItems(ModItems.Antha_Rod);
+        return Ingredient.ofItems(ModItems.Antha_Head);
     }
 }

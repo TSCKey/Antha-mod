@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "antha:ark",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 80,
+    "separation": 20,
+    "spread_type": "triangular",
+    "salt": 740219356
+  }
+}

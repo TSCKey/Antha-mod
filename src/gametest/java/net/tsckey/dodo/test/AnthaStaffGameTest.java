@@ -15,8 +15,6 @@ import net.minecraft.entity.projectile.PersistentProjectileEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.recipe.RecipeType;
-import net.minecraft.recipe.input.CraftingRecipeInput;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.entry.RegistryEntry;
@@ -301,17 +299,7 @@ public class AnthaStaffGameTest implements FabricGameTest {
         ItemStack stack = player.getMainHandStack();
         equal(context, 367, stack.getMaxDamage(), "durability");
         equal(context, 1, stack.getMaxCount(), "stack size");
-        context.assertTrue(ModItems.Antha_Staff.canRepair(stack, new ItemStack(ModItems.Antha_Rod)), "rods should repair the staff");
-        context.complete();
-    }
-
-    @GameTest(templateName = EMPTY_STRUCTURE)
-    public void recipeMakesStaff(TestContext context) {
-        ItemStack head = new ItemStack(ModItems.Antha_Head);
-        CraftingRecipeInput input = CraftingRecipeInput.create(1, 3, List.of(head, new ItemStack(ModItems.Antha_Rod), head));
-        ItemStack result = context.getWorld().getRecipeManager().getFirstMatch(RecipeType.CRAFTING, input, context.getWorld())
-                .map(recipe -> recipe.value().craft(input, context.getWorld().getRegistryManager())).orElse(ItemStack.EMPTY);
-        context.assertTrue(result.isOf(ModItems.Antha_Staff), "expected a staff, got " + result);
+        context.assertTrue(ModItems.Antha_Staff.canRepair(stack, new ItemStack(ModItems.Antha_Head)), "heads should repair the staff");
         context.complete();
     }
 

@@ -1,18 +1,13 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "equipment",
-  "pattern": [
-    "H",
-    "R",
-    "H"
-  ],
-  "key": {
-    "H": {
-      "item": "antha:antha_head"
-    },
-    "R": {
-      "item": "antha:antha_rod"
-    }
+  "type": "antha:staff_upgrade",
+  "template": {
+    "item": "antha:antha_upgrade_smithing_template"
+  },
+  "base": {
+    "item": "minecraft:trident"
+  },
+  "addition": {
+    "item": "antha:antha_head"
   },
   "result": {
     "id": "antha:antha_staff",

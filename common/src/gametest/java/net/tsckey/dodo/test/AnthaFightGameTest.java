@@ -22,11 +22,18 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageScaling;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -42,6 +49,7 @@ import net.tsckey.dodo.entity.ModEntities;
 import net.tsckey.dodo.entity.custom.AnthaAction;
 import net.tsckey.dodo.entity.custom.AnthaEntity;
 import net.tsckey.dodo.entity.custom.AnthaGoatEntity;
+import net.tsckey.dodo.entity.custom.AnthaStaffProjectileEntity;
 import net.tsckey.dodo.item.ModItems;
 
 import java.util.ArrayList;
@@ -109,6 +117,42 @@ public class AnthaFightGameTest {
         player.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
         player.setHealth(1024);
         return player;
+    }
+
+    /** Arrows, tridents, potions and staffs do nothing to a boss. A sword does. */
+    static void checkRanged(GameTestHelper context, AnthaEntity boss, ServerPlayer player) {
+        ServerLevel world = context.getLevel();
+        DamageSources sources = world.damageSources();
+        List<DamageSource> ranged = List.of(
+                sources.arrow(new Arrow(EntityType.ARROW, world), player),
+                sources.trident(new ThrownTrident(EntityType.TRIDENT, world), player),
+                sources.fireworks(new FireworkRocketEntity(EntityType.FIREWORK_ROCKET, world), player),
+                sources.indirectMagic(new ThrownPotion(EntityType.POTION, world), player),
+                ModDamageTypes.staffExplosion(world, new AnthaStaffProjectileEntity(ModEntities.Antha_Staff, world), player));
+        float health = boss.getHealth();
+        for (DamageSource source : ranged) {
+            boss.invulnerableTime = 0;
+            context.assertFalse(boss.hurt(source, 20), source.getMsgId() + " should do nothing");
+            near(context, health, boss.getHealth(), 0, "health after " + source.getMsgId());
+        }
+        context.assertTrue(boss.hurt(sources.playerAttack(player), 20), "a player's own hit should count");
+    }
+
+    /** Blocks an attack with a shield, which should then be on cooldown. */
+    static void checkShield(GameTestHelper context, AnthaEntity boss, ServerPlayer player, ResourceKey<DamageType> attack) {
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        player.getCooldowns().removeCooldown(Items.SHIELD);
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, boss.position().add(0, 1.5, 0));
+        player.invulnerableTime = 0;
+        player.startUsingItem(InteractionHand.OFF_HAND);
+        for (int i = 0; i < 6; i++) {
+            player.doTick();
+        }
+        context.assertTrue(player.isBlocking(), "should be blocking");
+        float health = player.getHealth();
+        context.assertFalse(boss.hit(player, attack, 10), attack.location() + " should be blocked");
+        near(context, health, player.getHealth(), 0, "health behind the shield");
+        context.assertTrue(player.getCooldowns().isOnCooldown(Items.SHIELD) && !player.isBlocking(), attack.location() + " should disable the shield");
     }
 
     private static List<? extends AnthaEntity> anthas(GameTestHelper context) {
@@ -238,6 +282,20 @@ public class AnthaFightGameTest {
             near(context, top.y - 1, antha.getY(), 0.1, "should stand on the deck, not on the block");
             context.assertTrue(antha.getFight().getDeck().equals(context.absoluteVec(Vec3.atBottomCenterOf(block.east(2)))), "should land in front of the block");
             context.assertTrue(player.isAlive(), "player");
+            finish(context);
+        });
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "antha_defence", timeoutTicks = 200)
+    public void ignoresRangedAndDisablesShields(GameTestHelper context) {
+        arena(context);
+        ServerPlayer player = tank(context, 6, 6);
+        AnthaEntity antha = summonLanded(context);
+        antha.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        context.runAtTickTime(80, () -> {
+            checkRanged(context, antha, player);
+            checkShield(context, antha, player, ModDamageTypes.ANTHA_ATTACK);
+            checkShield(context, antha, player, ModDamageTypes.ANTHA_LIGHTNING);
             finish(context);
         });
     }

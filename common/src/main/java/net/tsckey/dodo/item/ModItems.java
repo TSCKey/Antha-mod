@@ -27,24 +27,23 @@ public class ModItems {
     /** Wakes the Slain (see SlayedEntity). */
     public static final Item Antha_Core = new Item(new Item.Properties().rarity(Rarity.RARE));
 
-    /** Turns an Antha Staff into a Slayed Staff. */
-    public static final Item Slayed_Heart = new Item(new Item.Properties().fireResistant().rarity(Rarity.RARE));
+    public static final Item Antha_Staff = createStaff(AnthaToolMaterial.BASIC, AnthaStaffStats.BASIC);
 
-    public static final Item Antha_Staff = createStaff();
+    /** What an Antha Staff becomes when it absorbs the Slain (see SlayedBodyEntity). */
+    public static final Item Slayed_Staff = createStaff(AnthaToolMaterial.SLAYED, AnthaStaffStats.SLAYED);
 
     // Only their looks differ from the Antha Staff for now.
-    public static final Item Slayed_Staff = createStaff();
-    public static final Item Kalkabot_Staff = createStaff();
-    public static final Item Nasnas_Staff = createStaff();
-    public static final Item Miraj_Staff = createStaff();
+    public static final Item Kalkabot_Staff = createStaff(AnthaToolMaterial.BASIC, AnthaStaffStats.BASIC);
+    public static final Item Nasnas_Staff = createStaff(AnthaToolMaterial.BASIC, AnthaStaffStats.BASIC);
+    public static final Item Miraj_Staff = createStaff(AnthaToolMaterial.BASIC, AnthaStaffStats.BASIC);
 
     public static final List<Item> STAFFS = List.of(Antha_Staff, Slayed_Staff, Kalkabot_Staff, Nasnas_Staff, Miraj_Staff);
 
-    private static Item createStaff() {
-        return new AnthaStaff(AnthaToolMaterial.BASIC, AnthaStaffStats.BASIC, new Item.Properties()
+    private static Item createStaff(AnthaToolMaterial material, AnthaStaffStats stats) {
+        return new AnthaStaff(material, stats, new Item.Properties().fireResistant()
                 //? if >=1.21 {
                 .component(ModComponents.STAFF_MODE, StaffMode.THROW)
-                .attributes(SwordItem.createAttributes(AnthaToolMaterial.BASIC, 0, -3.0F))
+                .attributes(SwordItem.createAttributes(material, 0, -3.0F))
                 //?}
         );
     }
@@ -66,7 +65,6 @@ public class ModItems {
         registrar.register(BuiltInRegistries.ITEM, Antha.id("antha_upgrade_smithing_template"), Antha_Upgrade);
         registrar.register(BuiltInRegistries.ITEM, Antha.id("eye_of_antha"), Antha_Eye);
         registrar.register(BuiltInRegistries.ITEM, Antha.id("antha_core"), Antha_Core);
-        registrar.register(BuiltInRegistries.ITEM, Antha.id("slayed_heart"), Slayed_Heart);
         registrar.register(BuiltInRegistries.ITEM, Antha.id("antha_staff"), Antha_Staff);
         registrar.register(BuiltInRegistries.ITEM, Antha.id("slayed_staff"), Slayed_Staff);
         registrar.register(BuiltInRegistries.ITEM, Antha.id("kalkabot_staff"), Kalkabot_Staff);

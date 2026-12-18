@@ -32,6 +32,10 @@ public class ModDamageTypes {
         return ResourceKey.create(Registries.DAMAGE_TYPE, Antha.id(name));
     }
 
+    public static void burn(Entity target, int seconds) {
+        target./*? if >=1.21 {*/igniteForSeconds/*?} else {*//*setSecondsOnFire*//*?}*/(seconds);
+    }
+
     public static DamageSource of(Level world, ResourceKey<DamageType> type, Entity attacker) {
         return new DamageSource(world.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type), attacker);
     }

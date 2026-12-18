@@ -158,13 +158,18 @@ public class SlayedEntity extends AnthaEntity {
             default -> PUNCH_DAMAGE;
         });
         if (landed) {
-            burn(target);
+            ModDamageTypes.burn(target, BURN_SECONDS);
         }
         return landed;
     }
 
-    private static void burn(LivingEntity target) {
-        target./*? if >=1.21 {*/igniteForSeconds/*?} else {*//*setSecondsOnFire*//*?}*/(BURN_SECONDS);
+    /** Instead of tipping over and vanishing, he leaves a body, which shows him falling. */
+    @Override
+    protected void tickDeath() {
+        if (level() instanceof ServerLevel world && !isRemoved()) {
+            SlayedBodyEntity.leave(world, this);
+            remove(RemovalReason.KILLED);
+        }
     }
 
     @Override

@@ -1,6 +1,7 @@
 package net.tsckey.dodo.entity.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.animation.KeyframeAnimations;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -9,6 +10,7 @@ import net.minecraft.util.Mth;
 import net.tsckey.dodo.Antha;
 import net.tsckey.dodo.entity.custom.AnthaAction;
 import net.tsckey.dodo.entity.custom.SlayedEntity;
+import org.joml.Vector3f;
 
 public class SlayedModel extends HierarchicalModel<SlayedEntity> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(Antha.id("slayed"), "main");
@@ -59,6 +61,12 @@ public class SlayedModel extends HierarchicalModel<SlayedEntity> {
         animate(slayed.getAnimation(AnthaAction.AIM), SlayedAnimations.AIM, animationProgress);
         animate(slayed.getAnimation(AnthaAction.LOCK), SlayedAnimations.LOCK, animationProgress);
         animate(slayed.getAnimation(AnthaAction.BEAM), SlayedAnimations.BEAM, animationProgress);
+    }
+
+    /** For his body, which isn't a SlayedEntity. */
+    void showFall(float ticks) {
+        root.getAllParts().forEach(ModelPart::resetPose);
+        KeyframeAnimations.animate(this, SlayedAnimations.FALL, (long) (ticks * 50), 1.0F, new Vector3f());
     }
 
     /** Moves to the middle of his open chest, a little in front of it. */

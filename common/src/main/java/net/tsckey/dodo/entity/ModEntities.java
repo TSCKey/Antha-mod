@@ -15,6 +15,7 @@ import net.tsckey.dodo.entity.custom.AnthaGoatEntity;
 import net.tsckey.dodo.entity.custom.AnthaStaffProjectileEntity;
 import net.tsckey.dodo.entity.custom.DevilGoatEntity;
 import net.tsckey.dodo.entity.custom.EyeOfAnthaEntity;
+import net.tsckey.dodo.entity.custom.SlayedBodyEntity;
 import net.tsckey.dodo.entity.custom.SlayedEntity;
 import net.tsckey.dodo.platform.AnthaPlatform;
 
@@ -27,7 +28,7 @@ public class ModEntities {
 
     public static final EntityType<AnthaStaffProjectileEntity> Antha_Staff =
             AnthaPlatform.INSTANCE.build("antha_staff", EntityType.Builder.<AnthaStaffProjectileEntity>of(AnthaStaffProjectileEntity::new, MobCategory.MISC)
-                    .sized(0.5f, 1.15f));
+                    .sized(0.5f, 1.15f).fireImmune());
 
     public static final EntityType<AnthaEntity> ANTHA =
             AnthaPlatform.INSTANCE.build("antha", EntityType.Builder.<AnthaEntity>of(AnthaEntity::new, MobCategory.MONSTER)
@@ -40,6 +41,11 @@ public class ModEntities {
     public static final EntityType<SlayedEntity> SLAYED =
             AnthaPlatform.INSTANCE.build("slayed", EntityType.Builder.<SlayedEntity>of(SlayedEntity::new, MobCategory.MONSTER)
                     .sized(1.4F, 4.0F)/*? if >=1.21 {*/.eyeHeight(SLAYED_EYE_HEIGHT)/*?}*/.fireImmune().clientTrackingRange(10));
+
+    /** Only its middle. The rest of him can be clicked too (see SlayedBodyEntity). */
+    public static final EntityType<SlayedBodyEntity> SLAYED_BODY =
+            AnthaPlatform.INSTANCE.build("slayed_body", EntityType.Builder.<SlayedBodyEntity>of(SlayedBodyEntity::new, MobCategory.MISC)
+                    .sized(1.4F, 0.8F).fireImmune().clientTrackingRange(10));
 
     public static final EntityType<DevilGoatEntity> DEVIL_GOAT =
             AnthaPlatform.INSTANCE.build("devil_goat", EntityType.Builder.<DevilGoatEntity>of(DevilGoatEntity::new, MobCategory.MONSTER)
@@ -55,6 +61,7 @@ public class ModEntities {
         registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("antha_goat"), ANTHA_GOAT);
         registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("eye_of_antha"), EYE_OF_ANTHA);
         registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("slayed"), SLAYED);
+        registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("slayed_body"), SLAYED_BODY);
         registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("devil_goat"), DEVIL_GOAT);
     }
 

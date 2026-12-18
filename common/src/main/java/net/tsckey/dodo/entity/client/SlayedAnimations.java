@@ -83,6 +83,23 @@ public class SlayedAnimations {
             .addAnimation("left_arm", turn(key(0, 44, 0, -44), key(0.1, 56, 0, -54), key(0.5, 54, 0, -52), key(0.7, 0, 0, 0)))
             .build();
 
+    /** Beaten: drops to his knees, then on his face. He stays like this (see SlayedBodyRenderer). */
+    public static final AnimationDefinition FALL = AnimationDefinition.Builder.withLength(1.6F)
+            .addAnimation("antha", move(key(0, 0, 0, 0), key(0.5, 0, -11, 2), key(0.75, 0, -11, 4), key(1.2, 0, 5, 24), key(1.35, 0, 7, 24), key(1.5, 0, 5, 24)))
+            .addAnimation("antha", turn(key(0, 0, 0, 0), key(0.5, 4, 0, 0), key(0.75, 12, 0, 0), key(1.2, 86, 0, 0), key(1.35, 83, 0, 0), key(1.5, 86, 0, 0)))
+            .addAnimation("torso", turn(key(0, 0, 0, 0), key(0.2, -14, 0, 0), key(0.5, 12, 0, 0), key(0.75, 6, 0, 0), key(1.2, 0, 0, 0)))
+            .addAnimation("head", turn(key(0, 0, 0, 0), key(0.2, -26, 0, 0), key(0.75, 24, 0, 8), key(1.2, 0, 58, 0)))
+            .addAnimation("jaw", turn(key(0, 0, 0, 0), key(0.2, 30, 0, 0), key(1.2, 14, 0, 0)))
+            .addAnimation("right_arm", turn(key(0, 0, 0, 0), key(0.2, -20, 0, 40), key(0.75, -6, 0, 12), key(1.2, -8, 0, 130)))
+            .addAnimation("left_arm", turn(key(0, 0, 0, 0), key(0.2, -20, 0, -40), key(0.75, -6, 0, -12), key(1.2, -6, 0, -48)))
+            .addAnimation("right_forearm", turn(key(0, 0, 0, 0), key(1.2, 8, 0, 24)))
+            .addAnimation("left_forearm", turn(key(0, 0, 0, 0), key(1.2, 8, 0, 20)))
+            .addAnimation("right_leg", turn(key(0, 0, 0, 0), key(0.5, 20, 0, 0), key(0.75, 20, 0, 0), key(1.2, 20, 0, 12)))
+            .addAnimation("left_leg", turn(key(0, 0, 0, 0), key(0.5, 20, 0, 0), key(0.75, 20, 0, 0), key(1.2, 16, 0, -20)))
+            .addAnimation("right_shin", turn(key(0, 0, 0, 0), key(0.5, 40, 0, 0), key(0.75, 40, 0, 0), key(1.2, -44, 0, 0)))
+            .addAnimation("left_shin", turn(key(0, 0, 0, 0), key(0.5, 40, 0, 0), key(0.75, 40, 0, 0), key(1.2, -30, 0, 0)))
+            .build();
+
     private static float[] key(double time, double x, double y, double z) {
         return new float[]{(float) time, (float) x, (float) y, (float) z};
     }

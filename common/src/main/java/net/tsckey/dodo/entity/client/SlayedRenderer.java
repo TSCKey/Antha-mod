@@ -28,9 +28,9 @@ import java.util.function.Consumer;
 
 /** Also draws his chains and what comes out of his eye. */
 public class SlayedRenderer extends MobRenderer<SlayedEntity, SlayedModel> {
-    private static final ResourceLocation TEXTURE = Antha.id("textures/entity/slayed/slayed.png");
+    static final ResourceLocation TEXTURE = Antha.id("textures/entity/slayed/slayed.png");
     private static final RenderType CHAIN = RenderType.entityCutoutNoCull(Antha.vanillaId("textures/block/chain.png"));
-    private static final float SCALE = 1.3F;
+    static final float SCALE = 1.3F;
     /** Where his chains are fixed to the ground: to each side of him and in front of him. */
     private static final double ANCHOR_SIDE = 4.0;
     private static final double ANCHOR_FRONT = 2.0;

@@ -411,13 +411,26 @@ public class ClientCheck {
         wait(22, "aim", () -> shot("s_aimed_at_player"));
         until(() -> slayedBoss().getAction() == AnthaAction.BEAM, 100, "beam", () -> {});
         wait(3, "beam", () -> shot("s_beam_at_player"));
-        wait(10, "beaten", () -> { look = false; cmd("kill @e[type=antha:slayed]"); });
-        wait(60, "heart", () -> { for (Entity e : mc.level.entitiesForRendering()) if (e instanceof ItemEntity i) LOG.info("dropped {}", i.getItem()); cmd("clear @a"); for (String i : List.of("antha_core", "slayed_heart", "slayed_seal", "antha_staff", "slayed_staff")) cmd("give @a antha:" + i); nether(0, 0, 4, "180 10"); cmd("execute in minecraft:the_nether run setblock " + spawn.getX() + " " + (spawn.getY() + 1) + " " + (spawn.getZ() + 2) + " smithing_table"); });
-        wait(30, "smithing", () -> use(spawn.offset(0, 1, 2)));
-        wait(15, "smithing", () -> { mc.options.guiScale().set(4); mc.resizeDisplay(); on(() -> { sp().containerMenu.getSlot(1).setByPlayer(new ItemStack(ModItems.Antha_Staff)); sp().containerMenu.getSlot(2).setByPlayer(new ItemStack(ModItems.Slayed_Heart)); }); });
-        wait(15, "smithing", () -> { shot("s_smithing"); LOG.info("smithing result {}", mc.player.containerMenu.getSlot(3).getItem()); LOG.info("ALL DONE"); });
+        wait(10, "beaten", () -> { look = false; mc.options.hideGui = true; cmd("clear @a"); cmd("give @a antha:antha_staff"); cmd("execute as @e[type=antha:slayed] at @s run tp @s " + (spawn.getX() + .5) + " " + (spawn.getY() + 1) + " " + (spawn.getZ() + .5)); cmd("kill @e[type=antha:slayed]"); arenaCam(6, 2.5, 5, 0, 1.2, 0); });
+        until(() -> body() != null, 40, "falls", () -> {});
+        for (int t : new int[]{4, 7, 6, 5, 5, 12}) wait(t, "falls", () -> shot("s_fall_" + body().tickCount));
+        wait(2, "lies", () -> { Vec3 f = Vec3.directionFromRotation(0, body().getYRot()), c = body().position(); cam(c.add(f.yRot(1.2F).scale(4.2)).add(0, 1.6, 0), c.add(0, .3, 0)); });
+        wait(5, "lies", () -> { shot("s_lies_side"); Vec3 f = Vec3.directionFromRotation(0, body().getYRot()), c = body().position(); cam(c.add(f.scale(4)).add(0, 2.2, 0), c.add(0, .3, 0)); });
+        wait(5, "lies", () -> { shot("s_lies_front"); mc.setCameraEntity(mc.player); mc.options.hideGui = false; nether(1.6, 0, 2.6, "150 25"); });
+        wait(10, "hint", () -> { mc.player.getInventory().selected = 4; mc.gameMode.interact(mc.player, body(), InteractionHand.MAIN_HAND); });
+        wait(10, "hint", () -> { shot("s_hint"); LOG.info("lying {} pointing at {}", body().isLying(), mc.hitResult.getType()); mc.player.getInventory().selected = 0; });
+        wait(10, "absorb", () -> { LOG.info("holding {}", mc.player.getMainHandItem()); mc.gameMode.interact(mc.player, body(), InteractionHand.MAIN_HAND); mc.options.hideGui = true; Vec3 c = body().position(); cam(c.add(4.5, 2.2, 4), c.add(0, 1.5, 0)); });
+        until(() -> body().isAbsorbed(), 40, "absorb", () -> LOG.info("left in hand {}", mc.player.getMainHandItem()));
+        for (int t : new int[]{12, 18, 15, 15, 10, 9, 4, 8}) wait(t, "absorb", () -> shot("s_absorb_" + (int) body().getAbsorbTime(0)));
+        until(() -> body() == null, 60, "dropped", () -> {});
+        wait(8, "dropped", () -> { shot("s_dropped"); for (Entity e : mc.level.entitiesForRendering()) if (e instanceof ItemEntity i) LOG.info("dropped {}", i.getItem()); mc.setCameraEntity(mc.player); nether(0, 0, .4, "180 0"); });
+        wait(40, "upgraded", () -> { LOG.info("picked up {}", mc.player.getMainHandItem()); nether(8, 0, 6, "90 -12"); cmd("execute in minecraft:the_nether run summon husk " + (spawn.getX() - 6) + " " + (spawn.getY() + 1) + " " + (spawn.getZ() + 6.5) + " {NoAI:1b}"); arenaCam(1, 2.5, -1, 0, 2, 6); });
+        wait(10, "throw", () -> { sp().getMainHandItem(); on(() -> { ItemStack staff = sp().getMainHandItem(); LOG.info("throwing {}", staff); sp().startUsingItem(InteractionHand.MAIN_HAND); staff.releaseUsing(sp().serverLevel(), sp(), 71980); sp().stopUsingItem(); }); });
+        for (int t : new int[]{3, 2, 2, 2, 4}) wait(t, "throw", () -> shot("s_throw_" + mc.level.getGameTime() % 1000));
+        wait(40, "back", () -> { LOG.info("back in hand {}", mc.player.getMainHandItem()); LOG.info("ALL DONE"); });
         wait(10, "end", () -> {});
     }
+    SlayedBodyEntity body() { for (Entity e : mc.level.entitiesForRendering()) if (e instanceof SlayedBodyEntity b) return b; return null; }
     void entrance() {
         look = false; for (AnthaAction x : AnthaAction.values()) shots.put(x, 99);
         wait(60, "joined", () -> { LOG.info("language {}", mc.getLanguageManager().getSelected()); cmd("gamerule doWeatherCycle false"); cmd("weather clear"); cmd("time set 6000"); cmd("gamerule doDaylightCycle false"); cmd("gamerule sendCommandFeedback false"); on(this::findArk); });

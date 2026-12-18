@@ -17,6 +17,7 @@ import net.tsckey.dodo.entity.client.AnthaStaffProjectileRenderer;
 import net.tsckey.dodo.entity.client.AnthaTitleCard;
 import net.tsckey.dodo.entity.client.DevilGoatRenderer;
 import net.tsckey.dodo.entity.client.EyeOfAnthaRenderer;
+import net.tsckey.dodo.entity.client.SlayedBodyRenderer;
 import net.tsckey.dodo.entity.client.SlayedModel;
 import net.tsckey.dodo.entity.client.SlayedRenderer;
 import net.tsckey.dodo.item.ModItems;
@@ -36,6 +37,7 @@ public final class AnthaClient {
         registrar.register(ModEntities.ANTHA_GOAT, GoatRenderer::new);
         registrar.register(ModEntities.EYE_OF_ANTHA, EyeOfAnthaRenderer::new);
         registrar.register(ModEntities.SLAYED, SlayedRenderer::new);
+        registrar.register(ModEntities.SLAYED_BODY, SlayedBodyRenderer::new);
         registrar.register(ModEntities.DEVIL_GOAT, DevilGoatRenderer::new);
     }
 

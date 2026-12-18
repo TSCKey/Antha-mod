@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
@@ -18,6 +19,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.tsckey.dodo.entity.ModDamageTypes;
 import net.tsckey.dodo.entity.custom.AnthaStaffProjectileEntity;
 //? if >=1.21 {
 import net.tsckey.dodo.item.ModComponents;
@@ -47,8 +49,28 @@ public class AnthaStaff extends SwordItem {
         this.stats = stats;
     }
 
-    public AnthaStaffStats getStats() {
-        return stats;
+    public static AnthaStaffStats getStats(ItemStack stack) {
+        return stack.getItem() instanceof AnthaStaff staff ? staff.stats : AnthaStaffStats.BASIC;
+    }
+
+    /** The same staff in another tier: its enchantments, damage, name and mode stay. */
+    public static ItemStack upgrade(ItemStack staff, Item result) {
+        //? if >=1.21 {
+        return staff.transmuteCopy(result);
+        //?} else {
+        /*ItemStack upgraded = new ItemStack(result, staff.getCount());
+        upgraded.setTag(staff.getTag() == null ? null : staff.getTag().copy());
+        return upgraded;
+        *///?}
+    }
+
+    /** Also called when a launch hits someone. */
+    @Override
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        if (stats.burnSeconds() > 0) {
+            ModDamageTypes.burn(target, stats.burnSeconds());
+        }
+        return super.hurtEnemy(stack, target, attacker);
     }
 
     public static StaffMode getMode(ItemStack stack) {

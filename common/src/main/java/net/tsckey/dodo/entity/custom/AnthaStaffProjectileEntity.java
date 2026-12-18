@@ -40,6 +40,7 @@ public class AnthaStaffProjectileEntity extends AbstractArrow {
 
     /** Same pull as a trident with Loyalty III. */
     private static final int RETURN_STRENGTH = 3;
+    private static final int TRAIL_PARTICLES = 16;
 
     //? if <1.21 {
     /*private ItemStack thrownStack = new ItemStack(ModItems.Antha_Staff);
@@ -121,6 +122,17 @@ public class AnthaStaffProjectileEntity extends AbstractArrow {
         }
         updateReturn();
         super.tick();
+        if (level().isClientSide && !isGrounded() && AnthaStaff.getStats(getDisplayedStack()).burnSeconds() > 0) {
+            leaveFireTrail();
+        }
+    }
+
+    private void leaveFireTrail() {
+        for (int i = 0; i < TRAIL_PARTICLES; i++) {
+            Vec3 spot = new Vec3(xo, yo, zo).lerp(position(), (double) i / TRAIL_PARTICLES);
+            level().addParticle(i % 4 == 3 ? ParticleTypes.SMOKE : ParticleTypes.FLAME, spot.x + (random.nextDouble() - 0.5) * 0.3,
+                    spot.y + (random.nextDouble() - 0.5) * 0.3, spot.z + (random.nextDouble() - 0.5) * 0.3, 0, 0.01, 0);
+        }
     }
 
     /**
@@ -174,25 +186,33 @@ public class AnthaStaffProjectileEntity extends AbstractArrow {
     protected void onHitEntity(EntityHitResult entityHitResult) {
         hasHit = true;
         if (level() instanceof ServerLevel world) {
-            explode(world, entityHitResult.getEntity());
+            AnthaStaffStats stats = AnthaStaff.getStats(getPickupItemStackOrigin());
+            if (stats.explosionRadius() > 0) {
+                explode(world, entityHitResult.getEntity(), stats);
+            } else {
+                hurt(entityHitResult.getEntity(), damageSources().trident(this, getOwner()), stats);
+                playSound(SoundEvents.TRIDENT_HIT, 1.0F, 1.0F);
+            }
         }
         setDeltaMovement(getDeltaMovement().multiply(-0.01, -0.1, -0.01));
     }
 
-    private void explode(ServerLevel world, Entity target) {
-        AnthaStaffStats stats = getPickupItemStackOrigin().getItem() instanceof AnthaStaff staff ? staff.getStats() : AnthaStaffStats.BASIC;
+    private void hurt(Entity target, DamageSource source, AnthaStaffStats stats) {
+        if (target != getOwner() && target.hurt(source, stats.throwDamage()) && stats.burnSeconds() > 0) {
+            ModDamageTypes.burn(target, stats.burnSeconds());
+        }
+    }
+
+    private void explode(ServerLevel world, Entity target, AnthaStaffStats stats) {
         DamageSource source = ModDamageTypes.staffExplosion(world, this, getOwner());
         Entity directHit = target instanceof EnderDragonPart part ? part.parentMob : target;
         Vec3 center = target.getBoundingBox().getCenter();
         double radius = stats.explosionRadius();
 
-        if (target != getOwner()) {
-            target.hurt(source, stats.explosionDamage());
-        }
+        hurt(target, source, stats);
         for (LivingEntity entity : world.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, radius * 2, radius * 2, radius * 2))) {
-            if (entity != directHit && entity != getOwner()
-                    && entity.getBoundingBox().distanceToSqr(center) <= radius * radius) {
-                entity.hurt(source, stats.explosionDamage());
+            if (entity != directHit && entity.getBoundingBox().distanceToSqr(center) <= radius * radius) {
+                hurt(entity, source, stats);
             }
         }
 

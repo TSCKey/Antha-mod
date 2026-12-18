@@ -14,8 +14,11 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -30,12 +33,16 @@ import net.minecraft.world.phys.Vec3;
 import net.tsckey.dodo.Antha;
 import net.tsckey.dodo.block.ModBlocks;
 import net.tsckey.dodo.block.SlayedSealBlockEntity;
+import net.tsckey.dodo.entity.ModDamageTypes;
 import net.tsckey.dodo.entity.ModEntities;
 import net.tsckey.dodo.entity.ai.SlayedPullGoal;
 import net.tsckey.dodo.entity.custom.AnthaAction;
 import net.tsckey.dodo.entity.custom.DevilGoatEntity;
+import net.tsckey.dodo.entity.custom.SlayedBodyEntity;
 import net.tsckey.dodo.entity.custom.SlayedEntity;
 import net.tsckey.dodo.item.ModItems;
+import net.tsckey.dodo.item.custom.AnthaStaff;
+import net.tsckey.dodo.item.custom.StaffMode;
 import net.tsckey.dodo.world.SlayedArenaPiece;
 import net.tsckey.dodo.world.SlayedArenaStructure;
 import net.tsckey.dodo.world.StructureProtection;
@@ -58,6 +65,8 @@ public class SlayedGameTest {
         }
         List.copyOf(slayed(context)).forEach(Entity::discard);
         List.copyOf(goats(context)).forEach(Entity::discard);
+        List.copyOf(bodies(context)).forEach(Entity::discard);
+        List.copyOf(staffs(context)).forEach(Entity::discard);
         arena(context);
         context.setBlock(HOME, ModBlocks.Slayed_Seal);
         lastSeal = context.absolutePos(HOME);
@@ -68,6 +77,8 @@ public class SlayedGameTest {
         context.setBlock(HOME, Blocks.OAK_PLANKS);
         List.copyOf(slayed(context)).forEach(Entity::discard);
         List.copyOf(goats(context)).forEach(Entity::discard);
+        List.copyOf(bodies(context)).forEach(Entity::discard);
+        List.copyOf(staffs(context)).forEach(Entity::discard);
         finish(context);
     }
 
@@ -77,6 +88,16 @@ public class SlayedGameTest {
 
     private static List<? extends DevilGoatEntity> goats(GameTestHelper context) {
         return context.getLevel().getEntities(ModEntities.DEVIL_GOAT, Entity::isAlive);
+    }
+
+    private static List<? extends SlayedBodyEntity> bodies(GameTestHelper context) {
+        return context.getLevel().getEntities(ModEntities.SLAYED_BODY, Entity::isAlive);
+    }
+
+    /** Dropped ones near the arena. */
+    private static List<ItemEntity> staffs(GameTestHelper context) {
+        return context.getLevel().getEntities(EntityType.ITEM, new AABB(context.absolutePos(HOME)).inflate(20),
+                item -> item.isAlive() && ModItems.STAFFS.contains(item.getItem().getItem()));
     }
 
     private static SlayedEntity chained(GameTestHelper context) {
@@ -383,30 +404,74 @@ public class SlayedGameTest {
         });
     }
 
-    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "slayed_beaten", timeoutTicks = 250)
-    public void dropsOneHeartAndReturnsLater(GameTestHelper context) {
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "slayed_beaten", timeoutTicks = 400)
+    public void staffAbsorbsHisBody(GameTestHelper context) {
         sealArena(context);
         ServerPlayer player = tank(context, 6, 6);
         SlayedEntity slayed = awake(context);
         SlayedSealBlockEntity seal = (SlayedSealBlockEntity) context.getLevel().getBlockEntity(context.absolutePos(HOME));
         long[] died = {0};
+        ItemStack staff = new ItemStack(ModItems.Antha_Staff);
+        staff.setDamageValue(12);
+        AnthaStaff.setMode(staff, StaffMode.RIPTIDE);
+        AnthaItemsGameTest.name(staff, "Bob");
         context.runAtTickTime(5, () -> slayed.hurt(context.getLevel().damageSources().playerAttack(player), 10000));
         context.onEachTick(() -> died[0] = died[0] == 0 && slayed.isRemoved() ? context.getLevel().getGameTime() : died[0]);
-        context.runAtTickTime(80, () -> {
-            context.assertTrue(slayed(context).isEmpty(), "should stay dead for now");
-            int hearts = context.getLevel().getEntities(EntityType.ITEM, new AABB(context.absolutePos(HOME)).inflate(20),
-                    item -> item.getItem().is(ModItems.Slayed_Heart)).stream().mapToInt(item -> item.getItem().getCount()).sum()
-                    + player.getInventory().countItem(ModItems.Slayed_Heart);
-            context.assertTrue(hearts == 1, "expected one heart, got " + hearts);
+        context.runAtTickTime(20, () -> {
+            context.assertTrue(bodies(context).size() == 1 && !bodies(context).get(0).isLying(), "his body should be falling");
+            player.setItemInHand(InteractionHand.MAIN_HAND, staff.copy());
+            bodies(context).get(0).interact(player, InteractionHand.MAIN_HAND);
+            context.assertFalse(player.getMainHandItem().isEmpty(), "not before he lies still");
+        });
+        context.runAtTickTime(60, () -> {
+            context.assertTrue(slayed(context).isEmpty() && staffs(context).isEmpty(), "should stay dead and drop nothing");
             near(context, died[0] + 24000, seal.getReturnTime(), 2, "returns after 20 minutes");
+            SlayedBodyEntity body = bodies(context).get(0);
+            context.assertTrue(body.isLying() && body.onGround(), "should lie on the floor");
+            for (Item other : new Item[]{Items.AIR, Items.TRIDENT, ModItems.Slayed_Staff}) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(other));
+                body.interact(player, InteractionHand.MAIN_HAND);
+                context.assertTrue(player.getMainHandItem().is(other) && !body.isAbsorbed(), other + " should not absorb him");
+            }
+            player.setItemInHand(InteractionHand.MAIN_HAND, staff.copy());
+            body.interact(player, InteractionHand.MAIN_HAND);
+            context.assertTrue(player.getMainHandItem().isEmpty() && body.isAbsorbed(), "the staff should absorb him");
+            player.setItemInHand(InteractionHand.MAIN_HAND, staff.copy());
+            body.interact(player, InteractionHand.MAIN_HAND);
+            context.assertFalse(player.getMainHandItem().isEmpty(), "a second staff should be kept");
+        });
+        context.runAtTickTime(100, () -> {
+            SlayedBodyEntity copy = new SlayedBodyEntity(ModEntities.SLAYED_BODY, context.getLevel());
+            copy.load(bodies(context).get(0).saveWithoutId(new CompoundTag()));
+            context.assertTrue(copy.isLying() && ItemStack.matches(staff, copy.getStaff()) && copy.getAbsorbTime(0) > 30, "should survive closing the world");
+        });
+        context.runAtTickTime(170, () -> {
+            context.assertTrue(bodies(context).isEmpty() && staffs(context).size() == 1, "one staff instead of the body, not " + staffs(context).size());
+            ItemStack upgraded = staffs(context).get(0).getItem();
+            context.assertTrue(upgraded.is(ModItems.Slayed_Staff) && upgraded.getDamageValue() == 12 && AnthaStaff.getMode(upgraded) == StaffMode.RIPTIDE
+                    && upgraded.getHoverName().getString().equals("Bob"), "a Slayed Staff that kept everything, not " + upgraded);
             seal.release(context.getLevel(), 0);
         });
-        context.runAtTickTime(110, () -> {
+        context.runAtTickTime(200, () -> {
             context.assertTrue(slayed(context).size() == 1 && slayed(context).get(0).getFight().isChained(), "back in chains");
             slayed(context).get(0).discard();
         });
-        context.runAtTickTime(140, () -> {
-            context.assertTrue(slayed(context).size() == 1, "he should not get lost either");
+        context.runAtTickTime(230, () -> {
+            context.assertTrue(slayed(context).size() == 1 && bodies(context).isEmpty(), "he should not get lost either");
+            end(context);
+        });
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "slayed_defence", timeoutTicks = 200)
+    public void ignoresRangedAndDisablesShields(GameTestHelper context) {
+        sealArena(context);
+        ServerPlayer player = tank(context, 6, 6);
+        SlayedEntity slayed = awake(context);
+        context.runAtTickTime(80, () -> {
+            checkRanged(context, slayed, player);
+            checkShield(context, slayed, player, ModDamageTypes.SLAYED_ATTACK);
+            checkShield(context, slayed, player, ModDamageTypes.SLAYED_CHAIN);
+            checkShield(context, slayed, player, ModDamageTypes.SLAYED_BEAM);
             end(context);
         });
     }

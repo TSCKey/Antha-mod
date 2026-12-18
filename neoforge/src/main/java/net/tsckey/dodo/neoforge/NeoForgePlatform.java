@@ -1,12 +1,20 @@
 package net.tsckey.dodo.neoforge;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.tsckey.dodo.Antha;
-import net.tsckey.dodo.network.ShowAnthaTitlePayload;
+import net.tsckey.dodo.network.ShowTitlePayload;
+import net.tsckey.dodo.network.TitleCard;
 import net.tsckey.dodo.platform.AnthaPlatform;
+
+import java.util.function.BiFunction;
 
 public class NeoForgePlatform implements AnthaPlatform {
     @Override
@@ -15,9 +23,14 @@ public class NeoForgePlatform implements AnthaPlatform {
     }
 
     @Override
-    public void showTitleCard(ServerPlayer player) {
-        if (player.connection.hasChannel(ShowAnthaTitlePayload.ID)) {
-            PacketDistributor.sendToPlayer(player, ShowAnthaTitlePayload.INSTANCE);
+    public <T extends BlockEntity> BlockEntityType<T> blockEntity(BiFunction<BlockPos, BlockState, T> factory, Block block) {
+        return BlockEntityType.Builder.of(factory::apply, block).build(null);
+    }
+
+    @Override
+    public void showTitleCard(ServerPlayer player, TitleCard card) {
+        if (player.connection.hasChannel(ShowTitlePayload.ID)) {
+            PacketDistributor.sendToPlayer(player, new ShowTitlePayload(card));
         }
     }
 }

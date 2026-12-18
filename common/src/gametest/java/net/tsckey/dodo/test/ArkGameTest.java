@@ -41,7 +41,7 @@ import net.tsckey.dodo.block.AnthaSpawnBlock;
 import net.tsckey.dodo.block.ModBlocks;
 import net.tsckey.dodo.item.custom.EyeOfAnthaItem;
 import net.tsckey.dodo.world.ArkPiece;
-import net.tsckey.dodo.world.ArkProtection;
+import net.tsckey.dodo.world.StructureProtection;
 import net.tsckey.dodo.world.ArkStructure;
 
 import java.util.List;
@@ -131,7 +131,7 @@ public class ArkGameTest {
         BlockPos elsewhere = context.absolutePos(new BlockPos(2, 3, 2));
         world.setBlockAndUpdate(elsewhere.below(), Blocks.DARK_OAK_PLANKS.defaultBlockState());
         Player player = AnthaGameTests.player(context);
-        context.assertTrue(ArkProtection.isArk(world, spot) && !ArkProtection.isArk(world, elsewhere), "where the ark is");
+        context.assertTrue(StructureProtection.isProtected(world, spot) && !StructureProtection.isProtected(world, elsewhere), "where the ark is");
 
         useOnTop(player, new ItemStack(Items.STONE, 5), floor);
         context.assertTrue(world.getBlockState(spot).isAir() && player.getMainHandItem().getCount() == 5, "no placing on the ark");
@@ -163,7 +163,7 @@ public class ArkGameTest {
             context.assertFalse(block.defaultBlockState().canSurvive(world, spot), block + " on the deck");
             context.assertTrue(block.defaultBlockState().canSurvive(world, elsewhere), block + " elsewhere");
         }
-        context.assertFalse(ArkProtection.isArk(world, horns), "the horns should end below this");
+        context.assertFalse(StructureProtection.isProtected(world, horns), "the horns should end below this");
         context.assertFalse(Blocks.SNOW.defaultBlockState().canSurvive(world, horns), "snow on the horns");
 
         world.explode(null, spot.getX() + 0.5, spot.getY() + 0.5, spot.getZ() + 0.5, 3, Level.ExplosionInteraction.TNT);

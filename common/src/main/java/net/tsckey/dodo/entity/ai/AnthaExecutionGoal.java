@@ -24,7 +24,7 @@ public class AnthaExecutionGoal extends AnthaGoal {
 
     @Override
     public boolean canUse() {
-        if (antha.getFight().isHovering()) {
+        if (antha.getFight().isEntering()) {
             return false;
         }
         cheater = antha.getFight().findCheater(world());

@@ -2,7 +2,7 @@ package net.tsckey.dodo.mixin;
 
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
-import net.tsckey.dodo.world.ArkProtection;
+import net.tsckey.dodo.world.StructureProtection;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -19,6 +19,6 @@ public abstract class ArkExplosionMixin {
     // Explosions still hurt, but leave the ark's blocks alone.
     @Inject(method = "explode", at = @At("TAIL"))
     private void antha$keepArk(CallbackInfo info) {
-        ((Explosion) (Object) this).getToBlow().removeIf(pos -> ArkProtection.isArk(level, pos));
+        ((Explosion) (Object) this).getToBlow().removeIf(pos -> StructureProtection.isProtected(level, pos));
     }
 }

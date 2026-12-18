@@ -2,7 +2,6 @@ package net.tsckey.dodo.entity.ai;
 
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
-import net.tsckey.dodo.entity.ModDamageTypes;
 import net.tsckey.dodo.entity.custom.AnthaAction;
 import net.tsckey.dodo.entity.custom.AnthaEntity;
 
@@ -29,7 +28,7 @@ public class AnthaMeleeGoal extends AnthaGoal {
     @Override
     public boolean canUse() {
         LivingEntity target = antha.getTarget();
-        return !antha.getFight().isHovering() && target != null && target.isAlive();
+        return !antha.getFight().isEntering() && target != null && target.isAlive();
     }
 
     @Override
@@ -69,8 +68,7 @@ public class AnthaMeleeGoal extends AnthaGoal {
         boolean kick = antha.getAction() == AnthaAction.KICK;
         if (attackTicks == (kick ? KICK_HIT_TICK : PUNCH_HIT_TICK)) {
             antha.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.6F);
-            if (isWithin(target, HIT_REACH)
-                    && antha.hit(target, ModDamageTypes.ANTHA_ATTACK, kick ? AnthaEntity.KICK_DAMAGE : AnthaEntity.PUNCH_DAMAGE)) {
+            if (isWithin(target, HIT_REACH) && antha.strike(target, antha.getAction())) {
                 antha.playSound(SoundEvents.PLAYER_ATTACK_STRONG, 1.0F, 0.7F);
                 if (kick) {
                     antha.knockBack(target, KICK_KNOCKBACK);

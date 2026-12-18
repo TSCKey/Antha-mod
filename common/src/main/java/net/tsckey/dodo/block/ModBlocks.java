@@ -7,11 +7,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.tsckey.dodo.Antha;
 import net.tsckey.dodo.ModContent;
+import net.tsckey.dodo.platform.AnthaPlatform;
 
 public class ModBlocks {
     public static final Block Antha_Spawn_Block = new AnthaSpawnBlock(BlockBehaviour.Properties.of()
@@ -24,11 +26,30 @@ public class ModBlocks {
             .lightLevel(state -> 7)
             .sound(SoundType.LODESTONE));
 
+    public static final Block Slayed_Seal = new SlayedSealBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_BLACK)
+            .strength(-1.0F, 3600000.0F)
+            .noLootTable()
+            .pushReaction(PushReaction.BLOCK)
+            .isValidSpawn((state, world, pos, type) -> false)
+            .lightLevel(state -> 5)
+            .sound(SoundType.LODESTONE));
+
+    public static final BlockEntityType<SlayedSealBlockEntity> SLAYED_SEAL_ENTITY =
+            AnthaPlatform.INSTANCE.blockEntity(SlayedSealBlockEntity::new, Slayed_Seal);
+
     private static final Item ANTHA_SPAWN_BLOCK_ITEM = new BlockItem(Antha_Spawn_Block, new Item.Properties().rarity(Rarity.EPIC));
+
+    private static final Item SLAYED_SEAL_ITEM = new BlockItem(Slayed_Seal, new Item.Properties().rarity(Rarity.EPIC));
 
     public static void register(ModContent.Registrar registrar) {
         ResourceLocation id = Antha.id("antha_spawn_block");
         registrar.register(BuiltInRegistries.BLOCK, id, Antha_Spawn_Block);
         registrar.register(BuiltInRegistries.ITEM, id, ANTHA_SPAWN_BLOCK_ITEM);
+
+        ResourceLocation seal = Antha.id("slayed_seal");
+        registrar.register(BuiltInRegistries.BLOCK, seal, Slayed_Seal);
+        registrar.register(BuiltInRegistries.ITEM, seal, SLAYED_SEAL_ITEM);
+        registrar.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, seal, SLAYED_SEAL_ENTITY);
     }
 }

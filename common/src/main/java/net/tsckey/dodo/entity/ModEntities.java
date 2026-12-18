@@ -13,13 +13,17 @@ import net.tsckey.dodo.entity.custom.AnthaEntity;
 import net.tsckey.dodo.entity.custom.AnthaFight;
 import net.tsckey.dodo.entity.custom.AnthaGoatEntity;
 import net.tsckey.dodo.entity.custom.AnthaStaffProjectileEntity;
+import net.tsckey.dodo.entity.custom.DevilGoatEntity;
 import net.tsckey.dodo.entity.custom.EyeOfAnthaEntity;
+import net.tsckey.dodo.entity.custom.SlayedEntity;
 import net.tsckey.dodo.platform.AnthaPlatform;
 
+import java.util.List;
 import java.util.function.BiConsumer;
 
 public class ModEntities {
     public static final float ANTHA_EYE_HEIGHT = 2.2F;
+    public static final float SLAYED_EYE_HEIGHT = 3.5F;
 
     public static final EntityType<AnthaStaffProjectileEntity> Antha_Staff =
             AnthaPlatform.INSTANCE.build("antha_staff", EntityType.Builder.<AnthaStaffProjectileEntity>of(AnthaStaffProjectileEntity::new, MobCategory.MISC)
@@ -33,6 +37,14 @@ public class ModEntities {
             AnthaPlatform.INSTANCE.build("antha_goat", EntityType.Builder.<AnthaGoatEntity>of(AnthaGoatEntity::new, MobCategory.MONSTER)
                     .sized(0.9F, 1.3F).clientTrackingRange(10));
 
+    public static final EntityType<SlayedEntity> SLAYED =
+            AnthaPlatform.INSTANCE.build("slayed", EntityType.Builder.<SlayedEntity>of(SlayedEntity::new, MobCategory.MONSTER)
+                    .sized(1.4F, 4.0F)/*? if >=1.21 {*/.eyeHeight(SLAYED_EYE_HEIGHT)/*?}*/.fireImmune().clientTrackingRange(10));
+
+    public static final EntityType<DevilGoatEntity> DEVIL_GOAT =
+            AnthaPlatform.INSTANCE.build("devil_goat", EntityType.Builder.<DevilGoatEntity>of(DevilGoatEntity::new, MobCategory.MONSTER)
+                    .sized(0.9F, 1.3F).fireImmune().clientTrackingRange(10));
+
     public static final EntityType<EyeOfAnthaEntity> EYE_OF_ANTHA =
             AnthaPlatform.INSTANCE.build("eye_of_antha", EntityType.Builder.<EyeOfAnthaEntity>of(EyeOfAnthaEntity::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(4));
@@ -42,11 +54,16 @@ public class ModEntities {
         registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("antha"), ANTHA);
         registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("antha_goat"), ANTHA_GOAT);
         registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("eye_of_antha"), EYE_OF_ANTHA);
+        registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("slayed"), SLAYED);
+        registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("devil_goat"), DEVIL_GOAT);
     }
 
     public static void createAttributes(BiConsumer<EntityType<? extends LivingEntity>, AttributeSupplier> attributes) {
         attributes.accept(ANTHA, AnthaEntity.createAnthaAttributes().build());
-        attributes.accept(ANTHA_GOAT, Goat.createAttributes()
-                .add(Attributes.FOLLOW_RANGE, AnthaFight.ARENA_RADIUS).build());
+        attributes.accept(SLAYED, SlayedEntity.createSlayedAttributes().build());
+        for (var goat : List.of(ANTHA_GOAT, DEVIL_GOAT)) {
+            attributes.accept(goat, Goat.createAttributes()
+                    .add(Attributes.FOLLOW_RANGE, AnthaFight.ARENA_RADIUS).build());
+        }
     }
 }

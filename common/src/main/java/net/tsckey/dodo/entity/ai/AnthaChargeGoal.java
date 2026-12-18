@@ -4,11 +4,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.tsckey.dodo.entity.ModDamageTypes;
 import net.tsckey.dodo.entity.custom.AnthaAction;
 import net.tsckey.dodo.entity.custom.AnthaEntity;
 
-/** Phase 3: lowers his horns, then dashes in a straight line at his target. */
+/** Lowers his horns, then dashes in a straight line at his target. */
 public class AnthaChargeGoal extends AnthaGoal {
     private static final int WIND_UP_TICKS = 20;
     private static final int MAX_DASH_TICKS = 18;
@@ -32,14 +31,14 @@ public class AnthaChargeGoal extends AnthaGoal {
     public boolean canUse() {
         LivingEntity target = antha.getTarget();
         long time = antha.level().getGameTime();
-        return antha.getFight().getPhase() == 3 && !antha.getFight().isHovering() && antha.onGround()
+        return antha.getFight().canCharge() && !antha.getFight().isEntering() && antha.onGround()
                 && target != null && target.isAlive() && time >= nextCharge
                 && (time >= nextCharge + MAX_WAIT_FOR_DISTANCE || !antha.closerThan(target, MIN_DISTANCE)) && antha.closerThan(target, MAX_DISTANCE);
     }
 
     @Override
     public boolean canContinueToUse() {
-        return !finished && ticks < WIND_UP_TICKS + MAX_DASH_TICKS;
+        return !finished && !antha.getFight().isEntering() && ticks < WIND_UP_TICKS + MAX_DASH_TICKS;
     }
 
     @Override
@@ -77,7 +76,7 @@ public class AnthaChargeGoal extends AnthaGoal {
         antha.turnTowards(antha.position().add(direction));
         for (ServerPlayer player : antha.getFight().fighters(world())) {
             if (antha.getBoundingBox().inflate(0.5).intersects(player.getBoundingBox())) {
-                if (antha.hit(player, ModDamageTypes.ANTHA_ATTACK, AnthaEntity.CHARGE_DAMAGE)) {
+                if (antha.strike(player, AnthaAction.CHARGE)) {
                     antha.knockBack(player, KNOCKBACK);
                 }
                 antha.playSound(SoundEvents.GOAT_SCREAMING_RAM_IMPACT, 2.0F, 0.7F);

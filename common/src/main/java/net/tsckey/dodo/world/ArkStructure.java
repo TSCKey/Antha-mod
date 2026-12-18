@@ -21,7 +21,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * A ship floating above the ground, made of a bow and a stern that join end to end. Vanilla's jigsaw structure only
  * measures the ground under its center and gets cut off at the build limit, so this one picks its own height.
  */
-public class ArkStructure extends Structure {
+public class ArkStructure extends Structure implements ProtectedStructure {
     public static final MapCodec<ArkStructure> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             settingsCodec(instance),
             ResourceLocation.CODEC.fieldOf("bow").forGetter(structure -> structure.bow),
@@ -94,6 +94,11 @@ public class ArkStructure extends Structure {
     public static OptionalInt hullBottom(int highestGround, int clearance, int height, int topY) {
         int bottom = highestGround + clearance;
         return bottom + height <= topY ? OptionalInt.of(bottom) : OptionalInt.empty();
+    }
+
+    @Override
+    public String getProtectedMessage() {
+        return "structure.antha.ark.protected";
     }
 
     @Override

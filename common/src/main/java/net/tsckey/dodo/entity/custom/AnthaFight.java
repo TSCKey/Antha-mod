@@ -23,6 +23,7 @@ import net.minecraft.world.phys.Vec3;
 import net.tsckey.dodo.block.AnthaSpawnBlock;
 import net.tsckey.dodo.entity.ModDamageTypes;
 import net.tsckey.dodo.entity.ModEntities;
+import net.tsckey.dodo.network.TitleCard;
 import net.tsckey.dodo.platform.AnthaPlatform;
 import org.jetbrains.annotations.Nullable;
 
@@ -47,7 +48,7 @@ public class AnthaFight {
     private static final int GOAT_INTERVAL = 200;
     private static final int GOATS_PER_CALL = 2;
 
-    private final AnthaEntity antha;
+    protected final AnthaEntity antha;
     private final ServerBossEvent bossBar;
     private final List<Strike> strikes = new ArrayList<>();
 
@@ -57,8 +58,8 @@ public class AnthaFight {
     @Nullable
     private BlockPos landing;
     private int phase = 1;
-    private boolean hovering;
-    private int hoverTicks;
+    private boolean entering;
+    private int entranceTicks;
     private boolean roarPending;
     private int lightningTimer;
     private int goatTimer;
@@ -67,18 +68,28 @@ public class AnthaFight {
     @Nullable
     private CheaterBinding binding;
 
-    AnthaFight(AnthaEntity antha) {
+    AnthaFight(AnthaEntity antha, String name) {
         this.antha = antha;
-        bossBar = new ServerBossEvent(Component.translatable("bossbar.antha.antha"), BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.PROGRESS);
+        bossBar = new ServerBossEvent(Component.translatable(name), BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.PROGRESS);
     }
 
     void begin(ServerLevel world, BlockPos spawnBlock) {
+        claim(world, spawnBlock);
+        startEntrance(world);
+    }
+
+    /** Makes the place around a block his arena. */
+    void claim(ServerLevel world, BlockPos spawnBlock) {
         home = spawnBlock.immutable();
         landing = findLanding(world, home);
-        hovering = true;
+    }
+
+    protected void startEntrance(ServerLevel world) {
+        entering = true;
+        entranceTicks = 0;
         lastPlayerTime = world.getGameTime();
         int extraPlayers = Math.max(0, fighters(world).size() - 1);
-        antha.getAttribute(Attributes.MAX_HEALTH).setBaseValue(AnthaEntity.BASE_HEALTH + 100.0 * extraPlayers);
+        antha.getAttribute(Attributes.MAX_HEALTH).setBaseValue(antha.getBaseHealth() + 100.0 * extraPlayers);
         antha.setHealth(antha.getMaxHealth());
     }
 
@@ -99,7 +110,7 @@ public class AnthaFight {
         if (binding != null && !binding.tick(world)) {
             releaseCheater();
         }
-        if (hovering) {
+        if (entering) {
             return;
         }
 
@@ -109,14 +120,23 @@ public class AnthaFight {
         tickStrikes(world);
         // An execution is between him and the cheater; nobody else gets hurt meanwhile.
         if (phase >= 2 && binding == null && antha.getAction() != AnthaAction.ROAR) {
-            if (--lightningTimer <= 0) {
-                lightningTimer = LIGHTNING_INTERVAL;
-                fighters(world).forEach(player -> strikes.add(new Strike(groundBelow(world, player.position()))));
-            }
-            if (--goatTimer <= 0) {
-                goatTimer = GOAT_INTERVAL;
-                callGoats(world);
-            }
+            tickPowers(world);
+        }
+    }
+
+    /** What happens around him from phase 2 on. His own attacks are goals. */
+    protected void tickPowers(ServerLevel world) {
+        if (--lightningTimer <= 0) {
+            lightningTimer = LIGHTNING_INTERVAL;
+            fighters(world).forEach(player -> strikes.add(new Strike(groundBelow(world, player.position()))));
+        }
+        tickGoats(world);
+    }
+
+    protected void tickGoats(ServerLevel world) {
+        if (--goatTimer <= 0) {
+            goatTimer = GOAT_INTERVAL;
+            callGoats(world);
         }
     }
 
@@ -173,6 +193,17 @@ public class AnthaFight {
         return phase;
     }
 
+    public boolean canCharge() {
+        return phase == 3;
+    }
+
+    /** Back to the start, for a boss who stays when a fight is called off. */
+    protected void restart() {
+        phase = 1;
+        roarPending = false;
+        entering = false;
+    }
+
     /** True once after each phase change. */
     public boolean isRoarPending() {
         return roarPending;
@@ -180,24 +211,29 @@ public class AnthaFight {
 
     public void startRoar(ServerLevel world) {
         roarPending = false;
+        showRoar(world);
+    }
+
+    protected void showRoar(ServerLevel world) {
         for (int i = 0; i < 4; i++) {
             double angle = Math.PI / 2 * i + Math.PI / 4;
             showLightning(world, antha.position().add(Math.cos(angle) * 3, 0, Math.sin(angle) * 3));
         }
     }
 
-    // Hovering
+    // Entrance
 
-    public boolean isHovering() {
-        return hovering;
+    /** Until this is over he can't be hurt and attacks nobody. */
+    public boolean isEntering() {
+        return entering;
     }
 
-    public int nextHoverTick() {
-        return ++hoverTicks;
+    public int nextEntranceTick() {
+        return ++entranceTicks;
     }
 
-    public void finishHovering() {
-        hovering = false;
+    public void finishEntering() {
+        entering = false;
     }
 
     // Arena
@@ -216,7 +252,7 @@ public class AnthaFight {
     }
 
     /** Next to a spawn block that stands on the deck, starting at its front. On top of one that is level with the deck. */
-    private BlockPos findLanding(ServerLevel world, BlockPos spawnBlock) {
+    protected BlockPos findLanding(ServerLevel world, BlockPos spawnBlock) {
         Direction front = world.getBlockState(spawnBlock).getOptionalValue(AnthaSpawnBlock.FACING).orElse(Direction.NORTH);
         for (Direction side : new Direction[]{front, front.getClockWise(), front.getCounterClockWise(), front.getOpposite()}) {
             BlockPos spot = spawnBlock.relative(side, 2);
@@ -232,14 +268,22 @@ public class AnthaFight {
     /** The title card, for everyone who can see him arrive. */
     public void showTitle(ServerLevel world) {
         for (ServerPlayer player : world.getPlayers(this::isInArena)) {
-            AnthaPlatform.INSTANCE.showTitleCard(player);
+            AnthaPlatform.INSTANCE.showTitleCard(player, getTitleCard());
         }
+    }
+
+    protected TitleCard getTitleCard() {
+        return TitleCard.ANTHA;
+    }
+
+    protected double getLeash() {
+        return LEASH;
     }
 
     private void returnToDeckIfGone(ServerLevel world) {
         Vec3 deck = getDeck();
         boolean fell = antha.getY() < deck.y - MAX_DROP_BELOW_DECK;
-        boolean tooFar = antha.position().subtract(deck).horizontalDistanceSqr() > LEASH * LEASH;
+        boolean tooFar = antha.position().subtract(deck).horizontalDistanceSqr() > getLeash() * getLeash();
         if ((fell || tooFar) && binding == null) {
             returnToDeck(world);
         }
@@ -256,7 +300,7 @@ public class AnthaFight {
         antha.playSound(SoundEvents.ENDERMAN_TELEPORT, 1.0F, 0.6F);
     }
 
-    private void puff(ServerLevel world) {
+    protected void puff(ServerLevel world) {
         world.sendParticles(ParticleTypes.CLOUD, antha.getX(), antha.getY(0.5), antha.getZ(), 30, 0.4, 0.9, 0.4, 0.05);
     }
 
@@ -305,15 +349,22 @@ public class AnthaFight {
 
     // Goats
 
-    private List<AnthaGoatEntity> goats(ServerLevel world) {
-        return world.getEntities(ModEntities.ANTHA_GOAT, new AABB(getDeck(), getDeck()).inflate(ARENA_RADIUS * 2),
+    protected EntityType<? extends AnthaGoatEntity> getGoatType() {
+        return ModEntities.ANTHA_GOAT;
+    }
+
+    private List<? extends AnthaGoatEntity> goats(ServerLevel world) {
+        return world.getEntities(getGoatType(), new AABB(getDeck(), getDeck()).inflate(ARENA_RADIUS * 2),
                 goat -> goat.isAlive() && goat.isOwnedBy(antha));
     }
 
     private void callGoats(ServerLevel world) {
         int count = Math.min(GOATS_PER_CALL, MAX_GOATS - goats(world).size());
         for (int i = 0; i < count; i++) {
-            AnthaGoatEntity goat = new AnthaGoatEntity(ModEntities.ANTHA_GOAT, world);
+            AnthaGoatEntity goat = getGoatType().create(world);
+            if (goat == null) {
+                return;
+            }
             Vec3 spot = findGoatSpot(world, goat);
             goat.moveTo(spot.x, spot.y, spot.z, antha.getRandom().nextFloat() * 360.0F, 0.0F);
             goat.setOwner(antha);
@@ -361,11 +412,7 @@ public class AnthaFight {
 
     private void updateBossBar(ServerLevel world) {
         bossBar.setProgress(antha.getHealth() / antha.getMaxHealth());
-        bossBar.setColor(switch (phase) {
-            case 1 -> BossEvent.BossBarColor.WHITE;
-            case 2 -> BossEvent.BossBarColor.YELLOW;
-            default -> BossEvent.BossBarColor.RED;
-        });
+        bossBar.setColor(getBossBarColor());
         for (ServerPlayer player : world.players()) {
             if (isInArena(player)) {
                 bossBar.addPlayer(player);
@@ -373,6 +420,14 @@ public class AnthaFight {
                 bossBar.removePlayer(player);
             }
         }
+    }
+
+    protected BossEvent.BossBarColor getBossBarColor() {
+        return switch (phase) {
+            case 1 -> BossEvent.BossBarColor.WHITE;
+            case 2 -> BossEvent.BossBarColor.YELLOW;
+            default -> BossEvent.BossBarColor.RED;
+        };
     }
 
     public ServerBossEvent getBossBar() {
@@ -383,7 +438,8 @@ public class AnthaFight {
         bossBar.removePlayer(player);
     }
 
-    private void reset(ServerLevel world) {
+    /** Nobody is left to fight. */
+    protected void reset(ServerLevel world) {
         antha.setHealth(antha.getMaxHealth());
         puff(world);
         antha.discard();
@@ -410,8 +466,8 @@ public class AnthaFight {
             nbt.put("Landing", NbtUtils.writeBlockPos(landing));
         }
         nbt.putInt("Phase", phase);
-        nbt.putBoolean("Hovering", hovering);
-        nbt.putInt("HoverTicks", hoverTicks);
+        nbt.putBoolean("Hovering", entering);
+        nbt.putInt("HoverTicks", entranceTicks);
         nbt.putBoolean("RoarPending", roarPending);
         nbt.putLong("LastPlayerTime", lastPlayerTime);
         return nbt;
@@ -421,8 +477,8 @@ public class AnthaFight {
         home = readPos(nbt, "Home");
         landing = readPos(nbt, "Landing");
         phase = Mth.clamp(nbt.getInt("Phase"), 1, 3);
-        hovering = nbt.getBoolean("Hovering");
-        hoverTicks = nbt.getInt("HoverTicks");
+        entering = nbt.getBoolean("Hovering");
+        entranceTicks = nbt.getInt("HoverTicks");
         roarPending = nbt.getBoolean("RoarPending");
         lastPlayerTime = nbt.getLong("LastPlayerTime");
         // He may have been saved in the middle of a flying move that won't be picked up again.

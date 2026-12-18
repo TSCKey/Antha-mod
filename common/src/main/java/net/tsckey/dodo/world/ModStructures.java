@@ -10,8 +10,13 @@ public class ModStructures {
     public static final StructureType<ArkStructure> ARK = () -> ArkStructure.CODEC/*? if <1.21 {*//*.codec()*//*?}*/;
     public static final StructurePieceType ARK_PIECE = (StructurePieceType.StructureTemplateType) ArkPiece::new;
 
+    public static final StructureType<SlayedArenaStructure> SLAYED_ARENA = () -> SlayedArenaStructure.CODEC/*? if <1.21 {*//*.codec()*//*?}*/;
+    public static final StructurePieceType SLAYED_ARENA_PIECE = (StructurePieceType.StructureTemplateType) SlayedArenaPiece::new;
+
     public static void register(ModContent.Registrar registrar) {
         registrar.register(BuiltInRegistries.STRUCTURE_TYPE, Antha.id("ark"), ARK);
         registrar.register(BuiltInRegistries.STRUCTURE_PIECE, Antha.id("ark_piece"), ARK_PIECE);
+        registrar.register(BuiltInRegistries.STRUCTURE_TYPE, Antha.id("slayed_arena"), SLAYED_ARENA);
+        registrar.register(BuiltInRegistries.STRUCTURE_PIECE, Antha.id("slayed_arena_piece"), SLAYED_ARENA_PIECE);
     }
 }

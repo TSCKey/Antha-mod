@@ -4,6 +4,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SmithingTemplateItem;
 import net.minecraft.world.item.SwordItem;
 import net.tsckey.dodo.Antha;
@@ -22,6 +23,12 @@ public class ModItems {
     public static final Item Antha_Upgrade = createUpgradeTemplate();
 
     public static final Item Antha_Eye = new EyeOfAnthaItem(new Item.Properties());
+
+    /** Wakes the Slain (see SlayedEntity). */
+    public static final Item Antha_Core = new Item(new Item.Properties().rarity(Rarity.RARE));
+
+    /** Turns an Antha Staff into a Slayed Staff. */
+    public static final Item Slayed_Heart = new Item(new Item.Properties().fireResistant().rarity(Rarity.RARE));
 
     public static final Item Antha_Staff = createStaff();
 
@@ -58,6 +65,8 @@ public class ModItems {
         registrar.register(BuiltInRegistries.ITEM, Antha.id("antha_head"), Antha_Head);
         registrar.register(BuiltInRegistries.ITEM, Antha.id("antha_upgrade_smithing_template"), Antha_Upgrade);
         registrar.register(BuiltInRegistries.ITEM, Antha.id("eye_of_antha"), Antha_Eye);
+        registrar.register(BuiltInRegistries.ITEM, Antha.id("antha_core"), Antha_Core);
+        registrar.register(BuiltInRegistries.ITEM, Antha.id("slayed_heart"), Slayed_Heart);
         registrar.register(BuiltInRegistries.ITEM, Antha.id("antha_staff"), Antha_Staff);
         registrar.register(BuiltInRegistries.ITEM, Antha.id("slayed_staff"), Slayed_Staff);
         registrar.register(BuiltInRegistries.ITEM, Antha.id("kalkabot_staff"), Kalkabot_Staff);

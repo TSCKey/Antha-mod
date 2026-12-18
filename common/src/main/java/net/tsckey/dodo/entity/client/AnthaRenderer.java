@@ -11,7 +11,7 @@ public class AnthaRenderer extends MobRenderer<AnthaEntity, AnthaModel> {
 
     public AnthaRenderer(EntityRendererProvider.Context context) {
         super(context, new AnthaModel(context.bakeLayer(AnthaModel.LAYER)), 0.7F);
-        addLayer(new AnthaEyeFeatureRenderer(this));
+        addLayer(new GlowFeatureRenderer<>(this, Antha.id("textures/entity/antha/antha_eye.png")));
         addLayer(new AnthaSwirlFeatureRenderer(this, context.getModelSet()));
     }
 

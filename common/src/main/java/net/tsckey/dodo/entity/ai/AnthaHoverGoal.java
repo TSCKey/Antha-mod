@@ -27,7 +27,7 @@ public class AnthaHoverGoal extends AnthaGoal {
 
     @Override
     public boolean canUse() {
-        return antha.getFight().isHovering();
+        return antha.getFight().isEntering();
     }
 
     @Override
@@ -46,7 +46,7 @@ public class AnthaHoverGoal extends AnthaGoal {
         super.tick();
         AnthaFight fight = antha.getFight();
         Vec3 block = fight.getSpawnBlockTop();
-        int time = fight.nextHoverTick();
+        int time = fight.nextEntranceTick();
         if (time <= RISE_TICKS) {
             rise(block, time);
             return;
@@ -86,7 +86,7 @@ public class AnthaHoverGoal extends AnthaGoal {
     private void land(Vec3 deck) {
         antha.setDeltaMovement(Vec3.ZERO);
         antha.setPos(deck);
-        antha.getFight().finishHovering();
+        antha.getFight().finishEntering();
         antha.playSound(SoundEvents.IRON_GOLEM_ATTACK, 2.0F, 0.5F);
         world().sendParticles(ParticleTypes.POOF, deck.x, deck.y + 0.1, deck.z, 40, 1.2, 0.1, 1.2, 0.05);
     }

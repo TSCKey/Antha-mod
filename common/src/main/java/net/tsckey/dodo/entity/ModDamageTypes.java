@@ -21,6 +21,13 @@ public class ModDamageTypes {
     /** Kills creative players, whatever they hold or wear. */
     public static final ResourceKey<DamageType> ANTHA_EXECUTION = key("antha_execution");
 
+    /** The Slain's punches, kicks and rams. They also set people on fire. */
+    public static final ResourceKey<DamageType> SLAYED_ATTACK = key("slayed_attack");
+
+    public static final ResourceKey<DamageType> SLAYED_CHAIN = key("slayed_chain");
+
+    public static final ResourceKey<DamageType> SLAYED_BEAM = key("slayed_beam");
+
     private static ResourceKey<DamageType> key(String name) {
         return ResourceKey.create(Registries.DAMAGE_TYPE, Antha.id(name));
     }

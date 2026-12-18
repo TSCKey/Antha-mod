@@ -5,11 +5,19 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 /*import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.SharedConstants;
 *///?}
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.tsckey.dodo.network.ShowAnthaTitlePayload;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.tsckey.dodo.network.ShowTitlePayload;
+import net.tsckey.dodo.network.TitleCard;
 import net.tsckey.dodo.platform.AnthaPlatform;
+
+import java.util.function.BiFunction;
 
 public class FabricPlatform implements AnthaPlatform {
     @Override
@@ -29,9 +37,14 @@ public class FabricPlatform implements AnthaPlatform {
     }
 
     @Override
-    public void showTitleCard(ServerPlayer player) {
-        if (ServerPlayNetworking.canSend(player, ShowAnthaTitlePayload.ID)) {
-            ServerPlayNetworking.send(player, /*? if >=1.21 {*/ShowAnthaTitlePayload.INSTANCE/*?} else {*//*ShowAnthaTitlePayload.ID, PacketByteBufs.empty()*//*?}*/);
+    public <T extends BlockEntity> BlockEntityType<T> blockEntity(BiFunction<BlockPos, BlockState, T> factory, Block block) {
+        return BlockEntityType.Builder.of(factory::apply, block).build(null);
+    }
+
+    @Override
+    public void showTitleCard(ServerPlayer player, TitleCard card) {
+        if (ServerPlayNetworking.canSend(player, ShowTitlePayload.ID)) {
+            ServerPlayNetworking.send(player, /*? if >=1.21 {*/new ShowTitlePayload(card)/*?} else {*//*ShowTitlePayload.ID, PacketByteBufs.create().writeEnum(card)*//*?}*/);
         }
     }
 }

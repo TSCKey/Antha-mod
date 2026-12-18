@@ -25,7 +25,14 @@ public enum AnthaAction {
     AIM,
     /** The line stopped moving: last chance to step aside. */
     LOCK,
-    BEAM;
+    BEAM,
+    // Only Kalkabot does the rest. He bites with PUNCH, crouches with WIND_UP and pins players with HOLD.
+    /** Hidden in his shell until a Slayed Staff cracks it. */
+    SHELLED,
+    HATCH,
+    /** In the air, towards a player or the next wall. */
+    LEAP,
+    SPIT;
 
     private static final AnthaAction[] VALUES = values();
 

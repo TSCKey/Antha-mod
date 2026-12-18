@@ -18,11 +18,17 @@ public class AnthaMeleeGoal extends AnthaGoal {
     /** A little more than his reach, so a half-step back isn't enough to dodge. */
     private static final double HIT_REACH = 1.9;
 
+    private final float kickChance;
     private int attackTicks;
     private int rest;
 
     public AnthaMeleeGoal(AnthaEntity antha) {
+        this(antha, KICK_CHANCE);
+    }
+
+    public AnthaMeleeGoal(AnthaEntity antha, float kickChance) {
         super(antha);
+        this.kickChance = kickChance;
     }
 
     @Override
@@ -59,7 +65,7 @@ public class AnthaMeleeGoal extends AnthaGoal {
         if (--rest <= 0 && inReach) {
             attackTicks = 0;
             antha.turnTowards(target.position());
-            antha.setAction(antha.getRandom().nextFloat() < KICK_CHANCE ? AnthaAction.KICK : AnthaAction.PUNCH);
+            antha.setAction(antha.getRandom().nextFloat() < kickChance ? AnthaAction.KICK : AnthaAction.PUNCH);
         }
     }
 

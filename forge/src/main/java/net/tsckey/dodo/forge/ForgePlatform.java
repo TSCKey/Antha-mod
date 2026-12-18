@@ -39,8 +39,8 @@ public class ForgePlatform implements AnthaPlatform {
     }
 
     @Override
-    public <T extends BlockEntity> BlockEntityType<T> blockEntity(BiFunction<BlockPos, BlockState, T> factory, Block block) {
-        return BlockEntityType.Builder.of(factory::apply, block).build(null);
+    public <T extends BlockEntity> BlockEntityType<T> blockEntity(BiFunction<BlockPos, BlockState, T> factory, Block... blocks) {
+        return BlockEntityType.Builder.of(factory::apply, blocks).build(null);
     }
 
     @Override

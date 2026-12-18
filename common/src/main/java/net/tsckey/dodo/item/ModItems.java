@@ -32,8 +32,10 @@ public class ModItems {
     /** What an Antha Staff becomes when it absorbs the Slain (see SlayedBodyEntity). */
     public static final Item Slayed_Staff = createStaff(AnthaToolMaterial.SLAYED, AnthaStaffStats.SLAYED);
 
+    /** What a Slayed Staff becomes when it absorbs Kalkabot (see KalkabotBodyEntity). */
+    public static final Item Kalkabot_Staff = createStaff(AnthaToolMaterial.KALKABOT, AnthaStaffStats.KALKABOT);
+
     // Only their looks differ from the Antha Staff for now.
-    public static final Item Kalkabot_Staff = createStaff(AnthaToolMaterial.BASIC, AnthaStaffStats.BASIC);
     public static final Item Nasnas_Staff = createStaff(AnthaToolMaterial.BASIC, AnthaStaffStats.BASIC);
     public static final Item Miraj_Staff = createStaff(AnthaToolMaterial.BASIC, AnthaStaffStats.BASIC);
 

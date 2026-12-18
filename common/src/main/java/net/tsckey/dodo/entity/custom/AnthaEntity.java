@@ -211,10 +211,15 @@ public class AnthaEntity extends Monster {
 
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return (fight.isEntering() || isRanged(source)) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || super.isInvulnerableTo(source);
+        return (fight.isEntering() || ignoresRanged() && isRanged(source)) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || super.isInvulnerableTo(source);
     }
 
-    /** Anything shot or thrown, including a thrown staff and potions. He has to be fought up close. */
+    /** Whether he has to be fought up close. */
+    protected boolean ignoresRanged() {
+        return true;
+    }
+
+    /** Anything shot or thrown, including a thrown staff and potions. */
     private static boolean isRanged(DamageSource source) {
         return source.is(DamageTypeTags.IS_PROJECTILE) || source.getDirectEntity() instanceof Projectile
                 || source.getDirectEntity() instanceof AreaEffectCloud;
@@ -288,6 +293,11 @@ public class AnthaEntity extends Monster {
     @Override
     protected SoundEvent getDeathSound() {
         return SoundEvents.GOAT_SCREAMING_DEATH;
+    }
+
+    /** Heard together with a deeper one. */
+    public SoundEvent getRoarSound() {
+        return SoundEvents.GOAT_SCREAMING_PREPARE_RAM;
     }
 
     @Override

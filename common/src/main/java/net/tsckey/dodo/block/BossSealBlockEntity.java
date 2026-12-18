@@ -8,10 +8,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.tsckey.dodo.entity.custom.SlayedEntity;
 
-/** Remembers whether the Slain is here, and when he comes back after he was beaten. */
-public class SlayedSealBlockEntity extends BlockEntity {
+/** Remembers whether the boss is here, and when he comes back after he was beaten. */
+public class BossSealBlockEntity extends BlockEntity {
     /** 20 minutes. */
     public static final int RETURN_TICKS = 24000;
     private static final int OCCUPIED = -1;
@@ -19,15 +18,15 @@ public class SlayedSealBlockEntity extends BlockEntity {
     /** A world time, so it also passes while nobody is near. */
     private long returnTime;
 
-    public SlayedSealBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlocks.SLAYED_SEAL_ENTITY, pos, state);
+    public BossSealBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlocks.BOSS_SEAL_ENTITY, pos, state);
     }
 
     void tick(ServerLevel world) {
         if (returnTime == OCCUPIED || world.getGameTime() < returnTime || world.getGameTime() % 20 != 0) {
             return;
         }
-        if (SlayedEntity.chainUp(world, worldPosition)) {
+        if (getBlockState().getBlock() instanceof BossSealBlock seal && seal.getOccupant().settle(world, worldPosition)) {
             returnTime = OCCUPIED;
             setChanged();
         }

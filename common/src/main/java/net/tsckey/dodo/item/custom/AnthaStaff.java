@@ -19,7 +19,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.tsckey.dodo.entity.ModDamageTypes;
 import net.tsckey.dodo.entity.custom.AnthaStaffProjectileEntity;
 //? if >=1.21 {
 import net.tsckey.dodo.item.ModComponents;
@@ -67,9 +66,7 @@ public class AnthaStaff extends SwordItem {
     /** Also called when a launch hits someone. */
     @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        if (stats.burnSeconds() > 0) {
-            ModDamageTypes.burn(target, stats.burnSeconds());
-        }
+        stats.afflict(target, attacker);
         return super.hurtEnemy(stack, target, attacker);
     }
 
@@ -123,7 +120,7 @@ public class AnthaStaff extends SwordItem {
             /*stack.hurtAndBreak(1, player, holder -> holder.broadcastBreakEvent(hand));
             *///?}
         }
-        if (getMode(stack) == StaffMode.RIPTIDE) {
+        if (getMode(stack) == StaffMode.LAUNCH) {
             launchPlayer(stack, world, player);
         } else if (!world.isClientSide) {
             throwStaff(stack, world, player);

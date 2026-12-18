@@ -10,12 +10,13 @@ import net.minecraft.util.StringRepresentable;
 
 public enum StaffMode implements StringRepresentable {
     THROW("throw"),
-    RIPTIDE("riptide");
+    /** Saved under its old name, so that staffs from older versions keep their mode. */
+    LAUNCH("riptide");
 
     public static final EnumCodec<StaffMode> CODEC = StringRepresentable.fromEnum(StaffMode::values);
     //? if >=1.21 {
     public static final StreamCodec<ByteBuf, StaffMode> PACKET_CODEC =
-            ByteBufCodecs.BOOL.map(riptide -> riptide ? RIPTIDE : THROW, mode -> mode == RIPTIDE);
+            ByteBufCodecs.BOOL.map(launch -> launch ? LAUNCH : THROW, mode -> mode == LAUNCH);
     //?}
 
     private final String id;
@@ -25,7 +26,7 @@ public enum StaffMode implements StringRepresentable {
     }
 
     public StaffMode next() {
-        return this == THROW ? RIPTIDE : THROW;
+        return this == THROW ? LAUNCH : THROW;
     }
 
     public Component getDisplayText() {

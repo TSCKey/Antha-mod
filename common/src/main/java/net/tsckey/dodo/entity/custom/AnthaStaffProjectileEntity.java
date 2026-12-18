@@ -1,6 +1,7 @@
 package net.tsckey.dodo.entity.custom;
 
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -122,15 +123,20 @@ public class AnthaStaffProjectileEntity extends AbstractArrow {
         }
         updateReturn();
         super.tick();
-        if (level().isClientSide && !isGrounded() && AnthaStaff.getStats(getDisplayedStack()).burnSeconds() > 0) {
-            leaveFireTrail();
+        if (level().isClientSide && !isGrounded()) {
+            AnthaStaffStats stats = AnthaStaff.getStats(getDisplayedStack());
+            if (stats.burnSeconds() > 0) {
+                leaveTrail(ParticleTypes.FLAME, ParticleTypes.SMOKE);
+            } else if (stats.poisonSeconds() > 0) {
+                leaveTrail(KalkabotEntity.TOXIN, ParticleTypes.ITEM_SLIME);
+            }
         }
     }
 
-    private void leaveFireTrail() {
+    private void leaveTrail(ParticleOptions most, ParticleOptions some) {
         for (int i = 0; i < TRAIL_PARTICLES; i++) {
             Vec3 spot = new Vec3(xo, yo, zo).lerp(position(), (double) i / TRAIL_PARTICLES);
-            level().addParticle(i % 4 == 3 ? ParticleTypes.SMOKE : ParticleTypes.FLAME, spot.x + (random.nextDouble() - 0.5) * 0.3,
+            level().addParticle(i % 4 == 3 ? some : most, spot.x + (random.nextDouble() - 0.5) * 0.3,
                     spot.y + (random.nextDouble() - 0.5) * 0.3, spot.z + (random.nextDouble() - 0.5) * 0.3, 0, 0.01, 0);
         }
     }
@@ -187,8 +193,8 @@ public class AnthaStaffProjectileEntity extends AbstractArrow {
         hasHit = true;
         if (level() instanceof ServerLevel world) {
             AnthaStaffStats stats = AnthaStaff.getStats(getPickupItemStackOrigin());
-            if (stats.explosionRadius() > 0) {
-                explode(world, entityHitResult.getEntity(), stats);
+            if (stats.splashRadius() > 0) {
+                splash(world, entityHitResult.getEntity(), stats);
             } else {
                 hurt(entityHitResult.getEntity(), damageSources().trident(this, getOwner()), stats);
                 playSound(SoundEvents.TRIDENT_HIT, 1.0F, 1.0F);
@@ -198,16 +204,17 @@ public class AnthaStaffProjectileEntity extends AbstractArrow {
     }
 
     private void hurt(Entity target, DamageSource source, AnthaStaffStats stats) {
-        if (target != getOwner() && target.hurt(source, stats.throwDamage()) && stats.burnSeconds() > 0) {
-            ModDamageTypes.burn(target, stats.burnSeconds());
+        if (target != getOwner() && target.hurt(source, stats.throwDamage())) {
+            stats.afflict(target, getOwner());
         }
     }
 
-    private void explode(ServerLevel world, Entity target, AnthaStaffStats stats) {
-        DamageSource source = ModDamageTypes.staffExplosion(world, this, getOwner());
+    private void splash(ServerLevel world, Entity target, AnthaStaffStats stats) {
+        boolean toxic = stats.poisonSeconds() > 0;
+        DamageSource source = ModDamageTypes.ofStaff(world, toxic ? ModDamageTypes.STAFF_TOXIN : ModDamageTypes.STAFF_EXPLOSION, this, getOwner());
         Entity directHit = target instanceof EnderDragonPart part ? part.parentMob : target;
         Vec3 center = target.getBoundingBox().getCenter();
-        double radius = stats.explosionRadius();
+        double radius = stats.splashRadius();
 
         hurt(target, source, stats);
         for (LivingEntity entity : world.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, radius * 2, radius * 2, radius * 2))) {
@@ -216,6 +223,10 @@ public class AnthaStaffProjectileEntity extends AbstractArrow {
             }
         }
 
+        if (toxic) {
+            ToxinEntity.showSplash(world, center, SoundSource.PLAYERS);
+            return;
+        }
         world.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0, 0, 0, 0);
         world.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.0F, 1.0F);
     }

@@ -2,7 +2,6 @@ package net.tsckey.dodo.entity.custom;
 
 import com.google.common.collect.ImmutableList;
 import com.mojang.serialization.Dynamic;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -24,10 +23,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 
 /** One of Antha's helpers. It looks like a goat, but only rams players, and lasts as long as the fight. */
-public class AnthaGoatEntity extends Goat {
-    /** Time for Antha to load as well after the world is opened. */
-    private static final int OWNER_GRACE_TICKS = 40;
-
+public class AnthaGoatEntity extends Goat implements FightHelper {
     @Nullable
     private UUID owner;
 
@@ -56,28 +52,21 @@ public class AnthaGoatEntity extends Goat {
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, false));
     }
 
-    public void setOwner(AnthaEntity antha) {
-        owner = antha.getUUID();
+    @Nullable
+    @Override
+    public UUID getBoss() {
+        return owner;
     }
 
-    public boolean isOwnedBy(AnthaEntity antha) {
-        return antha.getUUID().equals(owner);
+    @Override
+    public void setBoss(@Nullable UUID boss) {
+        owner = boss;
     }
 
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (owner != null && tickCount > OWNER_GRACE_TICKS
-                && !(((ServerLevel) level()).getEntity(owner) instanceof AnthaEntity antha && antha.isAlive())) {
-            vanish();
-        }
-    }
-
-    public void vanish() {
-        if (level() instanceof ServerLevel world) {
-            world.sendParticles(ParticleTypes.CLOUD, getX(), getY(0.5), getZ(), 15, 0.4, 0.4, 0.4, 0.02);
-        }
-        discard();
+        vanishIfAlone();
     }
 
     @Override
@@ -114,14 +103,12 @@ public class AnthaGoatEntity extends Goat {
     @Override
     public void addAdditionalSaveData(CompoundTag nbt) {
         super.addAdditionalSaveData(nbt);
-        if (owner != null) {
-            nbt.putUUID("Owner", owner);
-        }
+        saveBoss(nbt);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag nbt) {
         super.readAdditionalSaveData(nbt);
-        owner = nbt.hasUUID("Owner") ? nbt.getUUID("Owner") : null;
+        loadBoss(nbt);
     }
 }

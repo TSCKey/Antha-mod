@@ -40,6 +40,7 @@ public final class ModCreativeTabs {
         } else if (tab == FUNCTIONAL_BLOCKS) {
             entries.add(ModBlocks.Antha_Spawn_Block);
             entries.add(ModBlocks.Slayed_Seal);
+            entries.add(ModBlocks.Kalkabot_Nest);
         }
     }
 

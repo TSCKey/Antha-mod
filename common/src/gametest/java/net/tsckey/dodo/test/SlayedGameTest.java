@@ -32,7 +32,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.tsckey.dodo.Antha;
 import net.tsckey.dodo.block.ModBlocks;
-import net.tsckey.dodo.block.SlayedSealBlockEntity;
+import net.tsckey.dodo.block.BossSealBlockEntity;
 import net.tsckey.dodo.entity.ModDamageTypes;
 import net.tsckey.dodo.entity.ModEntities;
 import net.tsckey.dodo.entity.ai.SlayedPullGoal;
@@ -102,8 +102,8 @@ public class SlayedGameTest {
 
     private static SlayedEntity chained(GameTestHelper context) {
         // Told that he is gone for long, so that the seal itself doesn't add another one.
-        SlayedSealBlockEntity seal = (SlayedSealBlockEntity) context.getLevel().getBlockEntity(context.absolutePos(HOME));
-        seal.release(context.getLevel(), SlayedSealBlockEntity.RETURN_TICKS);
+        BossSealBlockEntity seal = (BossSealBlockEntity) context.getLevel().getBlockEntity(context.absolutePos(HOME));
+        seal.release(context.getLevel(), BossSealBlockEntity.RETURN_TICKS);
         context.assertTrue(SlayedEntity.chainUp(context.getLevel(), context.absolutePos(HOME)), "should appear");
         return slayed(context).get(0);
     }
@@ -133,14 +133,14 @@ public class SlayedGameTest {
         context.runAtTickTime(25, () -> {
             context.assertTrue(slayed(context).size() == 1, "the seal should hold one, not " + slayed(context).size());
             SlayedEntity slayed = slayed(context).get(0);
-            context.assertTrue(slayed.getFight().isChained() && slayed.getAction() == AnthaAction.CHAINED, "in chains");
+            context.assertTrue(slayed.getFight().isAsleep() && slayed.getAction() == AnthaAction.CHAINED, "in chains");
             slayed.hurt(context.getLevel().damageSources().playerAttack(player), 50);
             near(context, slayed.getMaxHealth(), slayed.getHealth(), 0, "health in chains");
             slayed.interact(player, InteractionHand.MAIN_HAND);
-            context.assertTrue(slayed.getFight().isChained(), "an empty hand should not wake him");
+            context.assertTrue(slayed.getFight().isAsleep(), "an empty hand should not wake him");
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.Antha_Core, 3));
             slayed.interact(player, InteractionHand.MAIN_HAND);
-            context.assertTrue(player.getMainHandItem().getCount() == 2 && !slayed.getFight().isChained(), "one core should wake him");
+            context.assertTrue(player.getMainHandItem().getCount() == 2 && !slayed.getFight().isAsleep(), "one core should wake him");
             slayed.interact(player, InteractionHand.MAIN_HAND);
             context.assertTrue(player.getMainHandItem().getCount() == 2, "a second core should be kept");
         });
@@ -170,10 +170,10 @@ public class SlayedGameTest {
         server.setDifficulty(Difficulty.PEACEFUL, true);
         context.runAtTickTime(5, () -> {
             try {
-                context.assertTrue(slayed.isAlive() && slayed.getFight().isChained(), "peaceful should chain him up");
+                context.assertTrue(slayed.isAlive() && slayed.getFight().isAsleep(), "peaceful should chain him up");
                 player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.Antha_Core));
                 slayed.interact(player, InteractionHand.MAIN_HAND);
-                context.assertTrue(slayed.getFight().isChained() && player.getMainHandItem().getCount() == 1, "the core should be refused");
+                context.assertTrue(slayed.getFight().isAsleep() && player.getMainHandItem().getCount() == 1, "the core should be refused");
             } finally {
                 server.setDifficulty(before, true);
             }
@@ -377,7 +377,7 @@ public class SlayedGameTest {
         SlayedEntity slayed = awake(context);
         context.runAtTickTime(200, () -> {
             context.assertFalse(cheater.isAlive(), "the cheater should be dead");
-            context.assertTrue(slayed.isAlive() && !slayed.getFight().isChained(), "the fight goes on");
+            context.assertTrue(slayed.isAlive() && !slayed.getFight().isAsleep(), "the fight goes on");
             end(context);
         });
     }
@@ -395,7 +395,7 @@ public class SlayedGameTest {
             player.setGameMode(GameType.SPECTATOR);
         });
         context.runAtTickTime(450, () -> {
-            context.assertTrue(slayed.isAlive() && slayed.getFight().isChained() && slayed.getAction() == AnthaAction.CHAINED, "in chains again");
+            context.assertTrue(slayed.isAlive() && slayed.getFight().isAsleep() && slayed.getAction() == AnthaAction.CHAINED, "in chains again");
             near(context, 300, slayed.getHealth(), 0, "healed");
             context.assertTrue(slayed.getFight().getPhase() == 1 && goats(context).isEmpty(), "phase and goats start over");
             near(context, 0, slayed.position().distanceTo(Vec3.atBottomCenterOf(context.absolutePos(HOME.above()))), 0.01, "on his seal");
@@ -409,11 +409,11 @@ public class SlayedGameTest {
         sealArena(context);
         ServerPlayer player = tank(context, 6, 6);
         SlayedEntity slayed = awake(context);
-        SlayedSealBlockEntity seal = (SlayedSealBlockEntity) context.getLevel().getBlockEntity(context.absolutePos(HOME));
+        BossSealBlockEntity seal = (BossSealBlockEntity) context.getLevel().getBlockEntity(context.absolutePos(HOME));
         long[] died = {0};
         ItemStack staff = new ItemStack(ModItems.Antha_Staff);
         staff.setDamageValue(12);
-        AnthaStaff.setMode(staff, StaffMode.RIPTIDE);
+        AnthaStaff.setMode(staff, StaffMode.LAUNCH);
         AnthaItemsGameTest.name(staff, "Bob");
         context.runAtTickTime(5, () -> slayed.hurt(context.getLevel().damageSources().playerAttack(player), 10000));
         context.onEachTick(() -> died[0] = died[0] == 0 && slayed.isRemoved() ? context.getLevel().getGameTime() : died[0]);
@@ -448,12 +448,12 @@ public class SlayedGameTest {
         context.runAtTickTime(170, () -> {
             context.assertTrue(bodies(context).isEmpty() && staffs(context).size() == 1, "one staff instead of the body, not " + staffs(context).size());
             ItemStack upgraded = staffs(context).get(0).getItem();
-            context.assertTrue(upgraded.is(ModItems.Slayed_Staff) && upgraded.getDamageValue() == 12 && AnthaStaff.getMode(upgraded) == StaffMode.RIPTIDE
+            context.assertTrue(upgraded.is(ModItems.Slayed_Staff) && upgraded.getDamageValue() == 12 && AnthaStaff.getMode(upgraded) == StaffMode.LAUNCH
                     && upgraded.getHoverName().getString().equals("Bob"), "a Slayed Staff that kept everything, not " + upgraded);
             seal.release(context.getLevel(), 0);
         });
         context.runAtTickTime(200, () -> {
-            context.assertTrue(slayed(context).size() == 1 && slayed(context).get(0).getFight().isChained(), "back in chains");
+            context.assertTrue(slayed(context).size() == 1 && slayed(context).get(0).getFight().isAsleep(), "back in chains");
             slayed(context).get(0).discard();
         });
         context.runAtTickTime(230, () -> {
@@ -480,11 +480,11 @@ public class SlayedGameTest {
     public void fightIsSaved(GameTestHelper context) {
         sealArena(context);
         SlayedEntity slayed = chained(context);
-        context.assertTrue(copy(context, slayed).getFight().isChained(), "chains should be saved");
+        context.assertTrue(copy(context, slayed).getFight().isAsleep(), "chains should be saved");
         slayed.getFight().wake(context.getLevel());
         slayed.getFight().finishEntering();
         SlayedEntity copy = copy(context, slayed);
-        context.assertTrue(!copy.getFight().isChained() && !copy.getFight().isEntering(), "the fight should be saved");
+        context.assertTrue(!copy.getFight().isAsleep() && !copy.getFight().isEntering(), "the fight should be saved");
         context.assertTrue(copy.getFight().getHome().equals(context.absolutePos(HOME)), "the seal should be saved");
         end(context);
     }

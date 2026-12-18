@@ -26,7 +26,7 @@ yields the items that upgrade it to stronger tiers.
 - If the thrower is dead or in another dimension, it waits and never despawns
   *(proposed)*.
 
-### Riptide mode
+### Launch mode
 - Hold and release to launch in the look direction. No water, rain or
   enchantment needed. Strength equals Riptide II *(proposed)*.
 - Colliding with a living entity deals 8 damage plus sword enchantments and
@@ -41,7 +41,7 @@ yields the items that upgrade it to stronger tiers.
 ### Melee and enchantments
 - 11 attack damage, 1.0 attack speed, 367 durability.
 - Accepts every sword enchantment and no trident enchantments. They affect
-  melee and riptide hits, not the explosion *(proposed)*.
+  melee and launch hits, not the explosion *(proposed)*.
 - Repaired with Antha Rods *(proposed)*.
 
 ### Antha Rod and recipe

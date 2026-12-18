@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -17,6 +18,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -45,8 +47,8 @@ public class AnthaFight {
     private static final int LIGHTNING_INTERVAL = 100;
     private static final int LIGHTNING_WARNING = 20;
     private static final double LIGHTNING_RADIUS = 2.0;
-    private static final int GOAT_INTERVAL = 200;
-    private static final int GOATS_PER_CALL = 2;
+    private static final int HELPER_INTERVAL = 200;
+    private static final int HELPERS_PER_CALL = 2;
 
     protected final AnthaEntity antha;
     private final ServerBossEvent bossBar;
@@ -62,7 +64,7 @@ public class AnthaFight {
     private int entranceTicks;
     private boolean roarPending;
     private int lightningTimer;
-    private int goatTimer;
+    private int helperTimer;
     /** A world time rather than a countdown, so it also runs out while nobody is near enough to keep Antha loaded. */
     private long lastPlayerTime;
     @Nullable
@@ -119,24 +121,29 @@ public class AnthaFight {
         returnToDeckIfGone(world);
         tickStrikes(world);
         // An execution is between him and the cheater; nobody else gets hurt meanwhile.
-        if (phase >= 2 && binding == null && antha.getAction() != AnthaAction.ROAR) {
+        if (hasPowers() && binding == null && antha.getAction() != AnthaAction.ROAR) {
             tickPowers(world);
         }
     }
 
-    /** What happens around him from phase 2 on. His own attacks are goals. */
+    /** Whether something happens around him in this phase. */
+    protected boolean hasPowers() {
+        return phase >= 2;
+    }
+
+    /** What that is. His own attacks are goals. */
     protected void tickPowers(ServerLevel world) {
         if (--lightningTimer <= 0) {
             lightningTimer = LIGHTNING_INTERVAL;
             fighters(world).forEach(player -> strikes.add(new Strike(groundBelow(world, player.position()))));
         }
-        tickGoats(world);
+        tickHelpers(world);
     }
 
-    protected void tickGoats(ServerLevel world) {
-        if (--goatTimer <= 0) {
-            goatTimer = GOAT_INTERVAL;
-            callGoats(world);
+    protected void tickHelpers(ServerLevel world) {
+        if (--helperTimer <= 0) {
+            helperTimer = HELPER_INTERVAL;
+            callHelpers(world);
         }
     }
 
@@ -177,15 +184,19 @@ public class AnthaFight {
 
     // Phases
 
+    /** The phase for a share of his health from 0 to 1. */
+    protected int getPhaseAt(float health) {
+        return health <= 1.0F / 3.0F ? 3 : health <= 2.0F / 3.0F ? 2 : 1;
+    }
+
     /** Phases only go up, and a single big hit can skip one. */
     private void updatePhase() {
-        float health = antha.getHealth() / antha.getMaxHealth();
-        int reached = health <= 1.0F / 3.0F ? 3 : health <= 2.0F / 3.0F ? 2 : 1;
+        int reached = getPhaseAt(antha.getHealth() / antha.getMaxHealth());
         if (reached > phase) {
             phase = reached;
             roarPending = true;
             lightningTimer = LIGHTNING_INTERVAL / 2;
-            goatTimer = 0;
+            helperTimer = 0;
         }
     }
 
@@ -347,38 +358,46 @@ public class AnthaFight {
         return pos;
     }
 
-    // Goats
+    // Helpers
 
-    protected EntityType<? extends AnthaGoatEntity> getGoatType() {
+    protected EntityType<? extends Mob> getHelperType() {
         return ModEntities.ANTHA_GOAT;
     }
 
-    private List<? extends AnthaGoatEntity> goats(ServerLevel world) {
-        return world.getEntities(getGoatType(), new AABB(getDeck(), getDeck()).inflate(ARENA_RADIUS * 2),
-                goat -> goat.isAlive() && goat.isOwnedBy(antha));
+    protected int getMaxHelpers() {
+        return MAX_GOATS;
     }
 
-    private void callGoats(ServerLevel world) {
-        int count = Math.min(GOATS_PER_CALL, MAX_GOATS - goats(world).size());
+    protected SoundEvent getHelperSound() {
+        return SoundEvents.GOAT_SCREAMING_AMBIENT;
+    }
+
+    private List<? extends Mob> helpers(ServerLevel world) {
+        return world.getEntities(getHelperType(), new AABB(getDeck(), getDeck()).inflate(ARENA_RADIUS * 2),
+                helper -> helper.isAlive() && ((FightHelper) helper).isOwnedBy(antha));
+    }
+
+    private void callHelpers(ServerLevel world) {
+        int count = Math.min(HELPERS_PER_CALL, getMaxHelpers() - helpers(world).size());
         for (int i = 0; i < count; i++) {
-            AnthaGoatEntity goat = getGoatType().create(world);
-            if (goat == null) {
+            Mob helper = getHelperType().create(world);
+            if (helper == null) {
                 return;
             }
-            Vec3 spot = findGoatSpot(world, goat);
-            goat.moveTo(spot.x, spot.y, spot.z, antha.getRandom().nextFloat() * 360.0F, 0.0F);
-            goat.setOwner(antha);
-            world.addFreshEntity(goat);
+            Vec3 spot = findHelperSpot(world, helper);
+            helper.moveTo(spot.x, spot.y, spot.z, antha.getRandom().nextFloat() * 360.0F, 0.0F);
+            ((FightHelper) helper).setOwner(antha);
+            world.addFreshEntity(helper);
             world.sendParticles(ParticleTypes.CLOUD, spot.x, spot.y + 0.6, spot.z, 15, 0.4, 0.4, 0.4, 0.02);
-            goat.playSound(SoundEvents.GOAT_SCREAMING_AMBIENT, 1.0F, 1.0F);
+            helper.playSound(getHelperSound(), 1.0F, 1.0F);
         }
     }
 
-    private Vec3 findGoatSpot(ServerLevel world, AnthaGoatEntity goat) {
+    private Vec3 findHelperSpot(ServerLevel world, Mob helper) {
         for (int attempt = 0; attempt < 10; attempt++) {
             Vec3 spot = getDeck().add(antha.getRandom().nextIntBetweenInclusive(-5, 5), 0, antha.getRandom().nextIntBetweenInclusive(-5, 5));
             BlockPos floor = BlockPos.containing(spot).below();
-            if (world.getBlockState(floor).isRedstoneConductor(world, floor) && world.noCollision(goat, goat.getType().getDimensions().makeBoundingBox(spot))) {
+            if (world.getBlockState(floor).isRedstoneConductor(world, floor) && world.noCollision(helper, helper.getType().getDimensions().makeBoundingBox(spot))) {
                 return spot;
             }
         }
@@ -451,7 +470,7 @@ public class AnthaFight {
         strikes.clear();
         bossBar.removeAllPlayers();
         if (antha.level() instanceof ServerLevel world) {
-            goats(world).forEach(AnthaGoatEntity::vanish);
+            helpers(world).forEach(helper -> ((FightHelper) helper).vanish());
         }
     }
 

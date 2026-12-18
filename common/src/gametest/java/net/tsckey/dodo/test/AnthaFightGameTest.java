@@ -128,7 +128,7 @@ public class AnthaFightGameTest {
                 sources.trident(new ThrownTrident(EntityType.TRIDENT, world), player),
                 sources.fireworks(new FireworkRocketEntity(EntityType.FIREWORK_ROCKET, world), player),
                 sources.indirectMagic(new ThrownPotion(EntityType.POTION, world), player),
-                ModDamageTypes.staffExplosion(world, new AnthaStaffProjectileEntity(ModEntities.Antha_Staff, world), player));
+                ModDamageTypes.ofStaff(world, ModDamageTypes.STAFF_EXPLOSION, new AnthaStaffProjectileEntity(ModEntities.Antha_Staff, world), player));
         float health = boss.getHealth();
         for (DamageSource source : ranged) {
             boss.invulnerableTime = 0;

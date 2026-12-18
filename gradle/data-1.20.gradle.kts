@@ -8,6 +8,7 @@ val renamedFolders = mapOf(
     "structure" to "structures",
     "tags/block" to "tags/blocks",
     "tags/item" to "tags/items",
+    "tags/entity_type" to "tags/entity_types",
 )
 val folder = Regex("^(data/[^/]+)/(${renamedFolders.keys.joinToString("|")})/")
 val recipeResult = Regex("\"id\": ")

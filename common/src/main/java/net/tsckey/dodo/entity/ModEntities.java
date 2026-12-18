@@ -15,8 +15,12 @@ import net.tsckey.dodo.entity.custom.AnthaGoatEntity;
 import net.tsckey.dodo.entity.custom.AnthaStaffProjectileEntity;
 import net.tsckey.dodo.entity.custom.DevilGoatEntity;
 import net.tsckey.dodo.entity.custom.EyeOfAnthaEntity;
+import net.tsckey.dodo.entity.custom.KalkabotBodyEntity;
+import net.tsckey.dodo.entity.custom.KalkabotEntity;
+import net.tsckey.dodo.entity.custom.KalkabotSpawnEntity;
 import net.tsckey.dodo.entity.custom.SlayedBodyEntity;
 import net.tsckey.dodo.entity.custom.SlayedEntity;
+import net.tsckey.dodo.entity.custom.ToxinEntity;
 import net.tsckey.dodo.platform.AnthaPlatform;
 
 import java.util.List;
@@ -25,6 +29,7 @@ import java.util.function.BiConsumer;
 public class ModEntities {
     public static final float ANTHA_EYE_HEIGHT = 2.2F;
     public static final float SLAYED_EYE_HEIGHT = 3.5F;
+    public static final float KALKABOT_EYE_HEIGHT = 1.5F;
 
     public static final EntityType<AnthaStaffProjectileEntity> Antha_Staff =
             AnthaPlatform.INSTANCE.build("antha_staff", EntityType.Builder.<AnthaStaffProjectileEntity>of(AnthaStaffProjectileEntity::new, MobCategory.MISC)
@@ -51,6 +56,22 @@ public class ModEntities {
             AnthaPlatform.INSTANCE.build("devil_goat", EntityType.Builder.<DevilGoatEntity>of(DevilGoatEntity::new, MobCategory.MONSTER)
                     .sized(0.9F, 1.3F).fireImmune().clientTrackingRange(10));
 
+    public static final EntityType<KalkabotEntity> KALKABOT =
+            AnthaPlatform.INSTANCE.build("kalkabot", EntityType.Builder.<KalkabotEntity>of(KalkabotEntity::new, MobCategory.MONSTER)
+                    .sized(KalkabotEntity.WIDTH, KalkabotEntity.HEIGHT)/*? if >=1.21 {*/.eyeHeight(KALKABOT_EYE_HEIGHT)/*?}*/.fireImmune().clientTrackingRange(10));
+
+    public static final EntityType<KalkabotBodyEntity> KALKABOT_BODY =
+            AnthaPlatform.INSTANCE.build("kalkabot_body", EntityType.Builder.<KalkabotBodyEntity>of(KalkabotBodyEntity::new, MobCategory.MISC)
+                    .sized(2.2F, 1.4F).fireImmune().clientTrackingRange(10));
+
+    public static final EntityType<KalkabotSpawnEntity> KALKABOT_SPAWN =
+            AnthaPlatform.INSTANCE.build("kalkabot_spawn", EntityType.Builder.<KalkabotSpawnEntity>of(KalkabotSpawnEntity::new, MobCategory.MONSTER)
+                    .sized(0.8F, 0.6F)/*? if >=1.21 {*/.eyeHeight(0.4F)/*?}*/.clientTrackingRange(8));
+
+    public static final EntityType<ToxinEntity> TOXIN =
+            AnthaPlatform.INSTANCE.build("kalkabot_toxin", EntityType.Builder.<ToxinEntity>of(ToxinEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(2));
+
     public static final EntityType<EyeOfAnthaEntity> EYE_OF_ANTHA =
             AnthaPlatform.INSTANCE.build("eye_of_antha", EntityType.Builder.<EyeOfAnthaEntity>of(EyeOfAnthaEntity::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(4));
@@ -63,11 +84,17 @@ public class ModEntities {
         registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("slayed"), SLAYED);
         registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("slayed_body"), SLAYED_BODY);
         registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("devil_goat"), DEVIL_GOAT);
+        registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("kalkabot"), KALKABOT);
+        registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("kalkabot_body"), KALKABOT_BODY);
+        registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("kalkabot_spawn"), KALKABOT_SPAWN);
+        registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("kalkabot_toxin"), TOXIN);
     }
 
     public static void createAttributes(BiConsumer<EntityType<? extends LivingEntity>, AttributeSupplier> attributes) {
         attributes.accept(ANTHA, AnthaEntity.createAnthaAttributes().build());
         attributes.accept(SLAYED, SlayedEntity.createSlayedAttributes().build());
+        attributes.accept(KALKABOT, KalkabotEntity.createKalkabotAttributes().build());
+        attributes.accept(KALKABOT_SPAWN, KalkabotSpawnEntity.createSpawnAttributes().build());
         for (var goat : List.of(ANTHA_GOAT, DEVIL_GOAT)) {
             attributes.accept(goat, Goat.createAttributes()
                     .add(Attributes.FOLLOW_RANGE, AnthaFight.ARENA_RADIUS).build());

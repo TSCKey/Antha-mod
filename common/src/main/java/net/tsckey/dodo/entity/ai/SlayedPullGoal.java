@@ -110,7 +110,7 @@ public class SlayedPullGoal extends AnthaGoal {
             return;
         }
         // A little upwards, so the edge of a step doesn't stop them.
-        move(path.normalize().scale(Math.min(REEL_SPEED, path.length())).add(0, 0.12, 0));
+        drag(prey, path.normalize().scale(Math.min(REEL_SPEED, path.length())).add(0, 0.12, 0));
         if (ticks % 5 == 0) {
             slayed.playSound(SoundEvents.CHAIN_STEP, 2.0F, 0.6F);
         }
@@ -122,7 +122,7 @@ public class SlayedPullGoal extends AnthaGoal {
             finished = true;
             return;
         }
-        move(grip().subtract(prey.position()).scale(0.5));
+        drag(prey, grip().subtract(prey.position()).scale(0.5));
         if (held % SQUEEZE_INTERVAL == 0) {
             slayed.hit(prey, ModDamageTypes.SLAYED_CHAIN, SlayedEntity.SQUEEZE_DAMAGE);
             slayed.playSound(SoundEvents.CHAIN_HIT, 2.0F, 0.5F);
@@ -132,13 +132,6 @@ public class SlayedPullGoal extends AnthaGoal {
             slayed.knockBack(prey, RELEASE_KNOCKBACK);
             finished = true;
         }
-    }
-
-    /** Players move themselves, so this only tells their game how fast to go. */
-    private void move(Vec3 velocity) {
-        prey.setDeltaMovement(velocity);
-        prey.hurtMarked = true;
-        prey.resetFallDistance();
     }
 
     @Override

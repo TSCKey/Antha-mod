@@ -13,6 +13,8 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.tsckey.dodo.Antha;
 import net.tsckey.dodo.ModContent;
+import net.tsckey.dodo.entity.custom.KalkabotEntity;
+import net.tsckey.dodo.entity.custom.SlayedEntity;
 import net.tsckey.dodo.platform.AnthaPlatform;
 
 public class ModBlocks {
@@ -26,21 +28,32 @@ public class ModBlocks {
             .lightLevel(state -> 7)
             .sound(SoundType.LODESTONE));
 
-    public static final Block Slayed_Seal = new SlayedSealBlock(BlockBehaviour.Properties.of()
+    public static final Block Slayed_Seal = new BossSealBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_BLACK)
             .strength(-1.0F, 3600000.0F)
             .noLootTable()
             .pushReaction(PushReaction.BLOCK)
             .isValidSpawn((state, world, pos, type) -> false)
             .lightLevel(state -> 5)
-            .sound(SoundType.LODESTONE));
+            .sound(SoundType.LODESTONE), SlayedEntity::chainUp);
 
-    public static final BlockEntityType<SlayedSealBlockEntity> SLAYED_SEAL_ENTITY =
-            AnthaPlatform.INSTANCE.blockEntity(SlayedSealBlockEntity::new, Slayed_Seal);
+    public static final Block Kalkabot_Nest = new BossSealBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_LIGHT_GREEN)
+            .strength(-1.0F, 3600000.0F)
+            .noLootTable()
+            .pushReaction(PushReaction.BLOCK)
+            .isValidSpawn((state, world, pos, type) -> false)
+            .lightLevel(state -> 7)
+            .sound(SoundType.SCULK), KalkabotEntity::enclose);
+
+    public static final BlockEntityType<BossSealBlockEntity> BOSS_SEAL_ENTITY =
+            AnthaPlatform.INSTANCE.blockEntity(BossSealBlockEntity::new, Slayed_Seal, Kalkabot_Nest);
 
     private static final Item ANTHA_SPAWN_BLOCK_ITEM = new BlockItem(Antha_Spawn_Block, new Item.Properties().rarity(Rarity.EPIC));
 
     private static final Item SLAYED_SEAL_ITEM = new BlockItem(Slayed_Seal, new Item.Properties().rarity(Rarity.EPIC));
+
+    private static final Item KALKABOT_NEST_ITEM = new BlockItem(Kalkabot_Nest, new Item.Properties().rarity(Rarity.EPIC));
 
     public static void register(ModContent.Registrar registrar) {
         ResourceLocation id = Antha.id("antha_spawn_block");
@@ -50,6 +63,10 @@ public class ModBlocks {
         ResourceLocation seal = Antha.id("slayed_seal");
         registrar.register(BuiltInRegistries.BLOCK, seal, Slayed_Seal);
         registrar.register(BuiltInRegistries.ITEM, seal, SLAYED_SEAL_ITEM);
-        registrar.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, seal, SLAYED_SEAL_ENTITY);
+        registrar.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, seal, BOSS_SEAL_ENTITY);
+
+        ResourceLocation nest = Antha.id("kalkabot_nest");
+        registrar.register(BuiltInRegistries.BLOCK, nest, Kalkabot_Nest);
+        registrar.register(BuiltInRegistries.ITEM, nest, KALKABOT_NEST_ITEM);
     }
 }

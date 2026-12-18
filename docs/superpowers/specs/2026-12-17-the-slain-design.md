@@ -77,5 +77,5 @@ Nether. Beating him gives the item that turns the Antha Staff into the Slayed St
 | Antha Staff  | 11               | 6 to whoever it hits                                       |
 | Slayed Staff | 13, burns for 4 s | Explodes: 8 within 3 blocks, burns for 4 s; a trail of fire |
 
-Kalkabot, Nasnas and Al-Mi'raj staffs are like the Antha Staff for now *(proposed)*. No staff can be
+The Nasnas and Al-Mi'raj staffs are like the Antha Staff for now *(proposed)*. No staff can be
 destroyed by fire or lava.

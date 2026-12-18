@@ -4,9 +4,9 @@ Run it from the project folder after changing something:  python tools/build_sla
 It writes SlayedGeometry.java and the textures. Model coordinates: x to his left, y down, z to his back.
 """
 import math
-import struct
-import zlib
 from pathlib import Path
+
+from model_maker import CLEAR, java, noise, pack, paint_box, png, shade
 
 TEXTURES = Path('common/src/main/resources/assets/antha/textures')
 GEOMETRY = Path('common/src/main/java/net/tsckey/dodo/entity/client/SlayedGeometry.java')
@@ -14,21 +14,7 @@ SIZE = 128
 # Every pixel of his texture is this many pixels wide in the file, so that his eye can have finer ones.
 FINE = 3
 
-CLEAR = (0, 0, 0, 0)
 BONE = (214, 202, 172)
-
-
-def noise(*key):
-    """The same random number from 0 to 1 for the same place every time."""
-    return zlib.crc32(repr(key).encode()) / 0xFFFFFFFF
-
-
-def shade(color, amount):
-    return tuple(max(0, min(255, round(c * amount))) for c in color[:3])
-
-
-def mix(a, b, t):
-    return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
 
 
 # Materials. Each takes the place on the box and returns a color, and a second one if it glows in the dark.
@@ -239,77 +225,6 @@ for side, s in (('right', -1), ('left', 1)):
     put(foot, -2.5, 0, -2.5, 5, 6, 5, stump, -0.25)
 
 
-# Textures
-
-def png(path, pixels, width, height):
-    chunk = lambda name, body: struct.pack('>I', len(body)) + name + body + struct.pack('>I', zlib.crc32(name + body))
-    rows = b''.join(b'\0' + b''.join(bytes((*c, 255)[:4]) if (c := pixels.get((x, y))) else b'\0\0\0\0' for x in range(width)) for y in range(height))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 6, 0, 0, 0))
-                     + chunk(b'IDAT', zlib.compress(rows, 9)) + chunk(b'IEND', b''))
-
-
-def paint_box(u, v, size, paint, skin, glow):
-    w, h, d = size
-    # Where each side is on the texture, and the place on the box for a pixel of it.
-    sides = {'top': (u + d, v, w, d, lambda i, j: (i, 0, d - j)), 'bottom': (u + d + w, v, w, d, lambda i, j: (i, h, d - j)),
-             'right': (u, v + d, d, h, lambda i, j: (0, j, d - i)), 'front': (u + d, v + d, w, h, lambda i, j: (i, j, 0)),
-             'left': (u + d + w, v + d, d, h, lambda i, j: (w, j, i)), 'back': (u + 2 * d + w, v + d, w, h, lambda i, j: (w - i, j, d))}
-    for side, (left, top, wide, tall, place) in sides.items():
-        for i in range(wide):
-            for j in range(tall):
-                color, light = paint(side, i, j, place(i + 0.5, j + 0.5), size)
-                if len(color) < 4:
-                    skin[left + i, top + j] = color
-                    if light:
-                        glow[left + i, top + j] = light
-
-
-def pack(boxes):
-    """Finds room on the texture, tallest boxes first."""
-    x = y = row = 0
-    for box in sorted(boxes, key=lambda b: -(b['size'][1] + b['size'][2])):
-        w, h, d = box['size']
-        if x + 2 * (w + d) > SIZE:
-            x, y, row = 0, y + row, 0
-        box['uv'] = x, y
-        x, row = x + 2 * (w + d), max(row, h + d)
-        assert y + row <= SIZE, 'the texture is full'
-
-
-def java():
-    f = lambda n: f'{n:.4f}'.rstrip('0') + ('0F' if f'{n:.4f}'.rstrip('0').endswith('.') else 'F')
-    lines = []
-    for made in parts:
-        boxes = ''.join(f'\n                .texOffs({b["uv"][0]}, {b["uv"][1]}).addBox({", ".join(map(f, b["at"] + b["size"]))}, new CubeDeformation({f(b["grow"])}))' for b in made['boxes'])
-        pose = f'PartPose.offsetAndRotation({", ".join(map(f, made["pivot"] + made["turn"]))})'
-        parent = made['parent'] or 'root'
-        used = any(p['parent'] == made['name'] for p in parts)
-        lines.append(f'        {"PartDefinition " + made["name"] + " = " if used else ""}{parent}.addOrReplaceChild("{made["name"]}", CubeListBuilder.create(){boxes},\n                {pose});')
-    return '''package net.tsckey.dodo.entity.client;
-
-import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeDeformation;
-import net.minecraft.client.model.geom.builders.CubeListBuilder;
-import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
-
-/** The Slain's shape. Written by tools/build_slayed.py together with his texture: edit that instead. */
-final class SlayedGeometry {
-    private SlayedGeometry() {
-    }
-
-    static LayerDefinition create() {
-        MeshDefinition model = new MeshDefinition();
-        PartDefinition root = model.getRoot();
-''' + '\n'.join(lines) + f'''
-        return LayerDefinition.create(model, {SIZE}, {SIZE});
-    }}
-}}
-'''
-
-
 def goat():
     """Black goats with burning cracks. The boxes are those of the game's goat model."""
     def coat(side, i, j, p, size):
@@ -381,7 +296,7 @@ wsssocckkccosssw
 
 
 boxes = [b for made in parts for b in made['boxes']]
-pack(boxes)
+pack(boxes, SIZE)
 skin, glow = {}, {}
 for b in boxes:
     paint_box(*b['uv'], b['size'], b['paint'], skin, glow)
@@ -397,7 +312,7 @@ for j, row in enumerate(EYE):
             glow[at] = shade(PALETTE[key], GLOW)
 png(TEXTURES / 'entity/slayed/slayed.png', skin, SIZE * FINE, SIZE * FINE)
 png(TEXTURES / 'entity/slayed/slayed_glow.png', glow, SIZE * FINE, SIZE * FINE)
-GEOMETRY.write_text(java(), encoding='utf-8', newline='\n')
+GEOMETRY.write_text(java(parts, SIZE, 'SlayedGeometry', "The Slain's", 'build_slayed.py'), encoding='utf-8', newline='\n')
 goat()
 icons()
 print(len(parts), 'parts,', len(boxes), 'boxes')

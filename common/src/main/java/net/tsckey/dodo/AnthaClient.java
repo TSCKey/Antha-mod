@@ -38,10 +38,12 @@ public final class AnthaClient {
         registrar.accept(AnthaModel.LAYER, AnthaModel::getTexturedModelData);
     }
 
-    /** Lets the item model switch to its throwing pose while the staff is being charged. */
+    /** Lets a staff's model switch to its throwing pose while the staff is being charged. */
     public static void registerItemProperties(ItemPropertyRegistrar registrar) {
-        registrar.register(ModItems.Antha_Staff, Antha.vanillaId("throwing"),
-                (stack, world, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
+        for (Item staff : ModItems.STAFFS) {
+            registrar.register(staff, Antha.vanillaId("throwing"),
+                    (stack, world, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
+        }
     }
 
     public static void endTick(Minecraft client) {

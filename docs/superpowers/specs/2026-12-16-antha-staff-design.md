@@ -62,6 +62,21 @@ yields the items that upgrade it to stronger tiers.
   durability as per-staff values, so a tier is a new registration, not new logic.
 - No tier 2 or 3 items are added now: their mobs, drops and names do not exist.
 
+## Variants
+
+Four staffs that look different but work exactly like the Antha Staff. Their looks follow the user's pictures.
+
+| Item             | Arabic name | Look                                                                    |
+|------------------|-------------|-------------------------------------------------------------------------|
+| `slayed_staff`   | المسلوخ     | Cracked lava stone, a fire behind four arches, four curling horns       |
+| `kalkabot_staff` | الكلكبوت    | A spider: eight legs with webs, red eyes, fangs around a green stone    |
+| `nasnas_staff`   | النسناس     | Half bound wood, half carved stone, two burning eyes, bone prongs       |
+| `miraj_staff`    | المعراج     | Spotted hide, an amber stone, golden horns and a black spiral horn      |
+
+- `tools/build_staffs.py` writes their models and textures. The flames, embers and sparkles are part of
+  an animated texture, so they show in the inventory and while the staff flies too.
+- For now they come only from the creative inventory or commands. There is no recipe.
+
 ## Non-goals
 
 The Antha mob and its drops, upgrade mobs, higher-tier items, final rod art.

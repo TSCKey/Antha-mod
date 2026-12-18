@@ -23,12 +23,24 @@ public class ModItems {
 
     public static final Item Antha_Eye = new EyeOfAnthaItem(new Item.Properties());
 
-    public static final Item Antha_Staff = new AnthaStaff(AnthaToolMaterial.BASIC, AnthaStaffStats.BASIC, new Item.Properties()
-            //? if >=1.21 {
-            .component(ModComponents.STAFF_MODE, StaffMode.THROW)
-            .attributes(SwordItem.createAttributes(AnthaToolMaterial.BASIC, 0, -3.0F))
-            //?}
-    );
+    public static final Item Antha_Staff = createStaff();
+
+    // Only their looks differ from the Antha Staff for now.
+    public static final Item Slayed_Staff = createStaff();
+    public static final Item Kalkabot_Staff = createStaff();
+    public static final Item Nasnas_Staff = createStaff();
+    public static final Item Miraj_Staff = createStaff();
+
+    public static final List<Item> STAFFS = List.of(Antha_Staff, Slayed_Staff, Kalkabot_Staff, Nasnas_Staff, Miraj_Staff);
+
+    private static Item createStaff() {
+        return new AnthaStaff(AnthaToolMaterial.BASIC, AnthaStaffStats.BASIC, new Item.Properties()
+                //? if >=1.21 {
+                .component(ModComponents.STAFF_MODE, StaffMode.THROW)
+                .attributes(SwordItem.createAttributes(AnthaToolMaterial.BASIC, 0, -3.0F))
+                //?}
+        );
+    }
 
     private static Item createUpgradeTemplate() {
         String key = "item.antha.antha_upgrade_smithing_template.";
@@ -47,5 +59,9 @@ public class ModItems {
         registrar.register(BuiltInRegistries.ITEM, Antha.id("antha_upgrade_smithing_template"), Antha_Upgrade);
         registrar.register(BuiltInRegistries.ITEM, Antha.id("eye_of_antha"), Antha_Eye);
         registrar.register(BuiltInRegistries.ITEM, Antha.id("antha_staff"), Antha_Staff);
+        registrar.register(BuiltInRegistries.ITEM, Antha.id("slayed_staff"), Slayed_Staff);
+        registrar.register(BuiltInRegistries.ITEM, Antha.id("kalkabot_staff"), Kalkabot_Staff);
+        registrar.register(BuiltInRegistries.ITEM, Antha.id("nasnas_staff"), Nasnas_Staff);
+        registrar.register(BuiltInRegistries.ITEM, Antha.id("miraj_staff"), Miraj_Staff);
     }
 }

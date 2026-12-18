@@ -3,6 +3,7 @@ package net.tsckey.dodo.item;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 import net.tsckey.dodo.Antha;
@@ -30,7 +31,11 @@ public final class ModCreativeTabs {
             entries.addAfter(Items.ENDER_EYE, ModItems.Antha_Eye);
             entries.addAfter(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, ModItems.Antha_Upgrade);
         } else if (tab == COMBAT) {
-            entries.addAfter(Items.TRIDENT, ModItems.Antha_Staff);
+            ItemLike previous = Items.TRIDENT;
+            for (Item staff : ModItems.STAFFS) {
+                entries.addAfter(previous, staff);
+                previous = staff;
+            }
         } else if (tab == FUNCTIONAL_BLOCKS) {
             entries.add(ModBlocks.Antha_Spawn_Block);
         }

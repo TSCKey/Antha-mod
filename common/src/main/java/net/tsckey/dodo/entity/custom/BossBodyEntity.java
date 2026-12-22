@@ -32,7 +32,7 @@ public abstract class BossBodyEntity extends Entity {
     /** The staff rises out of the player's hand, draws the body in, changes and drops. */
     public static final int RISE_TICKS = 20;
     public static final int CHANGE_TICK = 80;
-    private static final int DROP_TICK = 100;
+    static final int DROP_TICK = 100;
     /** How high the staff floats meanwhile. */
     public static final double STAFF_HEIGHT = 2.6;
 
@@ -100,6 +100,45 @@ public abstract class BossBodyEntity extends Entity {
     /** From his middle to his ends. */
     protected abstract double getHalfLength();
 
+    /** How long he needs until he lies there. */
+    protected int getFallTicks() {
+        return FALL_TICKS;
+    }
+
+    /** When the staff has changed, after so many ticks of absorbing him. */
+    protected int getChangeTick() {
+        return CHANGE_TICK;
+    }
+
+    protected int getDropTick() {
+        return DROP_TICK;
+    }
+
+    public double getStaffHeight() {
+        return STAFF_HEIGHT;
+    }
+
+    /** Every tick from when the staff is taken until it has changed. */
+    protected void showAbsorbing(ServerLevel world, int ticks) {
+        if (ticks % 10 == 0) {
+            // Higher and higher while it fills up.
+            playSound(SoundEvents.FIRECHARGE_USE, 1.0F, 0.5F + ticks / (float) CHANGE_TICK);
+        }
+    }
+
+    /** The same on clients. */
+    protected void showAbsorbing() {
+        drawParticlesIn();
+    }
+
+    /** What lies there and waits. Clients only. */
+    protected void showWaiting() {
+        if (random.nextInt(8) == 0) {
+            Vec3 spot = randomSpot();
+            level().addParticle(ParticleTypes.SMOKE, spot.x, spot.y, spot.z, 0, 0.02, 0);
+        }
+    }
+
     //? if >=1.21 {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
@@ -127,7 +166,7 @@ public abstract class BossBodyEntity extends Entity {
     }
 
     public float getFallTime(float tickDelta) {
-        return isLying() ? FALL_TICKS : Math.min(FALL_TICKS, tickCount + tickDelta);
+        return isLying() ? getFallTicks() : Math.min(getFallTicks(), tickCount + tickDelta);
     }
 
     public float getAbsorbTime(float tickDelta) {
@@ -136,22 +175,27 @@ public abstract class BossBodyEntity extends Entity {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        if (!isLying() || isAbsorbed()) {
-            return InteractionResult.PASS;
-        }
-        ItemStack stack = player.getItemInHand(hand);
-        if (stack.is(getAbsorber())) {
-            if (!level().isClientSide) {
-                entityData.set(STAFF, stack.copy());
-                player.setItemInHand(hand, ItemStack.EMPTY);
-                playSound(SoundEvents.BEACON_ACTIVATE, 2.0F, 0.6F);
-            }
+        if (absorb(player, hand)) {
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
-        if (!level().isClientSide && hand == InteractionHand.MAIN_HAND && !player.getOffhandItem().is(getAbsorber())) {
+        if (isLying() && !isAbsorbed() && !level().isClientSide && hand == InteractionHand.MAIN_HAND && !player.getOffhandItem().is(getAbsorber())) {
             player.displayClientMessage(getHint(), true);
         }
         return InteractionResult.PASS;
+    }
+
+    /** Takes the staff out of someone's hand if it is the right one. Returns false if nothing happened. */
+    public boolean absorb(Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!isLying() || isAbsorbed() || isRemoved() || !stack.is(getAbsorber())) {
+            return false;
+        }
+        if (!level().isClientSide) {
+            entityData.set(STAFF, stack.copy());
+            player.setItemInHand(hand, ItemStack.EMPTY);
+            playSound(SoundEvents.BEACON_ACTIVATE, 2.0F, 0.6F);
+        }
+        return true;
     }
 
     @Override
@@ -169,11 +213,10 @@ public abstract class BossBodyEntity extends Entity {
             if (isAbsorbed()) {
                 tickAbsorbing(world);
             }
-        } else if (isAbsorbed() && absorbTicks < CHANGE_TICK) {
-            drawParticlesIn();
-        } else if (random.nextInt(8) == 0) {
-            Vec3 spot = randomSpot();
-            level().addParticle(ParticleTypes.SMOKE, spot.x, spot.y, spot.z, 0, 0.02, 0);
+        } else if (isAbsorbed() && absorbTicks < getChangeTick()) {
+            showAbsorbing();
+        } else if (!isAbsorbed()) {
+            showWaiting();
         }
     }
 
@@ -195,22 +238,21 @@ public abstract class BossBodyEntity extends Entity {
             showImpact(world);
         }
         // He may have died high up, but nothing holds him back for ever.
-        if (tickCount >= FALL_TICKS && (landed || tickCount >= MAX_FALL_TICKS)) {
+        if (tickCount >= getFallTicks() && (landed || tickCount >= MAX_FALL_TICKS)) {
             entityData.set(LYING, true);
         }
     }
 
     private void tickAbsorbing(ServerLevel world) {
-        double height = getY() + STAFF_HEIGHT;
-        if (absorbTicks < CHANGE_TICK && absorbTicks % 10 == 0) {
-            // Higher and higher while it fills up.
-            playSound(SoundEvents.FIRECHARGE_USE, 1.0F, 0.5F + absorbTicks / (float) CHANGE_TICK);
-        } else if (absorbTicks == CHANGE_TICK) {
+        double height = getY() + getStaffHeight();
+        if (absorbTicks < getChangeTick()) {
+            showAbsorbing(world, absorbTicks);
+        } else if (absorbTicks == getChangeTick()) {
             entityData.set(STAFF, AnthaStaff.upgrade(getStaff(), getReward()));
             world.sendParticles(ParticleTypes.FLASH, getX(), height, getZ(), 1, 0, 0, 0, 0);
             playSound(SoundEvents.TOTEM_USE, 1.0F, 0.6F);
             showChange(world, height);
-        } else if (absorbTicks >= DROP_TICK) {
+        } else if (absorbTicks >= getDropTick()) {
             ItemEntity item = new ItemEntity(world, getX(), height, getZ(), getStaff(), 0, 0, 0);
             item.setDefaultPickUpDelay();
             // It is worth a whole fight, so it waits for its owner.
@@ -276,6 +318,13 @@ public abstract class BossBodyEntity extends Entity {
         absorbTicks = nbt.getInt("AbsorbTicks");
         if (nbt.contains("Staff")) {
             entityData.set(STAFF, ItemStack./*? if >=1.21 {*/parseOptional(registryAccess(), /*?} else {*//*of(*//*?}*/nbt.getCompound("Staff")));
+        }
+    }
+
+    /** Whoever comes back finds the staff all but finished. */
+    protected void skipToChange() {
+        if (isAbsorbed() && absorbTicks < getChangeTick()) {
+            absorbTicks = getChangeTick() - 1;
         }
     }
 }

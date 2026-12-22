@@ -4,6 +4,7 @@ Items marked *(proposed)* were filled in by Claude, not requested.
 
 > Since The Slain (2026-12-17-the-slain-design.md), only the Slayed Staff explodes when thrown.
 > The Antha Staff deals 6 damage to whoever it hits.
+> Since the staff tiers (2026-12-22-staff-tiers-design.md), every staff has its own damage, launch and durability.
 
 ## Intent
 
@@ -67,7 +68,7 @@ yields the items that upgrade it to stronger tiers.
 
 ## Variants
 
-Four staffs that look different but work exactly like the Antha Staff. Their looks follow the user's pictures.
+Four stronger staffs (see 2026-12-22-staff-tiers-design.md). Their looks follow the user's pictures.
 
 | Item             | Arabic name | Look                                                                    |
 |------------------|-------------|-------------------------------------------------------------------------|

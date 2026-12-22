@@ -17,6 +17,7 @@ public final class ModContent {
     }
 
     public static void register(Registrar registrar) {
+        ModGameRules.register();
         //? if >=1.21 {
         ModComponents.register(registrar);
         //?}

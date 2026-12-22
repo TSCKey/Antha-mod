@@ -131,6 +131,8 @@ Antha executes creative players in the arena, one at a time:
 - It is a normal death: items drop unless `keepInventory` is on *(proposed)*.
 - It has its own death message: "<player> cheated, and Antha noticed" *(proposed)*.
 - Creative players don't count towards his extra health *(proposed)*.
+- `/gamerule anthaPunishCreative false` turns this off for every boss, for testing. They then fight creative players
+  like anyone else. Goats and spawn still ignore them, as all mobs do *(the last two sentences are proposed)*.
 
 ### Antha goats
 A separate entity that looks like the vanilla goat and rams players with vanilla

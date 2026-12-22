@@ -46,7 +46,7 @@ import java.util.function.BooleanSupplier;
 /**
  * Plays through the mod in a real client and takes pictures, so that every loader and Minecraft version can be compared.
  * A developer tool that never ships: gradlew :fabric:1.21.1:runClientCheck -Pcheck=staff
- * Scenarios: fight, entrance, entrance_night, eye, looks, ark, staff, staffs, slayed, kalkabot, nests. Pictures land in build/client-check/screenshots.
+ * Scenarios: fight, entrance, entrance_night, eye, looks, ark, staff, staffs, slayed, kalkabot, nests, miraj, miraj_fight, miraj_remains. Pictures land in build/client-check/screenshots.
  */
 public class ClientCheck {
     static final String SCENARIO = System.getProperty("antha.check", "fight");
@@ -83,7 +83,7 @@ public class ClientCheck {
             if (mc.screen instanceof AccessibilityOnboardingScreen) { mc.options.onboardAccessibility = false; mc.setScreen(new TitleScreen()); }
             if (mc.screen instanceof TitleScreen && mc.getOverlay() == null && ++tick > 20) {
                 started = true; ignoreInput(); mc.options.pauseOnLostFocus = false; mc.options.renderDistance().set(12);
-                switch (SCENARIO) { case "fight" -> plan(); case "entrance", "entrance_night", "eye" -> entrance(); case "looks" -> looks(); case "ark" -> arkLooks(); case "staff" -> staff(); case "staffs" -> staffs(); case "slayed" -> slayed(); case "kalkabot" -> kalkabot(); case "nests" -> nests(); default -> throw new IllegalArgumentException("No such check: " + SCENARIO); }
+                switch (SCENARIO) { case "fight" -> plan(); case "entrance", "entrance_night", "eye" -> entrance(); case "looks" -> looks(); case "ark" -> arkLooks(); case "staff" -> staff(); case "staffs" -> staffs(); case "abilities" -> abilities(); case "slayed" -> slayed(); case "kalkabot" -> kalkabot(); case "nests" -> nests(); case "miraj", "miraj_fight", "miraj_remains" -> miraj(); default -> throw new IllegalArgumentException("No such check: " + SCENARIO); }
                 String name = "check" + System.currentTimeMillis();
                 mc.createWorldOpenFlows().createFreshLevel(name, new LevelSettings(name, GameType.SPECTATOR, false, Difficulty.HARD, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                         new WorldOptions(20261216L, true, false), WorldPresets::createNormalWorldDimensions/*? if >=1.21 {*/, mc.screen/*?}*/);
@@ -314,6 +314,52 @@ public class ClientCheck {
         wait(6, "mode", () -> { shot("staff_mode"); LOG.info("mode after sneak-use {}", net.tsckey.dodo.item.custom.AnthaStaff.getMode(mc.player.getMainHandItem())); mc.options.keyShift.setDown(false); });
         wait(10, "gui", () -> { mc.options.guiScale().set(4); mc.resizeDisplay(); mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); });
         wait(10, "gui", () -> { shot("staff_gui"); LOG.info("ALL DONE"); });
+        wait(10, "end", () -> {});
+    }
+    double highest, launchedFrom;
+    /** The weakest launch, the strongest, a dive and the shadow of a thrown Nasnas Staff. */
+    void abilities() {
+        look = false;
+        var back = net.minecraft.client.CameraType.THIRD_PERSON_BACK; var first = net.minecraft.client.CameraType.FIRST_PERSON;
+        wait(60, "joined", () -> { cmd("gamerule doDaylightCycle false"); cmd("time set 6000"); cmd("weather clear"); cmd("gamerule doMobSpawning false"); cmd("gamerule sendCommandFeedback false");
+            cmd("fill -12 199 -24 12 199 12 snow_block"); cmd("gamemode survival @a"); tp(0.5, 200, 6.5, "180 -90"); });
+        for (String name : List.of("antha_staff", "miraj_staff", "nasnas_staff")) {
+            wait(60, name, () -> { cmd("effect give @a instant_health 1 5 true"); tp(0.5, 200, 6.5, "180 -90"); cmd("item replace entity @a weapon.mainhand with antha:" + name + RIPTIDE); highest = 0; });
+            wait(20, name, () -> mc.options.keyUse.setDown(true)); wait(15, name, () -> mc.options.keyUse.setDown(false));
+            for (int i = 0; i < 40; i++) wait(1, name, () -> highest = Math.max(highest, mc.player.getY() - 200));
+            wait(1, name, () -> { LOG.info("CHECK launch with {} reached {} blocks", name, Math.round(highest * 10) / 10.0); cmd("effect give @a slow_falling 3 0 true"); });
+            until(() -> mc.player.onGround(), 400, "down", () -> cmd("effect clear @a"));
+        }
+        // One after another without landing, so the later ones start in a fall.
+        wait(40, "again", () -> { cmd("effect give @a resistance infinite 5 true"); cmd("item replace entity @a weapon.mainhand with antha:miraj_staff" + RIPTIDE); tp(0.5, 200, 6.5, "180 -90"); });
+        for (int n = 1; n <= 3; n++) {
+            int launch = n;
+            wait(launch == 1 ? 20 : 1, "again", () -> mc.options.keyUse.setDown(true));
+            wait(15, "again", () -> { LOG.info("CHECK launch {} starts at speed {}", launch, mc.player.getDeltaMovement().y); launchedFrom = mc.player.getY(); highest = 0; mc.options.keyUse.setDown(false); });
+            for (int i = 0; i < 30; i++) wait(1, "again", () -> highest = Math.max(highest, mc.player.getY() - launchedFrom));
+            wait(1, "again", () -> LOG.info("CHECK launch {} gained {} blocks", launch, Math.round(highest * 10) / 10.0));
+        }
+        wait(1, "again", () -> cmd("effect give @a slow_falling 5 0 true"));
+        until(() -> mc.player.onGround(), 400, "down", () -> cmd("effect clear @a"));
+        wait(20, "dive", () -> { cmd("item replace entity @a weapon.mainhand with antha:miraj_staff" + RIPTIDE); tp(0.5, 200, 6.5, "180 -90"); cmd("effect give @a instant_health 1 5 true");
+            cmd("summon husk 2 200 5 {NoAI:1b,Tags:[\"near\"]}"); cmd("summon husk 7.5 200 3.5 {NoAI:1b,Tags:[\"far\"]}"); });
+        wait(20, "dive", () -> mc.options.keyUse.setDown(true)); wait(15, "dive", () -> { mc.options.keyUse.setDown(false); view(back); });
+        wait(12, "dive", () -> { shot("ability_up"); LOG.info("CHECK before the dive: y {} health {}", mc.player.getY(), mc.player.getHealth()); mc.options.keyShift.setDown(true); });
+        // With any other camera, the game wouldn't tell the server where the player is.
+        wait(3, "dive", () -> { LOG.info("CHECK diving {} movement {}", net.tsckey.dodo.item.custom.StaffDive.isDiving(mc.player), mc.player.getDeltaMovement());
+            mc.player.setXRot(15); });
+        wait(1, "dive", () -> shot("ability_dive")); wait(1, "dive", () -> shot("ability_dive_2"));
+        until(() -> mc.player.onGround(), 60, "landed", () -> { mc.options.keyShift.setDown(false); LOG.info("CHECK landed at y {}", mc.player.getY()); });
+        wait(3, "landed", () -> shot("ability_landed"));
+        wait(10, "landed", () -> on(() -> { for (Entity e : world().getAllEntities()) if (e instanceof net.minecraft.world.entity.monster.Husk h) LOG.info("CHECK {} husk health {}", h.getTags(), h.getHealth()); LOG.info("CHECK player health after the dive {} fall distance {}", sp().getHealth(), sp().fallDistance); }));
+        wait(10, "shadow", () -> { view(first); cmd("kill @e[type=husk]"); cmd("item replace entity @a weapon.mainhand with antha:nasnas_staff"); tp(0.5, 200, 6.5, "180 3"); });
+        wait(30, "shadow", () -> { cmd("summon iron_golem 0.5 200 -1.5 {NoAI:1b}"); mc.options.keyUse.setDown(true); });
+        wait(20, "shadow", () -> { cam(new Vec3(8.5, 203, 0.5), new Vec3(0.5, 201, -2.5)); mc.options.keyUse.setDown(false); });
+        until(() -> count(net.tsckey.dodo.entity.custom.StaffShadowEntity.class) > 0, 60, "shadow", () -> shot("ability_shadow_0"));
+        for (int i = 1; i <= 13; i++) { int n = i; wait(1, "shadow", () -> shot("ability_shadow_" + n)); }
+        wait(10, "shadow", () -> on(() -> { for (Entity e : world().getAllEntities()) if (e instanceof net.minecraft.world.entity.animal.IronGolem g) LOG.info("CHECK golem health {} of 100, shadows left {}", g.getHealth(), count(net.tsckey.dodo.entity.custom.StaffShadowEntity.class)); }));
+        wait(10, "tooltip", () -> { mc.setCameraEntity(mc.player); for (String n : List.of("antha_staff", "slayed_staff", "kalkabot_staff", "miraj_staff", "nasnas_staff")) cmd("give @a antha:" + n); });
+        wait(20, "tooltip", () -> { for (ItemStack s : mc.player.getInventory().items) if (!s.isEmpty()) LOG.info("CHECK tooltip {}", net.minecraft.client.gui.screens.Screen.getTooltipFromItem(mc, s).stream().map(Component::getString).toList()); LOG.info("ALL DONE"); });
         wait(10, "end", () -> {});
     }
     /** Every staff variant: held, from the side, up close, thrown and in the inventory. */
@@ -575,6 +621,124 @@ public class ClientCheck {
         wait(40, "back", () -> { LOG.info("back in hand {}", mc.player.getMainHandItem()); on(() -> { for (Entity e : world().getAllEntities()) if (e instanceof net.minecraft.world.entity.monster.Pillager p) LOG.info("pillager {} {}", p.getHealth(), p.getActiveEffects()); }); });
         wait(10, "survey", () -> on(this::survey)); until(() -> surveyed, 4000, "survey", () -> LOG.info("ALL DONE"));
         wait(10, "end", () -> {});
+    }
+    MirajEntity mir() { return antha() instanceof MirajEntity m ? m : null; }
+    void end(double x, double y, double z, String rest) { cmd("execute in minecraft:the_end run tp @a " + (spawn.getX() + .5 + x) + " " + (spawn.getY() + 1 + y) + " " + (spawn.getZ() + .5 + z) + " " + rest); }
+    /** Finds the nearest Dragon Island and checks that the burrow is there. */
+    void findIsland() {
+        ServerLevel w = server().getLevel(net.minecraft.world.level.Level.END);
+        var entry = w.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(net.minecraft.resources.ResourceKey.create(Registries.STRUCTURE, net.tsckey.dodo.Antha.id("dragon_island"))).orElseThrow();
+        long t = System.nanoTime();
+        var found = w.getChunkSource().getGenerator().findNearestMapStructure(w, HolderSet.direct(entry), new BlockPos(1500, 80, 0), 100, false);
+        LOG.info("locate island: {} in {} ms", found == null ? null : found.getFirst(), (System.nanoTime() - t) / 1_000_000);
+        ChunkPos cp = new ChunkPos(found.getFirst());
+        BoundingBox box = w.getChunk(cp.x, cp.z).getStartForStructure(entry.value()).getBoundingBox();
+        BlockPos middle = box.getCenter().atY(box.minY() + net.tsckey.dodo.world.DragonIslandStructure.FLOOR - 1);
+        LOG.info("island {} middle {} is {} in {}", box, middle, w.getBlockState(middle).getBlock(), w.getBiome(middle).unwrapKey().orElseThrow().location());
+        double gap = 99; BlockPos nearest = null;
+        for (int x = -45; x <= 45; x++) for (int z = -45; z <= 45; z++) { double d = Math.hypot(x, z); if (d <= 24.5 || d >= gap) continue;
+            for (int y = middle.getY() - 14; y < 110; y++) if (!w.getBlockState(new BlockPos(middle.getX() + x, y, middle.getZ() + z)).isAir()) { gap = d; nearest = new BlockPos(x, y - middle.getY(), z); break; } }
+        LOG.info("next island {} blocks from the middle, at {}", gap, nearest);
+        spawn = middle; ark = box;
+    }
+    void mirajCam(double turn, double dist, double up) { MirajEntity m = mir(); if (m == null) return; Vec3 c = m.position().add(0, 1.6, 0); cam(c.add(Vec3.directionFromRotation(0, (float) (m.yBodyRot + turn)).scale(dist)).add(0, up, 0), c); }
+    void catchMiraj(AnthaAction wanted, double turn, double dist, double up, int... ages) {
+        until(() -> mir() != null && mir().getAction() == wanted, 900, wanted.name(), () -> { heal(); mirajCam(turn, dist, up); });
+        int before = 0;
+        for (int age : ages) { wait(Math.max(1, age - before), wanted.name(), () -> { if (mir() != null) LOG.info("{} at {}: doing {}, player {} blocks away", wanted, age, mir().getAction(), mir().distanceTo(mc.player)); shot("m_" + wanted.name().toLowerCase(Locale.ROOT) + "_" + age); mirajCam(turn, dist, up); }); before = age; }
+        wait(1, wanted.name(), () -> mc.setCameraEntity(mc.player));
+    }
+    void miraj() {
+        look = false; for (AnthaAction x : AnthaAction.values()) shots.put(x, 99);
+        boolean island = SCENARIO.equals("miraj");
+        wait(40, "joined", () -> { mc.options.fov().set(70); mc.options.gamma().set(0.5); if (!island) cmd("gamerule doMobSpawning false"); cmd("gamerule sendCommandFeedback false"); cmd("gamerule keepInventory true"); on(this::findIsland); });
+        until(() -> spawn != null, 3000, "island", () -> end(0, 8, 15, "180 20"));
+        until(() -> mc.level.dimension() == net.minecraft.world.level.Level.END && mir() != null, 1200, "loaded", () -> mc.options.hideGui = true);
+        if (island) {
+            wait(200, "island", () -> arenaCam(-34, 14, 34, 0, -3, 0));
+            wait(5, "island", () -> { shot("m_island"); arenaCam(3, 32, 26, 0, 0, 0); });
+            wait(5, "island", () -> { shot("m_island_above"); arenaCam(-3, 1.8, 15, 1, 3, -11); });
+            wait(5, "island", () -> { shot("m_island_ground"); arenaCam(1.1, .75, 1.5, 0, .3, 0); });
+            wait(5, "hare", () -> { shot("m_hare"); arenaCam(-1.6, .7, -.2, 0, .3, 0); });
+            wait(5, "hare", () -> { shot("m_hare_side"); LOG.info("endermen {}", count(net.minecraft.world.entity.monster.EnderMan.class)); for (int x : new int[]{-4, 4}) cmd("execute in minecraft:the_end run summon enderman " + (spawn.getX() + x) + " " + (spawn.getY() + 1) + " " + (spawn.getZ() + 5)); arenaCam(0, 2, -5, 0, 1, 3); });
+            wait(12, "endermen", () -> shot("m_endermen"));
+            wait(110, "endermen", () -> { shot("m_endermen_later"); LOG.info("endermen left {}", count(net.minecraft.world.entity.monster.EnderMan.class)); });
+        }
+        wait(20, "player", () -> { mc.setCameraEntity(mc.player); mc.options.hideGui = false; mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); cmd("gamemode survival @a"); cmd("effect give @a resistance infinite 2 true"); cmd("effect give @a regeneration infinite 3 true"); cmd("give @a stick"); cmd("give @a golden_carrot 3"); end(0, 0, 2.5, "180 35"); });
+        wait(30, "hungry", () -> { mc.player.getInventory().selected = 0; mc.gameMode.interact(mc.player, mir(), InteractionHand.MAIN_HAND); });
+        wait(5, "hungry", () -> { shot("m_hungry"); mc.player.getInventory().selected = 1; });
+        if (SCENARIO.equals("miraj_remains")) { mirajRemains(); return; }
+        wait(5, "carrot", () -> { mc.gameMode.interact(mc.player, mir(), InteractionHand.MAIN_HAND); });
+        until(() -> mir().getAction() == AnthaAction.EAT, 40, "eats", () -> LOG.info("carrots left {}", mc.player.getMainHandItem()));
+        wait(1, "eats", () -> end(0, 0, 9, "180 -5"));
+        if (island) {
+            wait(10, "eats", () -> { shot("m_eats"); });
+            until(() -> mir().getAction() == AnthaAction.CHANGE, 60, "grows", () -> {});
+            wait(6, "title", () -> { shot("m_title_early"); mc.getToasts().clear(); });
+            wait(16, "title", () -> { shot("m_title"); mc.options.hideGui = true; arenaCam(4, 2, 5, 0, 1.4, 0); mc.getToasts().clear(); });
+            for (int t : new int[]{4, 10, 10, 10}) wait(t, "grows", () -> shot("m_grow_" + mc.level.getGameTime() % 1000));
+        }
+        until(() -> mir().getAction() == AnthaAction.IDLE, 120, "beast", () -> { heal(); mirajCam(40, 6.5, 0); });
+        wait(6, "beast", () -> { shot("m_beast"); mirajCam(0, 5, 0); });
+        if (island) {
+            wait(3, "beast", () -> { shot("m_beast_front"); mc.setCameraEntity(mc.player); mc.options.hideGui = false; look = true; });
+            wait(4, "seen", () -> { shot("m_seen"); LOG.info("ALL DONE"); }); wait(5, "end", () -> {}); return;
+        }
+        wait(1, "phase 1", () -> { mc.setCameraEntity(mc.player); cmd("execute as @a run attribute @s minecraft:generic.max_health base set 1000"); end(0, 0, 10, "180 0"); });
+        catchMiraj(AnthaAction.WIND_UP, 60, 8, 0.5, 8, 16);
+        catchMiraj(AnthaAction.CHARGE, 60, 8, 0.5, 3);
+        wait(1, "dash", () -> end(8, 0, 6, "180 0"));
+        catchMiraj(AnthaAction.CROUCH, 50, 8, 0.5, 5);
+        catchMiraj(AnthaAction.HOP, 90, 9, 1, 3);
+        wait(1, "kick", () -> { Vec3 m = mir().position().subtract(Vec3.atBottomCenterOf(spawn.above())); end(m.x + 2.2, 0, m.z, "90 0"); });
+        catchMiraj(AnthaAction.TURN, 100, 7, 0.5, 9);
+        catchMiraj(AnthaAction.KICK, 100, 7, 0.5, 4, 6);
+        until(() -> mir().getAction() == AnthaAction.IDLE, 100, "rib", () -> on(() -> { MirajEntity m = (MirajEntity) serverAntha(); m.moveTo(spawn.getX() + .5, spawn.getY() + 1, spawn.getZ() + 1.5, 180, 0); end(0, 0, -7.5, "0 0"); }));
+        until(() -> mir().getAction() == AnthaAction.CHARGE, 300, "rib", () -> end(5, 0, 8, "0 0"));
+        until(() -> mir().getAction() == AnthaAction.STUCK || mir().getAction() == AnthaAction.IDLE, 60, "stuck?", () -> { LOG.info("after the ribs: {} at {}", mir().getAction(), mir().position().subtract(Vec3.atBottomCenterOf(spawn.above()))); mirajCam(100, 6, 1); });
+        wait(8, "stuck", () -> shot("m_after_rib"));
+        wait(1, "phase 2", () -> { mc.setCameraEntity(mc.player); LOG.info("hits {}", hits); on(() -> serverAntha().setHealth(serverAntha().getMaxHealth() / 2)); });
+        catchMiraj(AnthaAction.ROAR, 25, 8, 0.5, 14);
+        wait(1, "burrow", () -> end(-8, 0, 8, "0 0"));
+        catchMiraj(AnthaAction.DIG, 60, 7, 1.5, 6, 12);
+        catchMiraj(AnthaAction.BURROW, 60, 5, 2, 12);
+        wait(1, "burrow", () -> { mc.options.hideGui = false; look = true; });
+        wait(1, "burst", () -> { Vec3[] was = new Vec3[1]; Thread t = new Thread(() -> { AnthaAction before = null; for (int i = 0; i < 4000; i++) { AnthaEntity m = serverAntha(); if (m == null) break; if (before == AnthaAction.BURROW && m.getAction() == AnthaAction.BURST) { LOG.info("burst: under the ground at {}, now at {}", was[0], m.position()); break; } before = m.getAction(); if (before == AnthaAction.BURROW) was[0] = m.position(); try { Thread.sleep(5); } catch (InterruptedException e) { break; } } }); t.start(); });
+        until(() -> mir().getAction() == AnthaAction.BURST, 160, "burst", () -> { look = false; mirajCam(50, 8, 1); });
+        for (int t : new int[]{2, 3, 5}) wait(t, "burst", () -> shot("m_burst_" + mc.level.getGameTime() % 1000));
+        wait(1, "phase 3", () -> { mc.setCameraEntity(mc.player); LOG.info("hits {}", hits); on(() -> serverAntha().setHealth(serverAntha().getMaxHealth() / 4)); end(3, 0, 9, "180 0"); });
+        until(() -> mir().getAction() == AnthaAction.SCREAM, 900, "scream", () -> { mc.setCameraEntity(mc.player); heal(); LOG.info("looking {} before", mc.player.getYRot()); mirajCam(30, 8, 0.5); });
+        wait(9, "scream", () -> shot("m_scream"));
+        wait(8, "scream", () -> { LOG.info("looking {} after, {} from the middle", mc.player.getYRot(), mc.player.position().subtract(Vec3.atBottomCenterOf(spawn.above())).horizontalDistance()); mc.setCameraEntity(mc.player); });
+        until(() -> mir().getAction() == AnthaAction.LEAP, 60, "leap", () -> mirajCam(70, 10, 0));
+        wait(5, "leap", () -> shot("m_leap"));
+        until(() -> mir().getAction() == AnthaAction.PERCH, 60, "perch", () -> mirajCam(40, 7, 0));
+        wait(5, "perch", () -> { shot("m_perch"); });
+        until(() -> mir().getAction() == AnthaAction.DIVE, 200, "dive", () -> { Vec3 q = mc.player.position(); cam(q.add(6, 3, 6), q.add(0, 2, 0)); });
+        wait(2, "dive", () -> shot("m_dive"));
+        until(() -> mir().getAction() == AnthaAction.DAZED, 60, "dazed", () -> mirajCam(35, 7, 0.5));
+        wait(6, "dazed", () -> { shot("m_dazed"); mc.setCameraEntity(mc.player); });
+        until(() -> mir().getAction() == AnthaAction.PERCH, 900, "mark", () -> { mc.options.hideGui = false; });
+        until(() -> mir().getAction() == AnthaAction.DIVE, 200, "mark", () -> { shot("m_mark"); LOG.info("hits {} at {}", hits, mir().position().subtract(Vec3.atBottomCenterOf(spawn.above()))); });
+        wait(20, "end", () -> LOG.info("ALL DONE")); wait(5, "end", () -> {});
+    }
+    /** He dies on top of a rib, and a staff is reforged with his parts. */
+    void mirajRemains() {
+        wait(5, "fed", () -> on(() -> { MirajEntity m = (MirajEntity) serverAntha(); m.getFight().wake(sp().serverLevel()); m.getFight().finishEntering(); m.setAction(AnthaAction.IDLE); m.setNoAi(true); m.moveTo(spawn.getX() + 5.5, spawn.getY() + 8, spawn.getZ() + .5 - 6, 0, 0); }));
+        wait(10, "dies", () -> { cmd("clear @a"); cmd("give @a antha:kalkabot_staff"); cmd("give @a antha:antha_staff"); on(() -> serverAntha().hurt(world().damageSources().genericKill(), 100000)); });
+        until(() -> anyBody() != null, 60, "dies", () -> { MirajBodyEntity b = (MirajBodyEntity) anyBody(); Vec3 at = b.position().add(b.getOrigin()); LOG.info("died at {} parts at {}", at.subtract(Vec3.atBottomCenterOf(spawn.above())), b.position().subtract(Vec3.atBottomCenterOf(spawn.above()))); mc.options.hideGui = true; cam(at.add(4, 2, 9), at.add(0, 0, 0)); });
+        for (int t : new int[]{8, 12, 12, 9, 5, 6}) wait(t, "dies", () -> shot("m_die_" + anyBody().tickCount));
+        until(() -> anyBody().isLying(), 100, "remains", () -> { Vec3 c = anyBody().position(); cam(c.add(-1, 4.5, 7), c.add(0, .3, 0)); });
+        wait(6, "remains", () -> { shot("m_remains"); Vec3 c = anyBody().position(); cam(c.add(1, 1.8, 3.2), c.add(0, .9, 0)); });
+        wait(5, "remains", () -> { shot("m_horn"); Vec3 c = anyBody().position().subtract(Vec3.atBottomCenterOf(spawn.above())); mc.setCameraEntity(mc.player); mc.options.hideGui = false; mc.player.getInventory().selected = 1; end(c.x, 0, c.z + 3.6, "180 15"); });
+        wait(30, "wrong staff", () -> { mc.gameMode.interact(mc.player, anyBody(), InteractionHand.MAIN_HAND); });
+        wait(5, "wrong staff", () -> { shot("m_wrong_staff"); mc.player.getInventory().selected = 0; });
+        wait(35, "hint", () -> { shot("m_reforge_hint"); mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); LOG.info("using {} ", mc.player.isUsingItem()); });
+        until(() -> anyBody().isAbsorbed(), 40, "reforge", () -> { LOG.info("left in hand {} using {}", mc.player.getMainHandItem(), mc.player.isUsingItem()); mc.options.hideGui = true; Vec3 c = anyBody().position(); cam(c.add(1.2, 3.8, 4.2), c.add(0, 3, 0)); });
+        for (int t : new int[]{15, 12, 9, 6, 10, 6, 8, 5, 7, 6, 8, 5, 4, 3, 6}) wait(t, "reforge", () -> { if (anyBody() != null) shot("m_reforge_" + String.format(Locale.ROOT, "%03d", (int) anyBody().getAbsorbTime(0))); });
+        until(() -> anyBody() == null, 60, "dropped", () -> {});
+        wait(8, "dropped", () -> { shot("m_dropped"); for (Entity e : mc.level.entitiesForRendering()) if (e instanceof ItemEntity i) LOG.info("dropped {} at {}", i.getItem(), i.position()); LOG.info("ALL DONE"); });
+        wait(5, "end", () -> {});
     }
     void entrance() {
         look = false; for (AnthaAction x : AnthaAction.values()) shots.put(x, 99);

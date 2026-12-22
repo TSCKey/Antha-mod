@@ -7,6 +7,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
@@ -20,19 +22,35 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.tsckey.dodo.entity.ModEntities;
 import net.tsckey.dodo.entity.custom.AnthaStaffProjectileEntity;
+import net.tsckey.dodo.entity.custom.StaffShadowEntity;
 import net.tsckey.dodo.item.ModItems;
 import net.tsckey.dodo.item.custom.AnthaStaff;
+import net.tsckey.dodo.item.custom.StaffDive;
 import net.tsckey.dodo.item.custom.StaffMode;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class AnthaStaffGameTest {
+    /** What every staff should be able to do, weakest first. The cooldown is in ticks. */
+    private record Tier(Item item, float melee, float launch, int cooldown, float launchHit, int durability) {
+    }
+
+    private static final List<Tier> TIERS = List.of(
+            new Tier(ModItems.Antha_Staff, 11, 1.5F, 40, 6, 367),
+            new Tier(ModItems.Slayed_Staff, 13, 1.9F, 35, 7, 700),
+            new Tier(ModItems.Kalkabot_Staff, 15, 2.25F, 30, 8, 1100),
+            new Tier(ModItems.Miraj_Staff, 17, 2.6F, 25, 10, 1600),
+            new Tier(ModItems.Nasnas_Staff, 19, 3.0F, 20, 12, 2031));
+
     private static Player player(GameTestHelper context, Vec3 pos, ItemStack held) {
         Player player = AnthaGameTests.player(context);
         Vec3 abs = context.absoluteVec(pos);
@@ -42,7 +60,11 @@ public class AnthaStaffGameTest {
     }
 
     private static ItemStack staff(StaffMode mode) {
-        ItemStack stack = new ItemStack(ModItems.Antha_Staff);
+        return staff(ModItems.Antha_Staff, mode);
+    }
+
+    private static ItemStack staff(Item item, StaffMode mode) {
+        ItemStack stack = new ItemStack(item);
         AnthaStaff.setMode(stack, mode);
         return stack;
     }
@@ -165,6 +187,25 @@ public class AnthaStaffGameTest {
         });
         context.runAtTickTime(15, () -> {
             context.assertTrue(hit[0] && !far.hasEffect(MobEffects.POISON), "only those close by");
+            equal(context, 100, far.getHealth(), "distant mob health");
+            equal(context, 100, thrower.getHealth(), "thrower health");
+            context.succeed();
+        });
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
+    public void thrownMirajStaffExplodes(GameTestHelper context) {
+        floor(context);
+        Mob thrower = dummy(context, 3, 2, 4);
+        Mob target = dummy(context, EntityType.PILLAGER, 4, 2, 5);
+        Mob near = dummy(context, EntityType.PILLAGER, 6, 2, 5);
+        Mob far = dummy(context, EntityType.PILLAGER, 0.5, 2, 0.5);
+        fire(context, thrower, new ItemStack(ModItems.Miraj_Staff), new Vec3(4, 3, 3), new Vec3(0, 0, 1.5));
+        context.runAtTickTime(25, () -> {
+            for (Mob mob : List.of(target, near)) {
+                equal(context, 88, mob.getHealth(), "health of a mob in reach");
+                context.assertFalse(mob.isOnFire() || mob.hasEffect(MobEffects.POISON), "should neither burn nor be poisoned");
+            }
             equal(context, 100, far.getHealth(), "distant mob health");
             equal(context, 100, thrower.getHealth(), "thrower health");
             context.succeed();
@@ -298,34 +339,72 @@ public class AnthaStaffGameTest {
 
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
     public void launchWorksWithoutWater(GameTestHelper context) {
-        Player player = player(context, new Vec3(4, 3, 1), staff(StaffMode.LAUNCH));
-        context.assertFalse(player.isInWaterOrRain(), "test must run dry");
-        charge(context, player, 10);
-        context.assertTrue(player.isAutoSpinAttack(), "player should be launched");
-        equal(context, 2.25F, (float) player.getDeltaMovement().length(), "launch speed");
-        context.assertTrue(player.getCooldowns().isOnCooldown(ModItems.Antha_Staff), "cooldown should start");
-        for (int i = 0; i < 20; i++) {
+        for (Tier tier : TIERS) {
+            Player player = player(context, new Vec3(4, 3, 1), staff(tier.item, StaffMode.LAUNCH));
+            context.assertFalse(player.isInWaterOrRain(), "test must run dry");
+            charge(context, player, 10);
+            context.assertTrue(player.isAutoSpinAttack(), "player should be launched");
+            equal(context, tier.launch, (float) player.getDeltaMovement().length(), tier.item + " launch speed");
+            for (int i = 1; i < tier.cooldown; i++) {
+                player.getCooldowns().tick();
+            }
+            context.assertTrue(player.getCooldowns().isOnCooldown(tier.item), tier.item + " cooldown is too short");
             player.getCooldowns().tick();
+            context.assertFalse(player.getCooldowns().isOnCooldown(tier.item), tier.item + " cooldown is too long");
+            context.assertTrue(player.getMainHandItem().getDamageValue() == 1, "a launch should cost 1 durability");
         }
-        context.assertFalse(player.getCooldowns().isOnCooldown(ModItems.Antha_Staff), "cooldown should last 1 second");
-        context.assertTrue(player.getMainHandItem().getDamageValue() == 1, "a launch should cost 1 durability");
+        context.succeed();
+    }
+
+    /** However fast the player is already going, and wherever to. */
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE/*? if >=1.21 {*/, skyAccess = true/*?}*/)
+    public void everyLaunchGoesEquallyFar(GameTestHelper context) {
+        floor(context);
+        for (float pitch : new float[]{-90, -45}) {
+            Vec3 first = null;
+            for (Vec3 before : new Vec3[]{null, Vec3.ZERO, new Vec3(0, -1.5, 0), new Vec3(0, 1.5, 0), new Vec3(0.5, -0.5, -0.5)}) {
+                Player player = player(context, new Vec3(4, before == null ? 2 : 4, 4), staff(StaffMode.LAUNCH));
+                if (before == null) {
+                    for (int i = 0; i < 5; i++) {
+                        player.tick();
+                    }
+                    context.assertTrue(player.onGround(), "the first launch should start on the ground");
+                } else {
+                    player.setDeltaMovement(before);
+                }
+                player.setXRot(pitch);
+                Vec3 start = player.position();
+                charge(context, player, 10);
+                for (int i = 0; i < 8; i++) {
+                    player.tick();
+                }
+                Vec3 way = player.position().subtract(start);
+                if (first == null) {
+                    first = way;
+                }
+                context.assertTrue(way.distanceTo(first) < 0.01, "launched " + way + " instead of " + first + " when moving " + before);
+            }
+        }
         context.succeed();
     }
 
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
     public void launchCollisionDamages(GameTestHelper context) {
-        Mob target = dummy(context, 4, 3, 4);
-        Player player = player(context, new Vec3(4, 3, 1), staff(StaffMode.LAUNCH));
-        for (int i = 0; i < 30; i++) {
-            player.tick(); // applies the held item's attributes and fills the attack meter
+        for (Tier tier : TIERS) {
+            Mob target = dummy(context, EntityType.PILLAGER, 4, 3, 4);
+            Player player = player(context, new Vec3(4, 3, 1), staff(tier.item, StaffMode.LAUNCH));
+            for (int i = 0; i < 30; i++) {
+                player.tick(); // applies the held item's attributes and fills the attack meter
+            }
+            player.moveTo(target.getX(), target.getY(), target.getZ() - 0.5, 0.0F, 0.0F);
+            player.setDeltaMovement(Vec3.ZERO); // falling would make it a critical hit
+            player.fallDistance = 0;
+            charge(context, player, 10);
+            player.aiStep();
+            equal(context, 100 - tier.launchHit, target.getHealth(), "health after a launch with " + tier.item);
+            context.assertFalse(player.isAutoSpinAttack(), "hitting a mob should end the launch");
+            target.discard();
         }
-        player.moveTo(target.getX(), target.getY(), target.getZ() - 0.5, 0.0F, 0.0F);
-        player.setDeltaMovement(Vec3.ZERO); // falling would make it a critical hit
-        player.fallDistance = 0;
-        charge(context, player, 10);
-        player.aiStep();
-        equal(context, 92, target.getHealth(), "target health");
-        context.assertFalse(player.isAutoSpinAttack(), "hitting a mob should end the launch");
         context.succeed();
     }
 
@@ -362,8 +441,30 @@ public class AnthaStaffGameTest {
         context.succeed();
     }
 
+    private static Tier tier(Item staff) {
+        return TIERS.stream().filter(tier -> tier.item == staff).findFirst().orElseThrow();
+    }
+
     private static float meleeDamage(Item staff) {
-        return staff == ModItems.Slayed_Staff ? 13 : staff == ModItems.Kalkabot_Staff ? 15 : 11;
+        return tier(staff).melee;
+    }
+
+    /** The staffs last longer than they once did. One from back then shouldn't break or be repaired by that. */
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
+    public void olderStaffKeepsItsDamage(GameTestHelper context) {
+        ItemStack stack = staff(ModItems.Slayed_Staff, StaffMode.LAUNCH);
+        stack.setDamageValue(366);
+        equal(context, 334, stack.getMaxDamage() - stack.getDamageValue(), "uses left");
+        Player player = player(context, new Vec3(4, 3, 1), stack);
+        charge(context, player, 10);
+        context.assertTrue(player.isAutoSpinAttack() && stack.getDamageValue() == 367, "should still launch");
+        context.succeed();
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
+    public void staffsAreInTierOrder(GameTestHelper context) {
+        context.assertTrue(ModItems.STAFFS.equals(TIERS.stream().map(Tier::item).toList()), "order is " + ModItems.STAFFS);
+        context.succeed();
     }
 
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
@@ -374,7 +475,7 @@ public class AnthaStaffGameTest {
             equal(context, meleeDamage(item), (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE), item + " attack damage");
             equal(context, 1, (float) player.getAttributeValue(Attributes.ATTACK_SPEED), item + " attack speed");
             ItemStack stack = player.getMainHandItem();
-            equal(context, 367, stack.getMaxDamage(), item + " durability");
+            equal(context, tier(item).durability, stack.getMaxDamage(), item + " durability");
             equal(context, 1, stack.getMaxStackSize(), item + " stack size");
             context.assertTrue(item.isValidRepairItem(stack, new ItemStack(ModItems.Antha_Head)), "heads should repair " + item);
         }
@@ -410,5 +511,208 @@ public class AnthaStaffGameTest {
             }
         }
         context.succeed();
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
+    public void tooltipNamesAbility(GameTestHelper context) {
+        for (Item item : ModItems.STAFFS) {
+            List<Component> lines = new ArrayList<>();
+            item.appendHoverText(new ItemStack(item), /*? if >=1.21 {*/Item.TooltipContext.EMPTY/*?} else {*//*context.getLevel()*//*?}*/, lines, TooltipFlag.NORMAL);
+            boolean named = lines.stream().anyMatch(line -> line.getContents() instanceof TranslatableContents text
+                    && text.getKey().equals(item.getDescriptionId() + ".ability"));
+            context.assertTrue(named == (item != ModItems.Antha_Staff), "tooltip of " + item + ": " + lines);
+        }
+        context.succeed();
+    }
+
+    // Diving
+
+    /** A player who has just launched straight up from the floor. */
+    private static Player launchUp(GameTestHelper context, Item staff) {
+        floor(context);
+        Player player = player(context, new Vec3(4, 2, 4), staff(staff, StaffMode.LAUNCH));
+        for (int i = 0; i < 5; i++) {
+            player.tick();
+        }
+        context.assertTrue(player.onGround(), "should start on the ground");
+        player.setXRot(-90);
+        charge(context, player, 10);
+        return player;
+    }
+
+    private static void fall(GameTestHelper context, Player player) {
+        for (int i = 0; i < 200 && !player.onGround(); i++) {
+            player.tick();
+        }
+        context.assertTrue(player.onGround(), "should have landed");
+        player.tick();
+    }
+
+    private static Player launchAndDive(GameTestHelper context, Item staff) {
+        Player player = launchUp(context, staff);
+        for (int i = 0; i < 6; i++) {
+            player.tick();
+        }
+        player.setShiftKeyDown(true);
+        player.tick();
+        return player;
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE/*? if >=1.21 {*/, skyAccess = true/*?}*/)
+    public void diveHitsOnLanding(GameTestHelper context) {
+        Player player = launchAndDive(context, ModItems.Miraj_Staff);
+        context.assertTrue(StaffDive.isDiving(player) && player.getDeltaMovement().y < -1.5, "should dive, not move by " + player.getDeltaMovement());
+        double height = player.getY() - context.absoluteVec(new Vec3(0, 2, 0)).y;
+        context.assertTrue(height > 6, "too low to hurt: " + height);
+        Mob near = dummy(context, 6, 2, 4);
+        Mob far = dummy(context, 7.5, 2, 7.5);
+        fall(context, player);
+        equal(context, 88, near.getHealth(), "nearby mob health");
+        equal(context, 100, far.getHealth(), "distant mob health");
+        equal(context, player.getMaxHealth(), player.getHealth(), "player health");
+        context.assertTrue(!StaffDive.isDiving(player) && player.fallDistance >= 0, "the dive should be over");
+        for (int x = 0; x < 8; x++) {
+            for (int z = 0; z < 8; z++) {
+                context.assertBlockPresent(Blocks.DIRT, new BlockPos(x, 1, z));
+            }
+        }
+        // Later falls hurt as usual.
+        player.setShiftKeyDown(false);
+        player.moveTo(player.getX(), player.getY() + 12, player.getZ());
+        player.setOnGround(false);
+        fall(context, player);
+        context.assertTrue(player.getHealth() < player.getMaxHealth(), "the next fall should hurt");
+        equal(context, 88, near.getHealth(), "health after falling next to it");
+        context.succeed();
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE/*? if >=1.21 {*/, skyAccess = true/*?}*/)
+    public void diveNeedsLaunchAndSneak(GameTestHelper context) {
+        Player player = launchUp(context, ModItems.Miraj_Staff);
+        Mob near = dummy(context, 6, 2, 4);
+        for (int i = 0; i < 3; i++) {
+            player.tick();
+        }
+        context.assertFalse(StaffDive.isDiving(player), "should not dive without sneaking");
+        fall(context, player);
+        equal(context, 100, near.getHealth(), "health after landing without sneaking");
+        player.setHealth(player.getMaxHealth());
+        player.moveTo(player.getX(), player.getY() + 5, player.getZ());
+        player.setOnGround(false);
+        player.setShiftKeyDown(true);
+        fall(context, player);
+        equal(context, 100, near.getHealth(), "health after sneaking without a launch");
+        context.assertTrue(player.getHealth() < player.getMaxHealth(), "a normal fall should hurt");
+        context.succeed();
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE/*? if >=1.21 {*/, skyAccess = true/*?}*/)
+    public void onlyMirajDives(GameTestHelper context) {
+        for (Item item : ModItems.STAFFS) {
+            Player player = launchAndDive(context, item);
+            context.assertTrue(StaffDive.isDiving(player) == (item == ModItems.Miraj_Staff), "diving with " + item);
+        }
+        context.succeed();
+    }
+
+    private static void assertDiveEnded(GameTestHelper context, Player player, String why) {
+        context.assertTrue(!StaffDive.isDiving(player) && player.fallDistance >= 0, why + " should end the dive, fall distance " + player.fallDistance);
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE/*? if >=1.21 {*/, skyAccess = true/*?}*/)
+    public void losingTheStaffEndsDive(GameTestHelper context) {
+        Player thrower = launchAndDive(context, ModItems.Miraj_Staff);
+        // Another one shouldn't take over.
+        thrower.getInventory().setItem(5, new ItemStack(ModItems.Miraj_Staff));
+        thrower.setShiftKeyDown(false);
+        AnthaStaff.setMode(thrower.getMainHandItem(), StaffMode.THROW);
+        charge(context, thrower, 10);
+        assertDiveEnded(context, thrower, "throwing");
+        context.getLevel().getEntitiesOfClass(AnthaStaffProjectileEntity.class, thrower.getBoundingBox().inflate(4)).forEach(Entity::discard);
+
+        Player dropper = launchAndDive(context, ModItems.Miraj_Staff);
+        dropper.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        dropper.tick();
+        assertDiveEnded(context, dropper, "dropping the staff");
+        context.succeed();
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE/*? if >=1.21 {*/, skyAccess = true/*?}*/)
+    public void waterAndFlyingEndDive(GameTestHelper context) {
+        Player swimmer = launchAndDive(context, ModItems.Miraj_Staff);
+        Mob near = dummy(context, 6, 2, 4);
+        BlockPos pool = new BlockPos(4, 3, 4);
+        context.setBlock(pool, Blocks.WATER);
+        Vec3 inside = context.absoluteVec(new Vec3(4.5, 3, 4.5));
+        for (int i = 0; i < 2; i++) {
+            swimmer.moveTo(inside.x, inside.y, inside.z);
+            swimmer.setDeltaMovement(Vec3.ZERO);
+            swimmer.tick();
+        }
+        context.setBlock(pool, Blocks.AIR);
+        assertDiveEnded(context, swimmer, "water");
+        equal(context, 100, near.getHealth(), "nearby mob health");
+
+        Player flyer = launchAndDive(context, ModItems.Miraj_Staff);
+        flyer.getAbilities().flying = true;
+        flyer.tick();
+        assertDiveEnded(context, flyer, "flying");
+        context.succeed();
+    }
+
+    // The shadow
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
+    public void nasnasShadowStrikesFromBehind(GameTestHelper context) {
+        floor(context);
+        Mob thrower = dummy(context, 3, 2, 1);
+        Mob target = dummy(context, EntityType.PILLAGER, 4, 2, 4);
+        Mob near = dummy(context, EntityType.PILLAGER, 6, 2, 4);
+        fire(context, thrower, new ItemStack(ModItems.Nasnas_Staff), new Vec3(4, 3, 2), new Vec3(0, 0, 1.5));
+        List<Float> healths = new ArrayList<>();
+        boolean[] behind = {false};
+        context.onEachTick(() -> {
+            if (healths.isEmpty() || healths.get(healths.size() - 1) != target.getHealth()) {
+                healths.add(target.getHealth());
+            }
+            for (StaffShadowEntity shadow : shadows(context)) {
+                behind[0] |= shadow.getZ() > target.getZ() + 2 && shadow.getStack().is(ModItems.Nasnas_Staff);
+            }
+        });
+        context.runAtTickTime(35, () -> {
+            context.assertTrue(healths.equals(List.of(100.0F, 86.0F, 79.0F)), "expected 14 and then 7 damage, but health was " + healths);
+            context.assertTrue(behind[0], "the shadow should come from the other side");
+            equal(context, 86, near.getHealth(), "nearby mob health");
+            equal(context, 100, thrower.getHealth(), "thrower health");
+            context.assertTrue(shadows(context).isEmpty(), "the shadow should be gone");
+            context.succeed();
+        });
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
+    public void shadowNeedsALivingTarget(GameTestHelper context) {
+        floor(context);
+        Mob thrower = dummy(context, 3, 2, 1);
+        Mob immune = dummy(context, 2, 2, 4);
+        immune.setInvulnerable(true);
+        Mob dying = dummy(context, 6, 2, 4);
+        fire(context, thrower, new ItemStack(ModItems.Nasnas_Staff), new Vec3(2, 3, 2), new Vec3(0, 0, 1.5));
+        context.runAtTickTime(6, () -> {
+            context.assertTrue(shadows(context).isEmpty(), "no shadow for someone the staff can't hurt");
+            fire(context, thrower, new ItemStack(ModItems.Nasnas_Staff), new Vec3(6, 3, 2), new Vec3(0, 0, 1.5));
+        });
+        context.runAtTickTime(10, () -> {
+            context.assertTrue(shadows(context).size() == 1, "a shadow should be there");
+            dying.discard();
+        });
+        context.runAtTickTime(13, () -> {
+            context.assertTrue(shadows(context).isEmpty(), "the shadow should leave with its target");
+            context.succeed();
+        });
+    }
+
+    private static List<StaffShadowEntity> shadows(GameTestHelper context) {
+        Vec3 middle = context.absoluteVec(new Vec3(4, 3, 4));
+        return context.getLevel().getEntitiesOfClass(StaffShadowEntity.class, new AABB(middle, middle).inflate(6), Entity::isAlive);
     }
 }

@@ -6,6 +6,30 @@
         "throwing": 1
       },
       "model": "antha:item/miraj_staff_throwing"
+    },
+    {
+      "predicate": {
+        "antha:piece": 0.125
+      },
+      "model": "antha:item/miraj_staff_hide"
+    },
+    {
+      "predicate": {
+        "antha:piece": 0.25
+      },
+      "model": "antha:item/miraj_staff_stone"
+    },
+    {
+      "predicate": {
+        "antha:piece": 0.375
+      },
+      "model": "antha:item/miraj_staff_horns"
+    },
+    {
+      "predicate": {
+        "antha:piece": 0.5
+      },
+      "model": "antha:item/miraj_staff_spire"
     }
   ],
   "textures": {

@@ -22,6 +22,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.tsckey.dodo.ModGameRules;
 import net.tsckey.dodo.block.AnthaSpawnBlock;
 import net.tsckey.dodo.entity.ModDamageTypes;
 import net.tsckey.dodo.entity.ModEntities;
@@ -156,12 +157,17 @@ public class AnthaFight {
 
     /** The players Antha fights normally. */
     public List<ServerPlayer> fighters(ServerLevel world) {
-        return world.getPlayers(player -> player.isAlive() && !player.isSpectator() && !player.isCreative() && isInArena(player));
+        return world.getPlayers(player -> player.isAlive() && !player.isSpectator() && !isCheater(world, player) && isInArena(player));
+    }
+
+    /** A creative player, unless a game rule allows them to fight. */
+    public static boolean isCheater(ServerLevel world, ServerPlayer player) {
+        return player.isCreative() && ModGameRules.punishesCreative(world);
     }
 
     @Nullable
     public ServerPlayer findCheater(ServerLevel world) {
-        return playersInArena(world).stream().filter(ServerPlayer::isCreative)
+        return playersInArena(world).stream().filter(player -> isCheater(world, player))
                 .min(Comparator.comparingDouble(antha::distanceToSqr)).orElse(null);
     }
 

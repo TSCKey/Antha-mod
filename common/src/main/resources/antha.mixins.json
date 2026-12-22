@@ -7,7 +7,10 @@
 		"ArkFireMixin",
 		"ArkItemStackMixin",
 		"ArkPlayerMixin",
-		"ArkSnowMixin"${mixins}
+		"ArkSnowMixin",
+		"BooleanRuleInvoker",
+		"GameRulesInvoker",
+		"StaffDiveMixin"${mixins}
 	],
 	"client": [
 		"client.ItemInHandRendererMixin",

@@ -32,7 +32,29 @@ public enum AnthaAction {
     HATCH,
     /** In the air, towards a player or the next wall. */
     LEAP,
-    SPIT;
+    SPIT,
+    // Only Al-Mi'raj does the rest. He lowers his horn with WIND_UP and leaps onto ribs with LEAP.
+    /** A harmless hare, until someone feeds it. */
+    HARE,
+    EAT,
+    /** Growing into the beast. */
+    CHANGE,
+    /** About to hop. */
+    CROUCH,
+    HOP,
+    /** Showing his back, about to kick. */
+    TURN,
+    /** His horn is stuck in a rib. */
+    STUCK,
+    DIG,
+    /** Under the ground. */
+    BURROW,
+    BURST,
+    SCREAM,
+    /** On top of a rib. */
+    PERCH,
+    DIVE,
+    DAZED;
 
     private static final AnthaAction[] VALUES = values();
 

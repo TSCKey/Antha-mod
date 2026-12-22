@@ -193,30 +193,38 @@ public class AnthaStaffProjectileEntity extends AbstractArrow {
         hasHit = true;
         if (level() instanceof ServerLevel world) {
             AnthaStaffStats stats = AnthaStaff.getStats(getPickupItemStackOrigin());
+            Entity target = entityHitResult.getEntity();
+            boolean hurt;
             if (stats.splashRadius() > 0) {
-                splash(world, entityHitResult.getEntity(), stats);
+                hurt = splash(world, target, stats);
             } else {
-                hurt(entityHitResult.getEntity(), damageSources().trident(this, getOwner()), stats);
+                hurt = hurt(target, damageSources().trident(this, getOwner()), stats);
                 playSound(SoundEvents.TRIDENT_HIT, 1.0F, 1.0F);
+            }
+            if (hurt && stats.castsShadow()) {
+                StaffShadowEntity.cast(world, getOwner(), target, getDeltaMovement(), getPickupItemStackOrigin(), stats.throwDamage() / 2);
             }
         }
         setDeltaMovement(getDeltaMovement().multiply(-0.01, -0.1, -0.01));
     }
 
-    private void hurt(Entity target, DamageSource source, AnthaStaffStats stats) {
-        if (target != getOwner() && target.hurt(source, stats.throwDamage())) {
-            stats.afflict(target, getOwner());
+    private boolean hurt(Entity target, DamageSource source, AnthaStaffStats stats) {
+        if (target == getOwner() || !target.hurt(source, stats.throwDamage())) {
+            return false;
         }
+        stats.afflict(target, getOwner());
+        return true;
     }
 
-    private void splash(ServerLevel world, Entity target, AnthaStaffStats stats) {
+    /** Returns whether it hurt the target, not counting anyone else. */
+    private boolean splash(ServerLevel world, Entity target, AnthaStaffStats stats) {
         boolean toxic = stats.poisonSeconds() > 0;
         DamageSource source = ModDamageTypes.ofStaff(world, toxic ? ModDamageTypes.STAFF_TOXIN : ModDamageTypes.STAFF_EXPLOSION, this, getOwner());
         Entity directHit = target instanceof EnderDragonPart part ? part.parentMob : target;
         Vec3 center = target.getBoundingBox().getCenter();
         double radius = stats.splashRadius();
 
-        hurt(target, source, stats);
+        boolean hurt = hurt(target, source, stats);
         for (LivingEntity entity : world.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, radius * 2, radius * 2, radius * 2))) {
             if (entity != directHit && entity.getBoundingBox().distanceToSqr(center) <= radius * radius) {
                 hurt(entity, source, stats);
@@ -225,10 +233,11 @@ public class AnthaStaffProjectileEntity extends AbstractArrow {
 
         if (toxic) {
             ToxinEntity.showSplash(world, center, SoundSource.PLAYERS);
-            return;
+            return hurt;
         }
         world.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0, 0, 0, 0);
         world.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.0F, 1.0F);
+        return hurt;
     }
 
     @Override

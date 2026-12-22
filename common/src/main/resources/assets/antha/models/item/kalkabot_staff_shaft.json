@@ -1,0 +1,31 @@
+{
+  "textures": {
+    "0": "antha:item/kalkabot_staff",
+    "1": "antha:item/kalkabot_staff_glow",
+    "particle": "antha:item/kalkabot_staff"
+  },
+  "elements": [
+    {
+      "from": [6.85, -2, 6.85],
+      "to": [9.15, 18, 9.15],
+      "faces": {
+        "north": {
+          "uv": [0.0625, 0.0625, 0.8125, 6.3125],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [0.0625, 0.0625, 0.8125, 6.3125],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [0.0625, 0.0625, 0.8125, 6.3125],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [0.0625, 0.0625, 0.8125, 6.3125],
+          "texture": "#0"
+        }
+      }
+    }
+  ]
+}

@@ -8,7 +8,9 @@ public enum TitleCard {
     ANTHA("the_deceiver", 704, 640, 70, 0.75F, 0.5F),
     /** He wakes quickly, so this one is gone sooner and leaves room to see him. */
     SLAIN("the_slain", 1152, 640, 35, 0.5F, 0.3F),
-    KALKABOT("kalkabot", 1344, 640, 35, 0.5F, 0.3F);
+    KALKABOT("kalkabot", 1344, 640, 35, 0.5F, 0.3F),
+    /** A plain one until there is a picture. */
+    MIRAJ("miraj", 1152, 640, 35, 0.5F, 0.3F);
 
     public final ResourceLocation texture;
     public final int width;

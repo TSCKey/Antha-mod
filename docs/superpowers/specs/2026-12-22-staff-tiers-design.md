@@ -38,6 +38,8 @@ staffs. The last two continue the same steps *(proposed)*.
 | Durability      | 367       | 367     | 700      | 1100       | 1600        | 2031     |
 
 A launch strength of 1.5 equals Riptide I, 2.25 Riptide II and 3.0 Riptide III.
+Asked for by the user: every launch carries the player equally far, even one right after another. It replaces the speed they
+had, so falling doesn't weaken it and momentum doesn't add up.
 Staffs that players already own change to these numbers too. The damage already on them stays.
 
 ## Abilities

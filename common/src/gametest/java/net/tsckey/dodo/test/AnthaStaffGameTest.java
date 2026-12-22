@@ -356,6 +356,38 @@ public class AnthaStaffGameTest {
         context.succeed();
     }
 
+    /** However fast the player is already going, and wherever to. */
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE/*? if >=1.21 {*/, skyAccess = true/*?}*/)
+    public void everyLaunchGoesEquallyFar(GameTestHelper context) {
+        floor(context);
+        for (float pitch : new float[]{-90, -45}) {
+            Vec3 first = null;
+            for (Vec3 before : new Vec3[]{null, Vec3.ZERO, new Vec3(0, -1.5, 0), new Vec3(0, 1.5, 0), new Vec3(0.5, -0.5, -0.5)}) {
+                Player player = player(context, new Vec3(4, before == null ? 2 : 4, 4), staff(StaffMode.LAUNCH));
+                if (before == null) {
+                    for (int i = 0; i < 5; i++) {
+                        player.tick();
+                    }
+                    context.assertTrue(player.onGround(), "the first launch should start on the ground");
+                } else {
+                    player.setDeltaMovement(before);
+                }
+                player.setXRot(pitch);
+                Vec3 start = player.position();
+                charge(context, player, 10);
+                for (int i = 0; i < 8; i++) {
+                    player.tick();
+                }
+                Vec3 way = player.position().subtract(start);
+                if (first == null) {
+                    first = way;
+                }
+                context.assertTrue(way.distanceTo(first) < 0.01, "launched " + way + " instead of " + first + " when moving " + before);
+            }
+        }
+        context.succeed();
+    }
+
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
     public void launchCollisionDamages(GameTestHelper context) {
         for (Tier tier : TIERS) {

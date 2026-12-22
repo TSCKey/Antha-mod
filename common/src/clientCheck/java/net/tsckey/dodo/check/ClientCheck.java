@@ -316,7 +316,7 @@ public class ClientCheck {
         wait(10, "gui", () -> { shot("staff_gui"); LOG.info("ALL DONE"); });
         wait(10, "end", () -> {});
     }
-    double highest; int sinceHit;
+    double highest, launchedFrom;
     /** The weakest launch, the strongest, a dive and the shadow of a thrown Nasnas Staff. */
     void abilities() {
         look = false;
@@ -330,6 +330,17 @@ public class ClientCheck {
             wait(1, name, () -> { LOG.info("CHECK launch with {} reached {} blocks", name, Math.round(highest * 10) / 10.0); cmd("effect give @a slow_falling 3 0 true"); });
             until(() -> mc.player.onGround(), 400, "down", () -> cmd("effect clear @a"));
         }
+        // One after another without landing, so the later ones start in a fall.
+        wait(40, "again", () -> { cmd("effect give @a resistance infinite 5 true"); cmd("item replace entity @a weapon.mainhand with antha:miraj_staff" + RIPTIDE); tp(0.5, 200, 6.5, "180 -90"); });
+        for (int n = 1; n <= 3; n++) {
+            int launch = n;
+            wait(launch == 1 ? 20 : 1, "again", () -> mc.options.keyUse.setDown(true));
+            wait(15, "again", () -> { LOG.info("CHECK launch {} starts at speed {}", launch, mc.player.getDeltaMovement().y); launchedFrom = mc.player.getY(); highest = 0; mc.options.keyUse.setDown(false); });
+            for (int i = 0; i < 30; i++) wait(1, "again", () -> highest = Math.max(highest, mc.player.getY() - launchedFrom));
+            wait(1, "again", () -> LOG.info("CHECK launch {} gained {} blocks", launch, Math.round(highest * 10) / 10.0));
+        }
+        wait(1, "again", () -> cmd("effect give @a slow_falling 5 0 true"));
+        until(() -> mc.player.onGround(), 400, "down", () -> cmd("effect clear @a"));
         wait(20, "dive", () -> { cmd("item replace entity @a weapon.mainhand with antha:miraj_staff" + RIPTIDE); tp(0.5, 200, 6.5, "180 -90"); cmd("effect give @a instant_health 1 5 true");
             cmd("summon husk 2 200 5 {NoAI:1b,Tags:[\"near\"]}"); cmd("summon husk 7.5 200 3.5 {NoAI:1b,Tags:[\"far\"]}"); });
         wait(20, "dive", () -> mc.options.keyUse.setDown(true)); wait(15, "dive", () -> { mc.options.keyUse.setDown(false); view(back); });

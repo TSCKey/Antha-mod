@@ -151,19 +151,19 @@ public class AnthaStaff extends SwordItem {
         }
     }
 
-    /** Runs on both sides, because players control their own movement on the client. */
+    /**
+     * Runs on both sides, because players control their own movement on the client. Unlike with a trident, it doesn't matter
+     * how the player was moving or whether they stood on the ground: every launch carries them equally far.
+     */
     private void launchPlayer(ItemStack stack, Level world, Player player) {
-        Vec3 push = player.getLookAngle().scale(stats.launchStrength());
-        player.push(push.x, push.y, push.z);
+        player.setDeltaMovement(player.getLookAngle().scale(stats.launchStrength()));
         //? if >=1.21 {
         player.startAutoSpinAttack(LAUNCH_TICKS, stats.launchDamage(), stack);
         //?} else {
         /*player.startAutoSpinAttack(LAUNCH_TICKS);
         ((StaffLauncher) player).antha$setLaunch(stack, stats.launchDamage());
         *///?}
-        if (player.onGround()) {
-            player.move(MoverType.SELF, new Vec3(0.0, 1.2, 0.0));
-        }
+        player.move(MoverType.SELF, new Vec3(0.0, 1.2, 0.0));
         player.getCooldowns().addCooldown(this, stats.launchCooldownTicks());
         StaffDive.launched(player, stats);
         world.playSound(null, player, SoundEvents.TRIDENT_RIPTIDE_2/*? if >=1.21 {*/.value()/*?}*/, SoundSource.PLAYERS, 1.0F, 1.0F);

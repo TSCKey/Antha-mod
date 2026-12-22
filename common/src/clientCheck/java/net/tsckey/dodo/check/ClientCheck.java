@@ -83,7 +83,7 @@ public class ClientCheck {
             if (mc.screen instanceof AccessibilityOnboardingScreen) { mc.options.onboardAccessibility = false; mc.setScreen(new TitleScreen()); }
             if (mc.screen instanceof TitleScreen && mc.getOverlay() == null && ++tick > 20) {
                 started = true; ignoreInput(); mc.options.pauseOnLostFocus = false; mc.options.renderDistance().set(12);
-                switch (SCENARIO) { case "fight" -> plan(); case "entrance", "entrance_night", "eye" -> entrance(); case "looks" -> looks(); case "ark" -> arkLooks(); case "staff" -> staff(); case "staffs" -> staffs(); case "slayed" -> slayed(); case "kalkabot" -> kalkabot(); case "nests" -> nests(); case "miraj", "miraj_fight", "miraj_remains" -> miraj(); default -> throw new IllegalArgumentException("No such check: " + SCENARIO); }
+                switch (SCENARIO) { case "fight" -> plan(); case "entrance", "entrance_night", "eye" -> entrance(); case "looks" -> looks(); case "ark" -> arkLooks(); case "staff" -> staff(); case "staffs" -> staffs(); case "abilities" -> abilities(); case "slayed" -> slayed(); case "kalkabot" -> kalkabot(); case "nests" -> nests(); case "miraj", "miraj_fight", "miraj_remains" -> miraj(); default -> throw new IllegalArgumentException("No such check: " + SCENARIO); }
                 String name = "check" + System.currentTimeMillis();
                 mc.createWorldOpenFlows().createFreshLevel(name, new LevelSettings(name, GameType.SPECTATOR, false, Difficulty.HARD, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                         new WorldOptions(20261216L, true, false), WorldPresets::createNormalWorldDimensions/*? if >=1.21 {*/, mc.screen/*?}*/);
@@ -314,6 +314,41 @@ public class ClientCheck {
         wait(6, "mode", () -> { shot("staff_mode"); LOG.info("mode after sneak-use {}", net.tsckey.dodo.item.custom.AnthaStaff.getMode(mc.player.getMainHandItem())); mc.options.keyShift.setDown(false); });
         wait(10, "gui", () -> { mc.options.guiScale().set(4); mc.resizeDisplay(); mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); });
         wait(10, "gui", () -> { shot("staff_gui"); LOG.info("ALL DONE"); });
+        wait(10, "end", () -> {});
+    }
+    double highest; int sinceHit;
+    /** The weakest launch, the strongest, a dive and the shadow of a thrown Nasnas Staff. */
+    void abilities() {
+        look = false;
+        var back = net.minecraft.client.CameraType.THIRD_PERSON_BACK; var first = net.minecraft.client.CameraType.FIRST_PERSON;
+        wait(60, "joined", () -> { cmd("gamerule doDaylightCycle false"); cmd("time set 6000"); cmd("weather clear"); cmd("gamerule doMobSpawning false"); cmd("gamerule sendCommandFeedback false");
+            cmd("fill -12 199 -24 12 199 12 snow_block"); cmd("gamemode survival @a"); tp(0.5, 200, 6.5, "180 -90"); });
+        for (String name : List.of("antha_staff", "miraj_staff", "nasnas_staff")) {
+            wait(60, name, () -> { cmd("effect give @a instant_health 1 5 true"); tp(0.5, 200, 6.5, "180 -90"); cmd("item replace entity @a weapon.mainhand with antha:" + name + RIPTIDE); highest = 0; });
+            wait(20, name, () -> mc.options.keyUse.setDown(true)); wait(15, name, () -> mc.options.keyUse.setDown(false));
+            for (int i = 0; i < 40; i++) wait(1, name, () -> highest = Math.max(highest, mc.player.getY() - 200));
+            wait(1, name, () -> { LOG.info("CHECK launch with {} reached {} blocks", name, Math.round(highest * 10) / 10.0); cmd("effect give @a slow_falling 3 0 true"); });
+            until(() -> mc.player.onGround(), 400, "down", () -> cmd("effect clear @a"));
+        }
+        wait(20, "dive", () -> { cmd("item replace entity @a weapon.mainhand with antha:miraj_staff" + RIPTIDE); tp(0.5, 200, 6.5, "180 -90"); cmd("effect give @a instant_health 1 5 true");
+            cmd("summon husk 2 200 5 {NoAI:1b,Tags:[\"near\"]}"); cmd("summon husk 7.5 200 3.5 {NoAI:1b,Tags:[\"far\"]}"); });
+        wait(20, "dive", () -> mc.options.keyUse.setDown(true)); wait(15, "dive", () -> { mc.options.keyUse.setDown(false); view(back); });
+        wait(12, "dive", () -> { shot("ability_up"); LOG.info("CHECK before the dive: y {} health {}", mc.player.getY(), mc.player.getHealth()); mc.options.keyShift.setDown(true); });
+        // With any other camera, the game wouldn't tell the server where the player is.
+        wait(3, "dive", () -> { LOG.info("CHECK diving {} movement {}", net.tsckey.dodo.item.custom.StaffDive.isDiving(mc.player), mc.player.getDeltaMovement());
+            mc.player.setXRot(15); });
+        wait(1, "dive", () -> shot("ability_dive")); wait(1, "dive", () -> shot("ability_dive_2"));
+        until(() -> mc.player.onGround(), 60, "landed", () -> { mc.options.keyShift.setDown(false); LOG.info("CHECK landed at y {}", mc.player.getY()); });
+        wait(3, "landed", () -> shot("ability_landed"));
+        wait(10, "landed", () -> on(() -> { for (Entity e : world().getAllEntities()) if (e instanceof net.minecraft.world.entity.monster.Husk h) LOG.info("CHECK {} husk health {}", h.getTags(), h.getHealth()); LOG.info("CHECK player health after the dive {} fall distance {}", sp().getHealth(), sp().fallDistance); }));
+        wait(10, "shadow", () -> { view(first); cmd("kill @e[type=husk]"); cmd("item replace entity @a weapon.mainhand with antha:nasnas_staff"); tp(0.5, 200, 6.5, "180 3"); });
+        wait(30, "shadow", () -> { cmd("summon iron_golem 0.5 200 -1.5 {NoAI:1b}"); mc.options.keyUse.setDown(true); });
+        wait(20, "shadow", () -> { cam(new Vec3(8.5, 203, 0.5), new Vec3(0.5, 201, -2.5)); mc.options.keyUse.setDown(false); });
+        until(() -> count(net.tsckey.dodo.entity.custom.StaffShadowEntity.class) > 0, 60, "shadow", () -> shot("ability_shadow_0"));
+        for (int i = 1; i <= 13; i++) { int n = i; wait(1, "shadow", () -> shot("ability_shadow_" + n)); }
+        wait(10, "shadow", () -> on(() -> { for (Entity e : world().getAllEntities()) if (e instanceof net.minecraft.world.entity.animal.IronGolem g) LOG.info("CHECK golem health {} of 100, shadows left {}", g.getHealth(), count(net.tsckey.dodo.entity.custom.StaffShadowEntity.class)); }));
+        wait(10, "tooltip", () -> { mc.setCameraEntity(mc.player); for (String n : List.of("antha_staff", "slayed_staff", "kalkabot_staff", "miraj_staff", "nasnas_staff")) cmd("give @a antha:" + n); });
+        wait(20, "tooltip", () -> { for (ItemStack s : mc.player.getInventory().items) if (!s.isEmpty()) LOG.info("CHECK tooltip {}", net.minecraft.client.gui.screens.Screen.getTooltipFromItem(mc, s).stream().map(Component::getString).toList()); LOG.info("ALL DONE"); });
         wait(10, "end", () -> {});
     }
     /** Every staff variant: held, from the side, up close, thrown and in the inventory. */

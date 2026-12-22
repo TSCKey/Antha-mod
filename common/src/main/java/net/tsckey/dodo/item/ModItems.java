@@ -35,12 +35,14 @@ public class ModItems {
     /** What a Slayed Staff becomes when it absorbs Kalkabot (see KalkabotBodyEntity). */
     public static final Item Kalkabot_Staff = createStaff(AnthaToolMaterial.KALKABOT, AnthaStaffStats.KALKABOT);
 
-    // Only their looks differ from the Antha Staff for now.
-    public static final Item Nasnas_Staff = createStaff(AnthaToolMaterial.BASIC, AnthaStaffStats.BASIC);
     /** What a Kalkabot Staff becomes when it is reforged with Al-Mi'raj's remains (see MirajBodyEntity). */
-    public static final Item Miraj_Staff = createStaff(AnthaToolMaterial.BASIC, AnthaStaffStats.BASIC);
+    public static final Item Miraj_Staff = createStaff(AnthaToolMaterial.MIRAJ, AnthaStaffStats.MIRAJ);
 
-    public static final List<Item> STAFFS = List.of(Antha_Staff, Slayed_Staff, Kalkabot_Staff, Nasnas_Staff, Miraj_Staff);
+    /** The strongest one. Creative only until its boss exists. */
+    public static final Item Nasnas_Staff = createStaff(AnthaToolMaterial.NASNAS, AnthaStaffStats.NASNAS);
+
+    /** Weakest first. */
+    public static final List<Item> STAFFS = List.of(Antha_Staff, Slayed_Staff, Kalkabot_Staff, Miraj_Staff, Nasnas_Staff);
 
     private static Item createStaff(AnthaToolMaterial material, AnthaStaffStats stats) {
         return new AnthaStaff(material, stats, new Item.Properties().fireResistant()

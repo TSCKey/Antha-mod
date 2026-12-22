@@ -32,7 +32,6 @@ public class AnthaStaff extends SwordItem {
     public static final int MIN_CHARGE_TICKS = 10;
     public static final float THROW_SPEED = 2.5F;
     public static final int LAUNCH_TICKS = 20;
-    public static final int LAUNCH_COOLDOWN_TICKS = 20;
 
     private static final int USE_TICKS = 72000;
     //? if <1.21 {
@@ -130,8 +129,11 @@ public class AnthaStaff extends SwordItem {
         }
         if (getMode(stack) == StaffMode.LAUNCH) {
             launchPlayer(stack, world, player);
-        } else if (!world.isClientSide) {
-            throwStaff(stack, world, player);
+        } else {
+            StaffDive.end(player);
+            if (!world.isClientSide) {
+                throwStaff(stack, world, player);
+            }
         }
         player.awardStat(Stats.ITEM_USED.get(this));
     }
@@ -162,7 +164,8 @@ public class AnthaStaff extends SwordItem {
         if (player.onGround()) {
             player.move(MoverType.SELF, new Vec3(0.0, 1.2, 0.0));
         }
-        player.getCooldowns().addCooldown(this, LAUNCH_COOLDOWN_TICKS);
+        player.getCooldowns().addCooldown(this, stats.launchCooldownTicks());
+        StaffDive.launched(player, stats);
         world.playSound(null, player, SoundEvents.TRIDENT_RIPTIDE_2/*? if >=1.21 {*/.value()/*?}*/, SoundSource.PLAYERS, 1.0F, 1.0F);
     }
 
@@ -197,6 +200,9 @@ public class AnthaStaff extends SwordItem {
 
     @Override
     public void appendHoverText(ItemStack stack, /*? if >=1.21 {*/TooltipContext context/*?} else {*//*Level world*//*?}*/, List<Component> tooltip, TooltipFlag type) {
+        if (stats != AnthaStaffStats.BASIC) {
+            tooltip.add(Component.translatable(getDescriptionId() + ".ability").withStyle(ChatFormatting.GOLD));
+        }
         tooltip.add(getMode(stack).getDisplayText().copy().withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.antha.antha_staff.switch_hint").withStyle(ChatFormatting.DARK_GRAY));
     }

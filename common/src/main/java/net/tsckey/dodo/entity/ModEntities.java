@@ -22,6 +22,7 @@ import net.tsckey.dodo.entity.custom.MirajBodyEntity;
 import net.tsckey.dodo.entity.custom.MirajEntity;
 import net.tsckey.dodo.entity.custom.SlayedBodyEntity;
 import net.tsckey.dodo.entity.custom.SlayedEntity;
+import net.tsckey.dodo.entity.custom.StaffShadowEntity;
 import net.tsckey.dodo.entity.custom.ToxinEntity;
 import net.tsckey.dodo.platform.AnthaPlatform;
 
@@ -36,6 +37,10 @@ public class ModEntities {
     public static final EntityType<AnthaStaffProjectileEntity> Antha_Staff =
             AnthaPlatform.INSTANCE.build("antha_staff", EntityType.Builder.<AnthaStaffProjectileEntity>of(AnthaStaffProjectileEntity::new, MobCategory.MISC)
                     .sized(0.5f, 1.15f).fireImmune());
+
+    public static final EntityType<StaffShadowEntity> STAFF_SHADOW =
+            AnthaPlatform.INSTANCE.build("staff_shadow", EntityType.Builder.<StaffShadowEntity>of(StaffShadowEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).fireImmune().noSave().noSummon().updateInterval(1));
 
     public static final EntityType<AnthaEntity> ANTHA =
             AnthaPlatform.INSTANCE.build("antha", EntityType.Builder.<AnthaEntity>of(AnthaEntity::new, MobCategory.MONSTER)
@@ -90,6 +95,7 @@ public class ModEntities {
 
     public static void register(ModContent.Registrar registrar) {
         registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("antha_staff"), Antha_Staff);
+        registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("staff_shadow"), STAFF_SHADOW);
         registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("antha"), ANTHA);
         registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("antha_goat"), ANTHA_GOAT);
         registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("eye_of_antha"), EYE_OF_ANTHA);

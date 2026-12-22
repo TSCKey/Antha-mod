@@ -19,6 +19,11 @@ public class ModDamageTypes {
     /** The same for a staff that splashes toxin. */
     public static final ResourceKey<DamageType> STAFF_TOXIN = key("staff_toxin");
 
+    /** Landing on someone after a dive. */
+    public static final ResourceKey<DamageType> STAFF_DIVE = key("staff_dive");
+
+    public static final ResourceKey<DamageType> STAFF_SHADOW = key("staff_shadow");
+
     /** Antha's punches, kicks and charges. Like the rest of his damage, it ignores difficulty. */
     public static final ResourceKey<DamageType> ANTHA_ATTACK = key("antha_attack");
 

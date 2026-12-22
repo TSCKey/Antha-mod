@@ -367,6 +367,11 @@ class Staff:
         self.name = name
         self.elements = []
         self.sheets = {'#0': {}, '#1': {}}  # '#0' stands still, '#1' is animated
+        self.pieces = []
+
+    def piece(self, name):
+        """What is added from here on can also be shown on its own, while a staff is reforged (see StaffPieces)."""
+        self.pieces.append((name, len(self.elements)))
 
     def box(self, frm, to, paint, turn=None, moving=False, glow=False, both=True):
         """Adds a box to both heads. Turn is an axis, an angle and the point to turn about."""
@@ -422,11 +427,15 @@ class Staff:
     def save(self):
         item = 'antha:item/' + self.name
         sizes = {sheet: self.save_texture(sheet, rects) for sheet, rects in self.sheets.items()}
+        textures = {'0': item, '1': item + '_glow', 'particle': item}
+        elements = [self.element(sizes, *e) for e in self.elements]
+        overrides = [{'predicate': {'throwing': 1}, 'model': item + '_throwing'}]
+        for n, (piece, start) in enumerate(self.pieces):
+            end = self.pieces[n + 1][1] if n + 1 < len(self.pieces) else len(elements)
+            overrides.append({'predicate': {'antha:piece': (n + 1) / 8}, 'model': f'{item}_{piece}'})
+            write_json(f'{ASSETS}models/item/{self.name}_{piece}.json', {'textures': textures, 'elements': elements[start:end]})
         write_json(f'{ASSETS}models/item/{self.name}.json', {
-            'parent': 'antha:item/antha_staff',
-            'overrides': [{'predicate': {'throwing': 1}, 'model': item + '_throwing'}],
-            'textures': {'0': item, '1': item + '_glow', 'particle': item},
-            'elements': [self.element(sizes, *e) for e in self.elements]})
+            'parent': 'antha:item/antha_staff', 'overrides': overrides, 'textures': textures, 'elements': elements})
         with open(ASSETS + 'models/item/antha_staff_throwing.json', encoding='utf8') as file:
             throwing = json.load(file)
         write_json(f'{ASSETS}models/item/{self.name}_throwing.json', {'parent': item, 'display': throwing['display']})
@@ -571,6 +580,7 @@ def slayed():
 def kalkabot():
     """The spider: eight jointed legs, red eyes and fangs around a green stone."""
     s = Staff('kalkabot_staff')
+    s.piece('shaft')
     s.box((-1.15, -SHAFT, -1.15), (1.15, SHAFT, 1.15), {'side': kalkabot_shaft}, both=False)
     black = plain(BLACK, 1)
 
@@ -581,6 +591,7 @@ def kalkabot():
         c.frame(BRONZE)
         return c
 
+    s.piece('body')
     s.slab(1.75, 0, .5, trim)
     s.slab(1.4, .5, 1, black)
     s.slab(2, 1, 2, {'side': scribble(BRONZE, 1), 'end': black})
@@ -597,6 +608,7 @@ def kalkabot():
                 s.box((middle - .3, y - .3, z - .2), (middle + .3, y + .3, z + .2), ruby, moving=True)
 
     limb, joint, claw = framed(BLACK, BRONZE, 4), plain(BRONZE, 5), plain(BRONZE, 6)
+    s.piece('legs')
     for side, sign in (('x+', 1), ('x-', -1)):
         for z in (-1.35, 1.35):
             s.chain(side, 2.1, 5.2, z, ((22.5, 2.5, .8, .86, limb), (22.5, .5, 1, 1.06, joint), (90, 2.5, .74, .8, limb),
@@ -606,6 +618,7 @@ def kalkabot():
             # Webs between the body and the legs.
             for y, corner in ((6.6, 1), (3, 0)):
                 s.plane((sign * 3.4, y, z * .96), 2.2, 2.2, web(0 if sign > 0 else 1, corner), moving=False)
+    s.piece('crown')
     fang, point = plain(BLACK, 8), gradient(BLACK, ((150, 22, 30), (190, 36, 40)), 9)
     for side, offset in (('x+', .75), ('z-', .75), ('x-', -.75), ('z+', -.75)):
         s.chain(side, 1.1, 8.3, offset, ((67.5, 1.5, 1, 1, fang), (90, 1.6, .85, .86, fang),
@@ -683,6 +696,7 @@ def nasnas():
 def miraj():
     """The horned hare: spotted hide, golden horns and a black spiral horn."""
     s = Staff('miraj_staff')
+    s.piece('hide')
     s.box((-1.15, -SHAFT, -1.15), (1.15, SHAFT, 1.15), {'side': miraj_shaft}, both=False)
     black = plain(BLACK, 1)
 
@@ -705,10 +719,12 @@ def miraj():
     s.slab(2.95, 6.8, 7.2, plain(BRONZE, 3))
     for half, y in ((2.65, 7.2), (2.3, 7.7), (1.85, 8.2), (1.4, 8.7)):
         s.slab(half, y, y + .5, trim)
+    s.piece('stone')
     amber = gem(((255, 232, 140), (246, 160, 32), (176, 92, 14)), 2)
     for sign in (-1, 1):
         s.box((-.55, 4.2, sign * 2.34 - .12), (.55, 5.7, sign * 2.34 + .12), plain(BRONZE, 7))
         s.box((-.38, 4.36, sign * 2.4 - .2), (.38, 5.54, sign * 2.4 + .2), amber, moving=True)
+    s.piece('horns')
     horn = plain(HORN, 5)
     for side in ('x+', 'x-'):
         s.chain(side, 2.1, 4.5, 0, ((0, .7, 1.5, 1.5, framed(HORN, BRONZE, 4)), (22.5, 1.3, 1.3, 1.36, horn),
@@ -722,6 +738,7 @@ def miraj():
                 c.set(i, j, tint(BLACK[0], .8 + .5 * ((j * 3 + i) % 6 < 2)))
         return c
 
+    s.piece('spire')
     count = 13
     for n in range(count):
         y = 9.2 + n * 4.8 / count

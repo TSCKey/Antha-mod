@@ -12,7 +12,7 @@ import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import org.jetbrains.annotations.Nullable;
 
-/** Keeps arks and the Slain's arenas the way they were generated: only creative players can change them, and nothing can blow them up. */
+/** Keeps arks, the Slain's arenas and Dragon Islands the way they were generated: only creative players can change them, and nothing can blow them up. */
 public class StructureProtection {
     /** Only servers know where structures are, so this is always false on a client. */
     public static boolean isProtected(LevelReader world, BlockPos pos) {

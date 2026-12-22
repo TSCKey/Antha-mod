@@ -20,9 +20,11 @@ import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.tsckey.dodo.entity.custom.AnthaStaffProjectileEntity;
+import net.tsckey.dodo.entity.custom.MirajBodyEntity;
 //? if >=1.21 {
 import net.tsckey.dodo.item.ModComponents;
 //?}
+import net.tsckey.dodo.item.ModItems;
 
 import java.util.List;
 
@@ -96,6 +98,12 @@ public class AnthaStaff extends SwordItem {
                 user.displayClientMessage(mode.getDisplayText(), true);
             }
             return InteractionResultHolder.sidedSuccess(stack, world.isClientSide());
+        }
+        if (stack.is(ModItems.Kalkabot_Staff)) {
+            MirajBodyEntity remains = MirajBodyEntity.findInReach(world, user);
+            if (remains != null && remains.absorb(user, hand)) {
+                return InteractionResultHolder.sidedSuccess(user.getItemInHand(hand), world.isClientSide());
+            }
         }
         if (isAboutToBreak(stack)) {
             return InteractionResultHolder.fail(stack);

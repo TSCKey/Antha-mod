@@ -37,6 +37,7 @@ public class ModItems {
 
     // Only their looks differ from the Antha Staff for now.
     public static final Item Nasnas_Staff = createStaff(AnthaToolMaterial.BASIC, AnthaStaffStats.BASIC);
+    /** What a Kalkabot Staff becomes when it is reforged with Al-Mi'raj's remains (see MirajBodyEntity). */
     public static final Item Miraj_Staff = createStaff(AnthaToolMaterial.BASIC, AnthaStaffStats.BASIC);
 
     public static final List<Item> STAFFS = List.of(Antha_Staff, Slayed_Staff, Kalkabot_Staff, Nasnas_Staff, Miraj_Staff);

@@ -6,6 +6,30 @@
         "throwing": 1
       },
       "model": "antha:item/kalkabot_staff_throwing"
+    },
+    {
+      "predicate": {
+        "antha:piece": 0.125
+      },
+      "model": "antha:item/kalkabot_staff_shaft"
+    },
+    {
+      "predicate": {
+        "antha:piece": 0.25
+      },
+      "model": "antha:item/kalkabot_staff_body"
+    },
+    {
+      "predicate": {
+        "antha:piece": 0.375
+      },
+      "model": "antha:item/kalkabot_staff_legs"
+    },
+    {
+      "predicate": {
+        "antha:piece": 0.5
+      },
+      "model": "antha:item/kalkabot_staff_crown"
     }
   ],
   "textures": {

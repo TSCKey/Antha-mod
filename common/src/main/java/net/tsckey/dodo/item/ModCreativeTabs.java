@@ -41,6 +41,7 @@ public final class ModCreativeTabs {
             entries.add(ModBlocks.Antha_Spawn_Block);
             entries.add(ModBlocks.Slayed_Seal);
             entries.add(ModBlocks.Kalkabot_Nest);
+            entries.add(ModBlocks.Miraj_Burrow);
         }
     }
 

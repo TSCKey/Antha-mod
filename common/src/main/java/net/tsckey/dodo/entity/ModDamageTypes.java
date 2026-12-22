@@ -42,6 +42,15 @@ public class ModDamageTypes {
     /** Hit by his toxin itself, not by its splash. */
     public static final ResourceKey<DamageType> KALKABOT_TOXIN = key("kalkabot_toxin");
 
+    /** Al-Mi'raj's dashes and kicks. */
+    public static final ResourceKey<DamageType> MIRAJ_ATTACK = key("miraj_attack");
+
+    public static final ResourceKey<DamageType> MIRAJ_CHARGE = key("miraj_charge");
+
+    public static final ResourceKey<DamageType> MIRAJ_BURROW = key("miraj_burrow");
+
+    public static final ResourceKey<DamageType> MIRAJ_DIVE = key("miraj_dive");
+
     private static ResourceKey<DamageType> key(String name) {
         return ResourceKey.create(Registries.DAMAGE_TYPE, Antha.id(name));
     }

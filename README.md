@@ -1,6 +1,6 @@
 # Antha
 
-A haunted ark in the snow, the one-eyed Deceiver who waits on it, a staff worth fighting him for, and what is left of him in the Nether.
+A haunted ark in the snow, the one-eyed Deceiver who waits on it, a staff worth fighting him for, what is left of him in the Nether, and a hungry hare in the End.
 
 | Minecraft | Loaders          |
 |-----------|------------------|
@@ -17,7 +17,8 @@ Fabric needs [Fabric API](https://modrinth.com/mod/fabric-api). Nothing else is 
 - The data files are in the 1.21.1 format too. `gradle/data-1.20.gradle.kts` converts them for 1.20.1.
 - `stonecutter.properties.toml` has all version numbers.
 - The scripts in `tools/` make models, textures and structures. Edit and run them instead of what they write:
-  `build_ark.py`, `build_staffs.py`, `build_slayed.py` (the Slain, his goats and items) and `build_slayed_arena.py`.
+  `build_ark.py`, `build_staffs.py`, `build_slayed.py` (the Slain, his goats and items), `build_slayed_arena.py`,
+  `build_miraj.py` (Al-Mi'raj as a hare and as the beast) and `build_dragon_island.py`.
 
 The build needs Java 25, and downloads other Java versions when a Minecraft version needs them.
 

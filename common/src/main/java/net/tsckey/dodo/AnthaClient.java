@@ -21,11 +21,16 @@ import net.tsckey.dodo.entity.client.KalkabotBodyRenderer;
 import net.tsckey.dodo.entity.client.KalkabotModel;
 import net.tsckey.dodo.entity.client.KalkabotRenderer;
 import net.tsckey.dodo.entity.client.KalkabotSpawnRenderer;
+import net.tsckey.dodo.entity.client.MirajBodyRenderer;
+import net.tsckey.dodo.entity.client.MirajHareModel;
+import net.tsckey.dodo.entity.client.MirajModel;
+import net.tsckey.dodo.entity.client.MirajRenderer;
 import net.tsckey.dodo.entity.client.SlayedBodyRenderer;
 import net.tsckey.dodo.entity.client.SlayedModel;
 import net.tsckey.dodo.entity.client.SlayedRenderer;
 import net.tsckey.dodo.entity.client.ToxinRenderer;
 import net.tsckey.dodo.item.ModItems;
+import net.tsckey.dodo.item.client.StaffPieces;
 import net.tsckey.dodo.item.client.StaffTwirl;
 
 import java.util.function.BiConsumer;
@@ -48,12 +53,16 @@ public final class AnthaClient {
         registrar.register(ModEntities.KALKABOT_BODY, KalkabotBodyRenderer::new);
         registrar.register(ModEntities.KALKABOT_SPAWN, KalkabotSpawnRenderer::new);
         registrar.register(ModEntities.TOXIN, ToxinRenderer::new);
+        registrar.register(ModEntities.MIRAJ, MirajRenderer::new);
+        registrar.register(ModEntities.MIRAJ_BODY, MirajBodyRenderer::new);
     }
 
     public static void registerModelLayers(BiConsumer<ModelLayerLocation, Supplier<LayerDefinition>> registrar) {
         registrar.accept(AnthaModel.LAYER, AnthaModel::getTexturedModelData);
         registrar.accept(SlayedModel.LAYER, SlayedModel::getTexturedModelData);
         registrar.accept(KalkabotModel.LAYER, KalkabotModel::getTexturedModelData);
+        registrar.accept(MirajModel.LAYER, MirajModel::getTexturedModelData);
+        registrar.accept(MirajHareModel.LAYER, MirajHareModel::getTexturedModelData);
     }
 
     /** Lets a staff's model switch to its throwing pose while the staff is being charged. */
@@ -61,6 +70,9 @@ public final class AnthaClient {
         for (Item staff : ModItems.STAFFS) {
             registrar.register(staff, Antha.vanillaId("throwing"),
                     (stack, world, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
+        }
+        for (Item staff : new Item[]{ModItems.Kalkabot_Staff, ModItems.Miraj_Staff}) {
+            registrar.register(staff, Antha.id("piece"), (stack, world, entity, seed) -> StaffPieces.getProperty(seed));
         }
     }
 

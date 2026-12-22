@@ -661,16 +661,14 @@ public class MirajGameTest {
         StructurePlaceSettings all = new StructurePlaceSettings();
         var burrows = template.filterBlocks(BlockPos.ZERO, all, ModBlocks.Miraj_Burrow);
         context.assertTrue(burrows.size() == 1 && burrows.get(0).pos().equals(new BlockPos(23, DragonIslandStructure.FLOOR - 1, 23)), "one burrow in the middle of the floor");
-        for (var plant : template.filterBlocks(BlockPos.ZERO, all, Blocks.CHORUS_PLANT)) {
-            context.setBlock(plant.pos().offset(-23, 2 - DragonIslandStructure.FLOOR, -23), plant.state());
-        }
-        for (var plant : template.filterBlocks(BlockPos.ZERO, all, Blocks.CHORUS_PLANT)) {
-            BlockPos at = plant.pos().offset(-23, 2 - DragonIslandStructure.FLOOR, -23);
-            context.assertTrue(at.getY() == 2 || plant.state().canSurvive(context.getLevel(), context.absolutePos(at)), "this plant would break: " + at);
-        }
-        for (var plant : template.filterBlocks(BlockPos.ZERO, all, Blocks.CHORUS_PLANT)) {
-            context.getLevel().setBlock(context.absolutePos(plant.pos().offset(-23, 2 - DragonIslandStructure.FLOOR, -23)), Blocks.AIR.defaultBlockState(), 2 | 16);
-        }
+        // High above the tests next to this one, because the plants stand far apart.
+        BlockPos sky = new BlockPos(-23, 100 - DragonIslandStructure.FLOOR, -23);
+        var plants = template.filterBlocks(BlockPos.ZERO, all, Blocks.CHORUS_PLANT);
+        plants.forEach(plant -> context.getLevel().setBlock(context.absolutePos(plant.pos().offset(sky)), plant.state(), 2 | 16));
+        List<BlockPos> broken = plants.stream().filter(plant -> plant.pos().getY() > DragonIslandStructure.FLOOR
+                && !plant.state().canSurvive(context.getLevel(), context.absolutePos(plant.pos().offset(sky)))).map(plant -> plant.pos()).toList();
+        plants.forEach(plant -> context.getLevel().setBlock(context.absolutePos(plant.pos().offset(sky)), Blocks.AIR.defaultBlockState(), 2 | 16));
+        context.assertTrue(!plants.isEmpty() && broken.isEmpty(), "these plants would break: " + broken);
         int ribs = 0;
         for (var bone : template.filterBlocks(BlockPos.ZERO, all, Blocks.BONE_BLOCK)) {
             BlockPos at = bone.pos().offset(-23, -DragonIslandStructure.FLOOR, -23);

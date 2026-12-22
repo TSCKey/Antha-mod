@@ -46,7 +46,7 @@ import java.util.function.BooleanSupplier;
 /**
  * Plays through the mod in a real client and takes pictures, so that every loader and Minecraft version can be compared.
  * A developer tool that never ships: gradlew :fabric:1.21.1:runClientCheck -Pcheck=staff
- * Scenarios: fight, entrance, entrance_night, eye, looks, ark, staff, staffs, slayed. Pictures land in build/client-check/screenshots.
+ * Scenarios: fight, entrance, entrance_night, eye, looks, ark, staff, staffs, slayed, kalkabot, nests. Pictures land in build/client-check/screenshots.
  */
 public class ClientCheck {
     static final String SCENARIO = System.getProperty("antha.check", "fight");
@@ -83,7 +83,7 @@ public class ClientCheck {
             if (mc.screen instanceof AccessibilityOnboardingScreen) { mc.options.onboardAccessibility = false; mc.setScreen(new TitleScreen()); }
             if (mc.screen instanceof TitleScreen && mc.getOverlay() == null && ++tick > 20) {
                 started = true; ignoreInput(); mc.options.pauseOnLostFocus = false; mc.options.renderDistance().set(12);
-                switch (SCENARIO) { case "fight" -> plan(); case "entrance", "entrance_night", "eye" -> entrance(); case "looks" -> looks(); case "ark" -> arkLooks(); case "staff" -> staff(); case "staffs" -> staffs(); case "slayed" -> slayed(); default -> throw new IllegalArgumentException("No such check: " + SCENARIO); }
+                switch (SCENARIO) { case "fight" -> plan(); case "entrance", "entrance_night", "eye" -> entrance(); case "looks" -> looks(); case "ark" -> arkLooks(); case "staff" -> staff(); case "staffs" -> staffs(); case "slayed" -> slayed(); case "kalkabot" -> kalkabot(); case "nests" -> nests(); default -> throw new IllegalArgumentException("No such check: " + SCENARIO); }
                 String name = "check" + System.currentTimeMillis();
                 mc.createWorldOpenFlows().createFreshLevel(name, new LevelSettings(name, GameType.SPECTATOR, false, Difficulty.HARD, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                         new WorldOptions(20261216L, true, false), WorldPresets::createNormalWorldDimensions/*? if >=1.21 {*/, mc.screen/*?}*/);
@@ -411,11 +411,169 @@ public class ClientCheck {
         wait(22, "aim", () -> shot("s_aimed_at_player"));
         until(() -> slayedBoss().getAction() == AnthaAction.BEAM, 100, "beam", () -> {});
         wait(3, "beam", () -> shot("s_beam_at_player"));
-        wait(10, "beaten", () -> { look = false; cmd("kill @e[type=antha:slayed]"); });
-        wait(60, "heart", () -> { for (Entity e : mc.level.entitiesForRendering()) if (e instanceof ItemEntity i) LOG.info("dropped {}", i.getItem()); cmd("clear @a"); for (String i : List.of("antha_core", "slayed_heart", "slayed_seal", "antha_staff", "slayed_staff")) cmd("give @a antha:" + i); nether(0, 0, 4, "180 10"); cmd("execute in minecraft:the_nether run setblock " + spawn.getX() + " " + (spawn.getY() + 1) + " " + (spawn.getZ() + 2) + " smithing_table"); });
-        wait(30, "smithing", () -> use(spawn.offset(0, 1, 2)));
-        wait(15, "smithing", () -> { mc.options.guiScale().set(4); mc.resizeDisplay(); on(() -> { sp().containerMenu.getSlot(1).setByPlayer(new ItemStack(ModItems.Antha_Staff)); sp().containerMenu.getSlot(2).setByPlayer(new ItemStack(ModItems.Slayed_Heart)); }); });
-        wait(15, "smithing", () -> { shot("s_smithing"); LOG.info("smithing result {}", mc.player.containerMenu.getSlot(3).getItem()); LOG.info("ALL DONE"); });
+        wait(10, "beaten", () -> { look = false; mc.options.hideGui = true; cmd("clear @a"); cmd("give @a antha:antha_staff"); cmd("execute as @e[type=antha:slayed] at @s run tp @s " + (spawn.getX() + .5) + " " + (spawn.getY() + 1) + " " + (spawn.getZ() + .5)); cmd("kill @e[type=antha:slayed]"); arenaCam(6, 2.5, 5, 0, 1.2, 0); });
+        until(() -> body() != null, 40, "falls", () -> {});
+        for (int t : new int[]{4, 7, 6, 5, 5, 12}) wait(t, "falls", () -> shot("s_fall_" + body().tickCount));
+        wait(2, "lies", () -> { Vec3 f = Vec3.directionFromRotation(0, body().getYRot()), c = body().position(); cam(c.add(f.yRot(1.2F).scale(4.2)).add(0, 1.6, 0), c.add(0, .3, 0)); });
+        wait(5, "lies", () -> { shot("s_lies_side"); Vec3 f = Vec3.directionFromRotation(0, body().getYRot()), c = body().position(); cam(c.add(f.scale(4)).add(0, 2.2, 0), c.add(0, .3, 0)); });
+        wait(5, "lies", () -> { shot("s_lies_front"); mc.setCameraEntity(mc.player); mc.options.hideGui = false; nether(1.6, 0, 2.6, "150 25"); });
+        wait(10, "hint", () -> { mc.player.getInventory().selected = 4; mc.gameMode.interact(mc.player, body(), InteractionHand.MAIN_HAND); });
+        wait(10, "hint", () -> { shot("s_hint"); LOG.info("lying {} pointing at {}", body().isLying(), mc.hitResult.getType()); mc.player.getInventory().selected = 0; });
+        wait(10, "absorb", () -> { LOG.info("holding {}", mc.player.getMainHandItem()); mc.gameMode.interact(mc.player, body(), InteractionHand.MAIN_HAND); mc.options.hideGui = true; Vec3 c = body().position(); cam(c.add(4.5, 2.2, 4), c.add(0, 1.5, 0)); });
+        until(() -> body().isAbsorbed(), 40, "absorb", () -> LOG.info("left in hand {}", mc.player.getMainHandItem()));
+        for (int t : new int[]{12, 18, 15, 15, 10, 9, 4, 8}) wait(t, "absorb", () -> shot("s_absorb_" + (int) body().getAbsorbTime(0)));
+        until(() -> body() == null, 60, "dropped", () -> {});
+        wait(8, "dropped", () -> { shot("s_dropped"); for (Entity e : mc.level.entitiesForRendering()) if (e instanceof ItemEntity i) LOG.info("dropped {}", i.getItem()); mc.setCameraEntity(mc.player); nether(0, 0, .4, "180 0"); });
+        wait(40, "upgraded", () -> { LOG.info("picked up {}", mc.player.getMainHandItem()); nether(8, 0, 6, "90 -12"); cmd("execute in minecraft:the_nether run summon husk " + (spawn.getX() - 6) + " " + (spawn.getY() + 1) + " " + (spawn.getZ() + 6.5) + " {NoAI:1b}"); arenaCam(1, 2.5, -1, 0, 2, 6); });
+        wait(10, "throw", () -> { sp().getMainHandItem(); on(() -> { ItemStack staff = sp().getMainHandItem(); LOG.info("throwing {}", staff); sp().startUsingItem(InteractionHand.MAIN_HAND); staff.releaseUsing(sp().serverLevel(), sp(), 71980); sp().stopUsingItem(); }); });
+        for (int t : new int[]{3, 2, 2, 2, 4}) wait(t, "throw", () -> shot("s_throw_" + mc.level.getGameTime() % 1000));
+        wait(40, "back", () -> { LOG.info("back in hand {}", mc.player.getMainHandItem()); LOG.info("ALL DONE"); });
+        wait(10, "end", () -> {});
+    }
+    SlayedBodyEntity body() { for (Entity e : mc.level.entitiesForRendering()) if (e instanceof SlayedBodyEntity b) return b; return null; }
+    KalkabotEntity kal() { return antha() instanceof KalkabotEntity k ? k : null; }
+    BossBodyEntity anyBody() { for (Entity e : mc.level.entitiesForRendering()) if (e instanceof BossBodyEntity b) return b; return null; }
+    Vec3 way = Vec3.ZERO; double wayLength;
+    /** Finds the nearest nest and checks that its way leads to the streets of the city. */
+    void findNest() {
+        ServerLevel w = world();
+        var entry = w.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(net.minecraft.resources.ResourceKey.create(Registries.STRUCTURE, net.tsckey.dodo.Antha.id("kalkabot_nest"))).orElseThrow();
+        long t = System.nanoTime();
+        var found = w.getChunkSource().getGenerator().findNearestMapStructure(w, HolderSet.direct(entry), BlockPos.ZERO, 100, false);
+        LOG.info("locate nest: {} in {} ms", found == null ? null : found.getFirst(), (System.nanoTime() - t) / 1_000_000);
+        ChunkPos cp = new ChunkPos(found.getFirst());
+        var pieces = w.getChunk(cp.x, cp.z).getStartForStructure(entry.value()).getPieces();
+        BoundingBox box = pieces.get(0).getBoundingBox();
+        BlockPos middle = box.getCenter().atY(box.minY() + net.tsckey.dodo.world.KalkabotNestStructure.FLOOR - 1);
+        CompoundTagReader tunnel = new CompoundTagReader(pieces.get(1).createTag(net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext.fromLevel(w)));
+        BlockPos city = tunnel.city();
+        way = Vec3.atLowerCornerOf(city.subtract(middle.above())).normalize(); wayLength = Math.sqrt(city.distSqr(middle.above()));
+        LOG.info("nest {} middle {} is {} way out {} long {}", box, middle, w.getBlockState(middle).getBlock(), way, wayLength);
+        for (int d = 18; d < wayLength + 12; d += 2) {
+            BlockPos at = middle.above().offset((int) Math.round(way.x * d), 0, (int) Math.round(way.z * d)); StringBuilder s = new StringBuilder();
+            for (int y = -3; y <= 5; y++) s.append(y).append('=').append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(w.getBlockState(at.above(y)).getBlock()).getPath()).append(' ');
+            LOG.info("way at {}: {}", d, s);
+        }
+        var streets = new java.util.TreeMap<Integer, Integer>();
+        for (int dx = -24; dx <= 24; dx++) for (int dz = -24; dz <= 24; dz++) { BlockPos at = city.offset(dx, 0, dz); if (box.isInside(at)) continue;
+            for (int y = -4; y <= 8; y++) if (w.getBlockState(at.above(y - 1)).isSolid() && w.getBlockState(at.above(y)).isAir() && w.getBlockState(at.above(y + 1)).isAir() && w.getBlockState(at.above(y + 2)).isAir()) { streets.merge(y, 1, Integer::sum); break; } }
+        LOG.info("ground of the city over the floor of the way: {}", streets);
+        spawn = middle; ark = box;
+    }
+    /** Walks from the nests of other cities without drops that one could not climb again, and tells how far one gets and how high the ground is there. */
+    boolean surveyed;
+    void survey() {
+        ServerLevel w = world();
+        var entry = w.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(net.minecraft.resources.ResourceKey.create(Registries.STRUCTURE, net.tsckey.dodo.Antha.id("kalkabot_nest"))).orElseThrow();
+        for (BlockPos from : new BlockPos[]{BlockPos.ZERO, new BlockPos(6000, 0, 6000), new BlockPos(-9000, 0, 0), new BlockPos(4000, 0, 0), new BlockPos(-4000, 0, 0), new BlockPos(0, 0, -4000), new BlockPos(0, 0, 5000), new BlockPos(-5000, 0, 5000)}) {
+            var found = w.getChunkSource().getGenerator().findNearestMapStructure(w, HolderSet.direct(entry), from, 100, false);
+            if (found == null) { LOG.info("survey {}: no nest", from); continue; }
+            ChunkPos cp = new ChunkPos(found.getFirst());
+            BoundingBox box = w.getChunk(cp.x, cp.z).getStartForStructure(entry.value()).getPieces().get(0).getBoundingBox();
+            BlockPos start = box.getCenter().atY(box.minY() + net.tsckey.dodo.world.KalkabotNestStructure.FLOOR).offset(2, 0, 0);
+            var seen = new java.util.HashSet<BlockPos>(); var todo = new java.util.ArrayDeque<BlockPos>(); var heights = new java.util.TreeMap<Integer, Integer>(); int outside = 0;
+            todo.add(start); seen.add(start);
+            while (!todo.isEmpty() && outside < 4000) {
+                BlockPos at = todo.poll();
+                if (!box.isInside(at)) { outside++; heights.merge(at.getY() - start.getY(), 1, Integer::sum); }
+                for (Direction d : Direction.Plane.HORIZONTAL) for (int y = 1; y >= -1; y--) {
+                    BlockPos to = at.relative(d).above(y);
+                    if (Math.abs(to.getX() - start.getX()) > 70 || Math.abs(to.getZ() - start.getZ()) > 70) continue;
+                    if (!w.getBlockState(to.below()).getCollisionShape(w, to.below()).isEmpty() && w.getBlockState(to).getCollisionShape(w, to).isEmpty() && w.getBlockState(to.above()).getCollisionShape(w, to.above()).isEmpty()) { if (seen.add(to)) todo.add(to); break; }
+                }
+            }
+            LOG.info("survey nest at {}: {} places reached outside, heights {}", start, outside, heights);
+        }
+        surveyed = true;
+    }
+    record CompoundTagReader(net.minecraft.nbt.CompoundTag tag) { BlockPos city() { return BlockPos.of(tag.getLong("City")); } }
+    void nest(double x, double y, double z, String rest) { tp(spawn.getX() + .5 + x, spawn.getY() + 1 + y, spawn.getZ() + .5 + z, rest); }
+    /** Looks at him from a direction measured from where he faces, or from below if he hangs somewhere. */
+    void kalCam(double turn, double dist, double up) {
+        KalkabotEntity k = kal(); if (k == null) return; Vec3 m = k.getCenter();
+        if (k.getSurface() == Direction.UP) { cam(m.add(Vec3.directionFromRotation(0, (float) (k.yBodyRot + turn)).scale(dist)).add(0, up, 0), m); return; }
+        Vec3 n = Vec3.atLowerCornerOf(k.getSurface().getNormal()); Vec3 in = Vec3.atBottomCenterOf(spawn).add(0, 3, 0).subtract(m).normalize();
+        cam(m.add(n.scale(dist * .8)).add(in.scale(dist * .5)).add(n.cross(new Vec3(0, 1, 0)).scale(2)), m);
+    }
+    void heal() { mc.options.hideGui = true; on(() -> { sp().removeEffect(net.minecraft.world.effect.MobEffects.POISON); sp().setHealth(sp().getMaxHealth()); }); }
+    void catchKal(AnthaAction wanted, double turn, double dist, double up, int... ages) {
+        until(() -> kal() != null && kal().getAction() == wanted, 900, wanted.name(), () -> { heal(); kalCam(turn, dist, up); });
+        int before = 0;
+        for (int age : ages) { wait(Math.max(1, age - before), wanted.name(), () -> { if (kal() != null) { LOG.info("{} at {}: doing {} on {}, player {} blocks away", wanted, age, kal().getAction(), kal().getSurface(), kal().distanceTo(mc.player)); } shot("k_" + wanted.name().toLowerCase(Locale.ROOT) + "_" + age); kalCam(turn, dist, up); }); before = age; }
+        wait(1, wanted.name(), () -> mc.setCameraEntity(mc.player));
+    }
+    void perched(Direction.Axis axis, String name) {
+        until(() -> kal() != null && kal().getSurface() != Direction.UP && (kal().getSurface().getAxis().isVertical() == axis.isVertical()) && kal().getAction() == AnthaAction.SPIT, 1500, name, () -> { heal(); kalCam(0, 8, 0); });
+        for (int age : new int[]{5, 3, 3}) wait(age, name, () -> { LOG.info("{}: {} on {}", name, kal().getAction(), kal().getSurface()); shot("k_" + name + "_" + mc.level.getGameTime() % 1000); });
+        wait(1, name, () -> mc.setCameraEntity(mc.player));
+    }
+    void throwStaff() { on(() -> { ItemStack staff = sp().getMainHandItem(); LOG.info("throwing {}", staff); sp().startUsingItem(InteractionHand.MAIN_HAND); staff.releaseUsing(sp().serverLevel(), sp(), 71980); sp().stopUsingItem(); }); }
+    void nests() { wait(60, "joined", () -> on(this::survey)); until(() -> surveyed, 6000, "survey", () -> LOG.info("ALL DONE")); wait(5, "end", () -> {}); }
+    void kalkabot() {
+        look = false; for (AnthaAction x : AnthaAction.values()) shots.put(x, 99);
+        wait(60, "joined", () -> { mc.options.fov().set(70); mc.options.gamma().set(0.5); cmd("gamerule doMobSpawning false"); cmd("gamerule sendCommandFeedback false"); cmd("gamerule keepInventory true"); on(this::findNest); });
+        until(() -> spawn != null, 6000, "nest", () -> nest(0, 6, 8, "180 20"));
+        wait(400, "loaded", () -> { mc.options.hideGui = true; arenaCam(way.x * -17, 5, way.z * -17, way.x * 10, 2, way.z * 10); });
+        wait(5, "nest", () -> { shot("k_nest"); arenaCam(way.z * 13, 9, way.x * -13, 0, 1, 0); });
+        wait(5, "nest", () -> { shot("k_nest_above"); arenaCam(0, 1.8, 3, way.z * 16, 10, way.x * -16); });
+        wait(5, "nest", () -> { shot("k_nest_ceiling"); arenaCam(4.5, 2.2, 4, 0, 1.4, 0); });
+        wait(5, "shell", () -> { shot("k_shell"); arenaCam(way.x * 10, 1.8, way.z * 10, way.x * 25, 1.6, way.z * 25); });
+        wait(5, "way out", () -> { shot("k_way_out"); arenaCam(way.x * (wayLength + 5), 2.2, way.z * (wayLength + 5), way.x * 20, 1.2, way.z * 20); });
+        wait(5, "way in", () -> { shot("k_way_in"); cmd("effect give @a night_vision infinite 0 true"); arenaCam(way.x * (wayLength + 14), 8, way.z * (wayLength + 14), way.x * 20, 1.2, way.z * 20); });
+        wait(20, "way in", () -> { shot("k_way_in_bright"); cmd("effect clear @a night_vision"); mc.setCameraEntity(mc.player); mc.options.hideGui = false; mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); cmd("gamemode survival @a"); cmd("effect give @a resistance infinite 2 true"); cmd("effect give @a regeneration infinite 3 true");
+            cmd("give @a antha:slayed_staff"); nest(0, 0, 6, "180 0"); });
+        wait(40, "hand", () -> { mc.player.getInventory().selected = 5; mc.gameMode.interact(mc.player, kal(), InteractionHand.MAIN_HAND); });
+        wait(5, "hint", () -> { shot("k_hint"); mc.player.getInventory().selected = 0; });
+        wait(10, "crack", () -> throwStaff());
+        until(() -> kal().getAction() == AnthaAction.HATCH, 60, "hatching", () -> {});
+        wait(12, "title", () -> shot("k_title")); wait(10, "title", () -> shot("k_title_later"));
+        wait(2, "hatch", () -> { mc.options.hideGui = true; arenaCam(4.5, 2.6, 5, 0, 1.4, 0); cmd("execute as @a run attribute @s minecraft:generic.max_health base set 1000"); });
+        for (int t : new int[]{4, 5, 4, 4, 5, 6}) wait(t, "hatch", () -> shot("k_hatch_" + mc.level.getGameTime() % 1000));
+        wait(1, "phase 1", () -> { mc.setCameraEntity(mc.player); LOG.info("staff back in hand {}", mc.player.getMainHandItem()); nest(0, 0, 10, "180 0"); });
+        catchKal(AnthaAction.WIND_UP, 60, 7, 1, 10);
+        catchKal(AnthaAction.LEAP, 70, 8, 1, 3, 6);
+        catchKal(AnthaAction.HOLD, 60, 6, 1, 6, 20, 40);
+        until(() -> kal().getAction() == AnthaAction.IDLE, 100, "own view", () -> { look = true; nest(way.x * 12, 0, way.z * 12, "0 0"); });
+        wait(130, "own view", () -> { hits.clear(); Vec3 k = kal().position().subtract(Vec3.atBottomCenterOf(spawn)).multiply(1, 0, 1).normalize(); nest(k.x * -8, 0, k.z * -8, "0 0"); });
+        until(() -> kal().getAction() == AnthaAction.HOLD, 300, "own view", () -> {});
+        for (int t : new int[]{5, 15, 20, 15}) wait(t, "own view", () -> { shot("k_pinned_" + kal().getAction() + mc.level.getGameTime() % 1000); LOG.info("{} from {} blocks", kal().getAction(), kal().distanceTo(mc.player)); });
+        wait(20, "own view", () -> look = false);
+        wait(1, "walks", () -> LOG.info("hits after a pounce {} poison {}", hits, mc.player.getEffect(net.minecraft.world.effect.MobEffects.POISON)));
+        until(() -> kal().getAction() == AnthaAction.IDLE, 100, "walks", () -> nest(way.x * -14, 0, way.z * -14, "0 0"));
+        wait(14, "walks", () -> kalCam(40, 7, 1));
+        wait(4, "walks", () -> shot("k_walk"));
+        catchKal(AnthaAction.PUNCH, 60, 6, 0.5, 4, 8);
+        wait(10, "spawn", () -> { LOG.info("spawn {}", count(KalkabotSpawnEntity.class)); mc.options.hideGui = false; look = true; });
+        wait(10, "seen", () -> { shot("k_seen"); look = false; for (Entity e : mc.level.entitiesForRendering()) if (e instanceof KalkabotSpawnEntity g) { Vec3 c = g.position().add(0, .3, 0); cam(c.add(Vec3.directionFromRotation(0, g.yBodyRot + 35).scale(2.2)).add(0, .7, 0), c); break; } });
+        wait(3, "spawn", () -> { shot("k_spawn"); mc.setCameraEntity(mc.player); LOG.info("hits {}", hits); on(() -> serverAntha().setHealth(serverAntha().getMaxHealth() / 2)); });
+        catchKal(AnthaAction.ROAR, 25, 7, 0.5, 16);
+        wait(5, "phase 2", () -> nest(way.x * -8, 0, way.z * -8, "0 0"));
+        perched(Direction.Axis.X, "wall");
+        perched(Direction.Axis.Y, "ceiling");
+        until(() -> count(ToxinEntity.class) > 0, 600, "toxin", () -> { mc.options.hideGui = false; look = true; });
+        wait(3, "toxin", () -> { shot("k_toxin"); });
+        wait(6, "toxin", () -> { shot("k_toxin_later"); });
+        until(() -> kal().getAction() == AnthaAction.LEAP, 200, "jump", () -> {});
+        wait(5, "jump", () -> { shot("k_jump_seen"); });
+        until(() -> kal().getSurface() == Direction.UP && kal().getAction() == AnthaAction.IDLE, 900, "floor", () -> { look = false; heal(); kalCam(45, 7, 1); });
+        wait(4, "floor", () -> { shot("k_floor"); mc.setCameraEntity(mc.player); LOG.info("hits {} poison {}", hits, mc.player.getEffect(net.minecraft.world.effect.MobEffects.POISON)); });
+        until(() -> kal().getSurface().getAxis().isHorizontal() && kal().getAction() == AnthaAction.SPIT, 900, "beaten", () -> { cmd("clear @a"); cmd("give @a antha:slayed_staff"); cmd("effect clear @a poison"); Vec3 m = kal().getCenter(), n = Vec3.atLowerCornerOf(kal().getSurface().getNormal()); cmd("kill @e[type=antha:kalkabot]"); cam(m.add(n.scale(8)).add(n.cross(new Vec3(0, 1, 0)).scale(4)).add(0, -1, 0), m.add(0, -2, 0)); mc.options.hideGui = true; });
+        until(() -> anyBody() != null, 40, "falls", () -> { Vec3 c = anyBody().position(); LOG.info("body starts {} over the floor", c.y - spawn.getY() - 1); cam(Vec3.atBottomCenterOf(spawn).add(0, 5, 0), c.add(0, -2, 0)); });
+        for (int t : new int[]{3, 4, 4, 4, 5, 6, 12}) wait(t, "falls", () -> shot("k_fall_" + anyBody().tickCount));
+        until(() -> anyBody().isLying(), 200, "lies", () -> { Vec3 c = anyBody().position(), f = Vec3.atBottomCenterOf(spawn.above()).subtract(c).multiply(1, 0, 1).normalize(); cam(c.add(f.scale(4.5)).add(0, 2.2, 0), c.add(0, .5, 0)); });
+        wait(5, "lies", () -> { shot("k_lies"); LOG.info("body at {} over the floor", anyBody().getY() - spawn.getY() - 1); Vec3 c = anyBody().position(), f = Vec3.atBottomCenterOf(spawn.above()).subtract(c).multiply(1, 0, 1).normalize().scale(2.4); tp(c.x + f.x, spawn.getY() + 1, c.z + f.z, "0 0"); });
+        wait(15, "absorb", () -> { LOG.info("holding {}", mc.player.getMainHandItem()); mc.gameMode.interact(mc.player, anyBody(), InteractionHand.MAIN_HAND); Vec3 c = anyBody().position(), f = Vec3.atBottomCenterOf(spawn.above()).subtract(c).multiply(1, 0, 1).normalize(); cam(c.add(f.scale(5)).add(f.yRot(1.5F).scale(2)).add(0, 2.2, 0), c.add(0, 1.4, 0)); });
+        until(() -> anyBody().isAbsorbed(), 40, "absorb", () -> LOG.info("left in hand {}", mc.player.getMainHandItem()));
+        for (int t : new int[]{20, 25, 18, 12, 6, 6}) wait(t, "absorb", () -> shot("k_absorb_" + (int) anyBody().getAbsorbTime(0)));
+        Vec3[] lay = new Vec3[1];
+        wait(1, "absorb", () -> lay[0] = anyBody().position());
+        until(() -> anyBody() == null, 60, "dropped", () -> {});
+        wait(8, "dropped", () -> { shot("k_dropped"); for (Entity e : mc.level.entitiesForRendering()) if (e instanceof ItemEntity i) LOG.info("dropped {}", i.getItem()); mc.setCameraEntity(mc.player); tp(lay[0].x, lay[0].y + .2, lay[0].z, "180 0"); });
+        wait(40, "upgraded", () -> { LOG.info("picked up {}", mc.player.getMainHandItem()); nest(6, 0, 4, "90 -2"); for (int z : new int[]{4, 6}) cmd("summon pillager " + (spawn.getX() - 4) + " " + (spawn.getY() + 1) + " " + (spawn.getZ() + z + .5) + " {NoAI:1b}"); arenaCam(1, 2.5, -3, 0, 1, 4.5); });
+        wait(10, "throw", () -> throwStaff());
+        for (int t : new int[]{2, 1, 1, 1, 1, 2, 4}) wait(t, "throw", () -> shot("k_throw_" + mc.level.getGameTime() % 1000));
+        wait(40, "back", () -> { LOG.info("back in hand {}", mc.player.getMainHandItem()); on(() -> { for (Entity e : world().getAllEntities()) if (e instanceof net.minecraft.world.entity.monster.Pillager p) LOG.info("pillager {} {}", p.getHealth(), p.getActiveEffects()); }); });
+        wait(10, "survey", () -> on(this::survey)); until(() -> surveyed, 4000, "survey", () -> LOG.info("ALL DONE"));
         wait(10, "end", () -> {});
     }
     void entrance() {

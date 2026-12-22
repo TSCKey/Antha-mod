@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
@@ -47,8 +48,26 @@ public class AnthaStaff extends SwordItem {
         this.stats = stats;
     }
 
-    public AnthaStaffStats getStats() {
-        return stats;
+    public static AnthaStaffStats getStats(ItemStack stack) {
+        return stack.getItem() instanceof AnthaStaff staff ? staff.stats : AnthaStaffStats.BASIC;
+    }
+
+    /** The same staff in another tier: its enchantments, damage, name and mode stay. */
+    public static ItemStack upgrade(ItemStack staff, Item result) {
+        //? if >=1.21 {
+        return staff.transmuteCopy(result);
+        //?} else {
+        /*ItemStack upgraded = new ItemStack(result, staff.getCount());
+        upgraded.setTag(staff.getTag() == null ? null : staff.getTag().copy());
+        return upgraded;
+        *///?}
+    }
+
+    /** Also called when a launch hits someone. */
+    @Override
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        stats.afflict(target, attacker);
+        return super.hurtEnemy(stack, target, attacker);
     }
 
     public static StaffMode getMode(ItemStack stack) {
@@ -101,7 +120,7 @@ public class AnthaStaff extends SwordItem {
             /*stack.hurtAndBreak(1, player, holder -> holder.broadcastBreakEvent(hand));
             *///?}
         }
-        if (getMode(stack) == StaffMode.RIPTIDE) {
+        if (getMode(stack) == StaffMode.LAUNCH) {
             launchPlayer(stack, world, player);
         } else if (!world.isClientSide) {
             throwStaff(stack, world, player);

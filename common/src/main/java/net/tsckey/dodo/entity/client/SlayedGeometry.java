@@ -7,7 +7,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 
-/** The Slain's shape. Written by tools/build_slayed.py together with his texture: edit that instead. */
+/** The Slain's shape. Written by tools/build_slayed.py together with the texture: edit that instead. */
 final class SlayedGeometry {
     private SlayedGeometry() {
     }

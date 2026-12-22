@@ -17,7 +17,7 @@ import net.tsckey.dodo.entity.custom.AnthaStaffProjectileEntity;
 /** Draws the thrown staff with its item model, so it always looks like the one in the player's hand. */
 public class AnthaStaffProjectileRenderer extends EntityRenderer<AnthaStaffProjectileEntity> {
     /** Makes the 3 block long item model 1.8 blocks long, the same as when held. */
-    private static final float SCALE = 0.6F;
+    static final float SCALE = 0.6F;
     /** How far a stuck staff sticks out, so only its tip is buried. */
     private static final float STUCK_OFFSET = 0.6F;
 

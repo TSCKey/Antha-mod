@@ -33,6 +33,6 @@ public class AnthaRoarGoal extends AnthaGoal {
         antha.setAction(AnthaAction.ROAR);
         antha.getFight().startRoar(world());
         antha.playSound(SoundEvents.RAVAGER_ROAR, 3.0F, 0.8F);
-        antha.playSound(SoundEvents.GOAT_SCREAMING_PREPARE_RAM, 3.0F, 0.5F);
+        antha.playSound(antha.getRoarSound(), 3.0F, 0.5F);
     }
 }

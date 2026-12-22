@@ -22,7 +22,7 @@ public interface AnthaPlatform {
     <T extends Entity> EntityType<T> build(String name, EntityType.Builder<T> type);
 
     /** The game keeps the constructor of these to itself, and the loaders open it up. */
-    <T extends BlockEntity> BlockEntityType<T> blockEntity(BiFunction<BlockPos, BlockState, T> factory, Block block);
+    <T extends BlockEntity> BlockEntityType<T> blockEntity(BiFunction<BlockPos, BlockState, T> factory, Block... blocks);
 
     /** Shows a boss's title card on a player's screen, if their game can. */
     void showTitleCard(ServerPlayer player, TitleCard card);

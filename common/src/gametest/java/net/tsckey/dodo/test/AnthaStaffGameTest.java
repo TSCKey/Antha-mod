@@ -9,6 +9,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -58,7 +59,11 @@ public class AnthaStaffGameTest {
 
     /** A motionless mob with 100 health and no armor, so damage can be read off exactly. */
     private static Mob dummy(GameTestHelper context, double x, double y, double z) {
-        Mob mob = context.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(x, y, z));
+        return dummy(context, EntityType.HUSK, x, y, z);
+    }
+
+    private static Mob dummy(GameTestHelper context, EntityType<? extends Mob> type, double x, double y, double z) {
+        Mob mob = context.spawnWithNoFreeWill(type, new Vec3(x, y, z));
         mob.setNoAi(true);
         mob.setNoGravity(true);
         mob.getAttribute(Attributes.ARMOR).setBaseValue(0);
@@ -99,16 +104,31 @@ public class AnthaStaffGameTest {
     *///?}
 
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
-    public void thrownStaffExplodes(GameTestHelper context) {
+    public void thrownAnthaStaffOnlyHurtsWhoItHits(GameTestHelper context) {
+        Mob thrower = dummy(context, 3, 2, 4);
+        Mob target = dummy(context, 4, 2, 5);
+        Mob near = dummy(context, 6, 2, 5);
+        fire(context, thrower, staff(StaffMode.THROW), new Vec3(4, 3, 3), new Vec3(0, 0, 1.5));
+        context.runAtTickTime(15, () -> {
+            equal(context, 94, target.getHealth(), "target health");
+            equal(context, 100, near.getHealth(), "nearby mob health");
+            context.assertFalse(target.isOnFire(), "the target should not burn");
+            context.succeed();
+        });
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
+    public void thrownSlayedStaffExplodes(GameTestHelper context) {
         floor(context);
         Mob thrower = dummy(context, 3, 2, 4);
         Mob target = dummy(context, 4, 2, 5);
         Mob near = dummy(context, 6, 2, 5);
         Mob far = dummy(context, 0.5, 2, 0.5);
-        AnthaStaffProjectileEntity staff = fire(context, thrower, staff(StaffMode.THROW), new Vec3(4, 3, 3), new Vec3(0, 0, 1.5));
+        AnthaStaffProjectileEntity staff = fire(context, thrower, new ItemStack(ModItems.Slayed_Staff), new Vec3(4, 3, 3), new Vec3(0, 0, 1.5));
         context.runAtTickTime(15, () -> {
-            equal(context, 88, target.getHealth(), "target health");
-            equal(context, 88, near.getHealth(), "nearby mob health");
+            equal(context, 92, target.getHealth(), "target health");
+            equal(context, 92, near.getHealth(), "nearby mob health");
+            context.assertTrue(target.isOnFire() && near.isOnFire() && !thrower.isOnFire(), "everyone hit should burn");
             equal(context, 100, far.getHealth(), "distant mob health");
             equal(context, 100, thrower.getHealth(), "thrower health");
             context.assertTrue(staff.isAlive(), "the staff should still exist to be picked up");
@@ -117,6 +137,36 @@ public class AnthaStaffGameTest {
                     context.assertBlockPresent(Blocks.DIRT, new BlockPos(x, 1, z));
                 }
             }
+            context.succeed();
+        });
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
+    public void thrownKalkabotStaffSplashes(GameTestHelper context) {
+        floor(context);
+        Mob thrower = dummy(context, 3, 2, 4);
+        Mob target = dummy(context, EntityType.PILLAGER, 4, 2, 5);
+        Mob near = dummy(context, EntityType.PILLAGER, 6, 2, 5);
+        Mob far = dummy(context, EntityType.PILLAGER, 0.5, 2, 0.5);
+        fire(context, thrower, new ItemStack(ModItems.Kalkabot_Staff), new Vec3(4, 3, 3), new Vec3(0, 0, 1.5));
+        // Before the poison itself hurts.
+        boolean[] hit = {false};
+        context.onEachTick(() -> {
+            if (!hit[0] && target.getHealth() < 100) {
+                hit[0] = true;
+                equal(context, 90, target.getHealth(), "target health");
+                equal(context, 90, near.getHealth(), "nearby mob health");
+                for (Mob mob : List.of(target, near)) {
+                    var poison = mob.getEffect(MobEffects.POISON);
+                    context.assertTrue(poison != null && poison.getAmplifier() == 1 && Math.abs(poison.getDuration() - 100) <= 2, "Poison II for 5 seconds, not " + poison);
+                    context.assertFalse(mob.isOnFire(), "should not burn");
+                }
+            }
+        });
+        context.runAtTickTime(15, () -> {
+            context.assertTrue(hit[0] && !far.hasEffect(MobEffects.POISON), "only those close by");
+            equal(context, 100, far.getHealth(), "distant mob health");
+            equal(context, 100, thrower.getHealth(), "thrower health");
             context.succeed();
         });
     }
@@ -195,7 +245,7 @@ public class AnthaStaffGameTest {
         Player thrower = player(context, new Vec3(4, 2, 1), ItemStack.EMPTY);
         AnthaStaffProjectileEntity staff = fire(context, thrower, staff(StaffMode.THROW), new Vec3(4, 3, 3), new Vec3(0, 0, 1.5));
         context.succeedWhen(() -> {
-            equal(context, 88, target.getHealth(), "target health");
+            equal(context, 94, target.getHealth(), "target health");
             assertReturned(context, staff, thrower);
         });
     }
@@ -215,7 +265,7 @@ public class AnthaStaffGameTest {
         context.assertTrue(AnthaStaff.getMode(stack) == StaffMode.THROW, "staff should start in throw mode");
         player.setShiftKeyDown(true);
         stack.use(context.getLevel(), player, InteractionHand.MAIN_HAND);
-        context.assertTrue(AnthaStaff.getMode(stack) == StaffMode.RIPTIDE, "first switch should select riptide");
+        context.assertTrue(AnthaStaff.getMode(stack) == StaffMode.LAUNCH, "first switch should select launch");
         context.assertFalse(player.isUsingItem(), "switching should not start a charge");
         stack.use(context.getLevel(), player, InteractionHand.MAIN_HAND);
         context.assertTrue(AnthaStaff.getMode(stack) == StaffMode.THROW, "second switch should select throw");
@@ -248,7 +298,7 @@ public class AnthaStaffGameTest {
 
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
     public void launchWorksWithoutWater(GameTestHelper context) {
-        Player player = player(context, new Vec3(4, 3, 1), staff(StaffMode.RIPTIDE));
+        Player player = player(context, new Vec3(4, 3, 1), staff(StaffMode.LAUNCH));
         context.assertFalse(player.isInWaterOrRain(), "test must run dry");
         charge(context, player, 10);
         context.assertTrue(player.isAutoSpinAttack(), "player should be launched");
@@ -265,7 +315,7 @@ public class AnthaStaffGameTest {
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
     public void launchCollisionDamages(GameTestHelper context) {
         Mob target = dummy(context, 4, 3, 4);
-        Player player = player(context, new Vec3(4, 3, 1), staff(StaffMode.RIPTIDE));
+        Player player = player(context, new Vec3(4, 3, 1), staff(StaffMode.LAUNCH));
         for (int i = 0; i < 30; i++) {
             player.tick(); // applies the held item's attributes and fills the attack meter
         }
@@ -276,6 +326,26 @@ public class AnthaStaffGameTest {
         player.aiStep();
         equal(context, 92, target.getHealth(), "target health");
         context.assertFalse(player.isAutoSpinAttack(), "hitting a mob should end the launch");
+        context.succeed();
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
+    public void staffsBurnOrPoison(GameTestHelper context) {
+        for (Item item : ModItems.STAFFS) {
+            Mob target = dummy(context, EntityType.PILLAGER, 4, 3, 4);
+            Player player = player(context, new Vec3(4, 3, 3), new ItemStack(item));
+            for (int i = 0; i < 30; i++) {
+                player.tick();
+            }
+            player.setDeltaMovement(Vec3.ZERO);
+            player.fallDistance = 0;
+            player.attack(target);
+            equal(context, 100 - meleeDamage(item), target.getHealth(), "health after a hit with " + item);
+            equal(context, item == ModItems.Slayed_Staff ? 80 : 0, Math.max(0, target.getRemainingFireTicks()), "burning after a hit with " + item);
+            var poison = target.getEffect(MobEffects.POISON);
+            context.assertTrue(item == ModItems.Kalkabot_Staff ? poison != null && poison.getAmplifier() == 1 && poison.getDuration() == 100 : poison == null, item + " poison: " + poison);
+            target.discard();
+        }
         context.succeed();
     }
 
@@ -292,12 +362,16 @@ public class AnthaStaffGameTest {
         context.succeed();
     }
 
+    private static float meleeDamage(Item staff) {
+        return staff == ModItems.Slayed_Staff ? 13 : staff == ModItems.Kalkabot_Staff ? 15 : 11;
+    }
+
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
     public void staffHasConfiguredStats(GameTestHelper context) {
         for (Item item : ModItems.STAFFS) {
             Player player = player(context, new Vec3(4, 3, 1), new ItemStack(item));
             player.tick();
-            equal(context, 11, (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE), item + " attack damage");
+            equal(context, meleeDamage(item), (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE), item + " attack damage");
             equal(context, 1, (float) player.getAttributeValue(Attributes.ATTACK_SPEED), item + " attack speed");
             ItemStack stack = player.getMainHandItem();
             equal(context, 367, stack.getMaxDamage(), item + " durability");

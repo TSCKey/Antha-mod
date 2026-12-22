@@ -12,7 +12,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 //? if <1.21 {
@@ -25,7 +24,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.tsckey.dodo.block.SlayedSealBlockEntity;
 import net.tsckey.dodo.entity.ModDamageTypes;
 import net.tsckey.dodo.entity.ModEntities;
 import net.tsckey.dodo.entity.ai.AnthaChargeGoal;
@@ -36,11 +34,10 @@ import net.tsckey.dodo.entity.ai.SlayedBeamGoal;
 import net.tsckey.dodo.entity.ai.SlayedPullGoal;
 import net.tsckey.dodo.entity.ai.SlayedWakeGoal;
 import net.tsckey.dodo.item.ModItems;
-import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 /** What is left of Antha: flayed, burning and chained up in the Nether. {@link SlayedFight} runs the fight. */
-public class SlayedEntity extends AnthaEntity {
+public class SlayedEntity extends SealedBossEntity {
     /** Damage before armor, the same on every difficulty. */
     public static final float PUNCH_DAMAGE = 18.0F;
     public static final float KICK_DAMAGE = 20.0F;
@@ -54,8 +51,6 @@ public class SlayedEntity extends AnthaEntity {
     private static final double BEAM_HEIGHT = 3.5;
     private static final double BEAM_FORWARD = 1.0;
 
-    /** Who his chain is reaching for or holding; 0 for nobody. Clients draw the chain. */
-    private static final EntityDataAccessor<Integer> PREY = SynchedEntityData.defineId(SlayedEntity.class, EntityDataSerializers.INT);
     /** Where his gaze ends, measured from his feet. */
     private static final EntityDataAccessor<Vector3f> GAZE = SynchedEntityData.defineId(SlayedEntity.class, EntityDataSerializers.VECTOR3);
 
@@ -73,12 +68,7 @@ public class SlayedEntity extends AnthaEntity {
 
     /** Puts him in his chains on top of a block. */
     public static boolean chainUp(ServerLevel world, BlockPos seal) {
-        SlayedEntity slayed = new SlayedEntity(ModEntities.SLAYED, world);
-        Vec3 pos = Vec3.atBottomCenterOf(seal.above());
-        slayed.moveTo(pos.x, pos.y, pos.z, 0.0F, 0.0F);
-        slayed.setAction(AnthaAction.CHAINED);
-        slayed.getFight().claim(world, seal);
-        return world.addFreshEntity(slayed);
+        return new SlayedEntity(ModEntities.SLAYED, world).settle(world, seal);
     }
 
     @Override
@@ -96,14 +86,12 @@ public class SlayedEntity extends AnthaEntity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(PREY, 0);
         builder.define(GAZE, new Vector3f());
     }
     //?} else {
     /*@Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        entityData.define(PREY, 0);
         entityData.define(GAZE, new Vector3f());
     }
 
@@ -128,16 +116,6 @@ public class SlayedEntity extends AnthaEntity {
         return BASE_HEALTH;
     }
 
-    @Nullable
-    public Entity getPrey() {
-        int id = entityData.get(PREY);
-        return id == 0 ? null : level().getEntity(id);
-    }
-
-    public void setPrey(@Nullable Entity prey) {
-        entityData.set(PREY, prey == null ? 0 : prey.getId());
-    }
-
     public Vec3 getGaze() {
         return new Vec3(entityData.get(GAZE));
     }
@@ -158,13 +136,14 @@ public class SlayedEntity extends AnthaEntity {
             default -> PUNCH_DAMAGE;
         });
         if (landed) {
-            burn(target);
+            ModDamageTypes.burn(target, BURN_SECONDS);
         }
         return landed;
     }
 
-    private static void burn(LivingEntity target) {
-        target./*? if >=1.21 {*/igniteForSeconds/*?} else {*//*setSecondsOnFire*//*?}*/(BURN_SECONDS);
+    @Override
+    protected void leaveBody(ServerLevel world) {
+        BossBodyEntity.leave(world, this, new SlayedBodyEntity(ModEntities.SLAYED_BODY, world), position());
     }
 
     @Override
@@ -177,7 +156,7 @@ public class SlayedEntity extends AnthaEntity {
         if (!(level() instanceof ServerLevel world)) {
             return core || getAction() == AnthaAction.CHAINED ? InteractionResult.SUCCESS : super.mobInteract(player, hand);
         }
-        if (!getFight().isChained()) {
+        if (!getFight().isAsleep()) {
             return super.mobInteract(player, hand);
         }
         if (!core) {
@@ -193,24 +172,6 @@ public class SlayedEntity extends AnthaEntity {
         }
         getFight().wake(world);
         return InteractionResult.SUCCESS;
-    }
-
-    @Override
-    public void remove(RemovalReason reason) {
-        boolean first = !isRemoved();
-        BlockPos home = getFight().getHome();
-        super.remove(reason);
-        // His seal puts a new one in chains: later if he was beaten, at once if he just disappeared.
-        if (first && reason.shouldDestroy() && home != null && level() instanceof ServerLevel world && world.isLoaded(home)
-                && world.getBlockEntity(home) instanceof SlayedSealBlockEntity seal) {
-            seal.release(world, isDeadOrDying() ? SlayedSealBlockEntity.RETURN_TICKS : 0);
-        }
-    }
-
-    /** Peaceful only puts him back in his chains. */
-    @Override
-    protected boolean shouldDespawnInPeaceful() {
-        return false;
     }
 
     /** Embers from his open chest and, when he runs, from his legs. */
@@ -236,7 +197,7 @@ public class SlayedEntity extends AnthaEntity {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return getFight().isChained() ? SoundEvents.CHAIN_STEP : super.getAmbientSound();
+        return getFight().isAsleep() ? SoundEvents.CHAIN_STEP : super.getAmbientSound();
     }
 
     @Override

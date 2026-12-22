@@ -15,6 +15,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.AnimationState;
+import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -26,6 +27,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -209,7 +211,24 @@ public class AnthaEntity extends Monster {
 
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return fight.isEntering() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || super.isInvulnerableTo(source);
+        return (fight.isEntering() || ignoresRanged() && isRanged(source)) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || super.isInvulnerableTo(source);
+    }
+
+    /** Whether he has to be fought up close. */
+    protected boolean ignoresRanged() {
+        return true;
+    }
+
+    /** Anything shot or thrown, including a thrown staff and potions. */
+    private static boolean isRanged(DamageSource source) {
+        return source.is(DamageTypeTags.IS_PROJECTILE) || source.getDirectEntity() instanceof Projectile
+                || source.getDirectEntity() instanceof AreaEffectCloud;
+    }
+
+    /** Every attack of his that is blocked puts the shield on cooldown, like an axe does. */
+    @Override
+    public boolean canDisableShield() {
+        return true;
     }
 
     @Override
@@ -274,6 +293,11 @@ public class AnthaEntity extends Monster {
     @Override
     protected SoundEvent getDeathSound() {
         return SoundEvents.GOAT_SCREAMING_DEATH;
+    }
+
+    /** Heard together with a deeper one. */
+    public SoundEvent getRoarSound() {
+        return SoundEvents.GOAT_SCREAMING_PREPARE_RAM;
     }
 
     @Override

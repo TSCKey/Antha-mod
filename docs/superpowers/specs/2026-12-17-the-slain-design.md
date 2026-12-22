@@ -58,9 +58,24 @@ Nether. Beating him gives the item that turns the Antha Staff into the Slayed St
   becomes a blue beam. Blocks stop it, so the pillars give cover *(proposed)*.
 - Fire Resistance stops only the burning *(proposed)*.
 - Creative players are executed, as in Antha's fight.
+- Nothing shot or thrown hurts him: arrows, tridents, staffs, fireworks, potions. The same goes
+  for Antha. TNT still works *(proposed)*.
+- Blocking any of his or Antha's own attacks with a shield puts it on cooldown for 5 seconds, as
+  an axe does. The goats don't do that *(proposed)*.
 
 ## Reward
 
-- One Slayed Heart, however many players fought.
-- Smithing table: Antha Staff + Slayed Heart, without a template → Slayed Staff. Enchantments,
-  damage and name carry over.
+- He drops to his knees, then on his face, and his body stays on the floor until it is used.
+- Right-clicking it with an Antha Staff starts the upgrade: the staff floats above him, draws him
+  in for 4 seconds, changes, and drops as a Slayed Staff. Enchantments, damage, name and mode
+  carry over. The dropped staff doesn't despawn *(proposed)*.
+- One body upgrades one staff, however many players fought.
+- The new one in chains after 20 minutes doesn't remove an unused body *(proposed)*.
+
+| Staff        | Melee            | Thrown                                                     |
+|--------------|------------------|------------------------------------------------------------|
+| Antha Staff  | 11               | 6 to whoever it hits                                       |
+| Slayed Staff | 13, burns for 4 s | Explodes: 8 within 3 blocks, burns for 4 s; a trail of fire |
+
+The Nasnas and Al-Mi'raj staffs are like the Antha Staff for now *(proposed)*. No staff can be
+destroyed by fire or lava.

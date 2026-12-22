@@ -17,8 +17,14 @@ import net.tsckey.dodo.entity.client.AnthaStaffProjectileRenderer;
 import net.tsckey.dodo.entity.client.AnthaTitleCard;
 import net.tsckey.dodo.entity.client.DevilGoatRenderer;
 import net.tsckey.dodo.entity.client.EyeOfAnthaRenderer;
+import net.tsckey.dodo.entity.client.KalkabotBodyRenderer;
+import net.tsckey.dodo.entity.client.KalkabotModel;
+import net.tsckey.dodo.entity.client.KalkabotRenderer;
+import net.tsckey.dodo.entity.client.KalkabotSpawnRenderer;
+import net.tsckey.dodo.entity.client.SlayedBodyRenderer;
 import net.tsckey.dodo.entity.client.SlayedModel;
 import net.tsckey.dodo.entity.client.SlayedRenderer;
+import net.tsckey.dodo.entity.client.ToxinRenderer;
 import net.tsckey.dodo.item.ModItems;
 import net.tsckey.dodo.item.client.StaffTwirl;
 
@@ -36,12 +42,18 @@ public final class AnthaClient {
         registrar.register(ModEntities.ANTHA_GOAT, GoatRenderer::new);
         registrar.register(ModEntities.EYE_OF_ANTHA, EyeOfAnthaRenderer::new);
         registrar.register(ModEntities.SLAYED, SlayedRenderer::new);
+        registrar.register(ModEntities.SLAYED_BODY, SlayedBodyRenderer::new);
         registrar.register(ModEntities.DEVIL_GOAT, DevilGoatRenderer::new);
+        registrar.register(ModEntities.KALKABOT, KalkabotRenderer::new);
+        registrar.register(ModEntities.KALKABOT_BODY, KalkabotBodyRenderer::new);
+        registrar.register(ModEntities.KALKABOT_SPAWN, KalkabotSpawnRenderer::new);
+        registrar.register(ModEntities.TOXIN, ToxinRenderer::new);
     }
 
     public static void registerModelLayers(BiConsumer<ModelLayerLocation, Supplier<LayerDefinition>> registrar) {
         registrar.accept(AnthaModel.LAYER, AnthaModel::getTexturedModelData);
         registrar.accept(SlayedModel.LAYER, SlayedModel::getTexturedModelData);
+        registrar.accept(KalkabotModel.LAYER, KalkabotModel::getTexturedModelData);
     }
 
     /** Lets a staff's model switch to its throwing pose while the staff is being charged. */

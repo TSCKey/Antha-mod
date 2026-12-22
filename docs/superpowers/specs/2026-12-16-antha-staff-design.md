@@ -2,6 +2,9 @@
 
 Items marked *(proposed)* were filled in by Claude, not requested.
 
+> Since The Slain (2026-12-17-the-slain-design.md), only the Slayed Staff explodes when thrown.
+> The Antha Staff deals 6 damage to whoever it hits.
+
 ## Intent
 
 Make the Antha Staff its own weapon: throw it like a trident, launch yourself
@@ -23,7 +26,7 @@ yields the items that upgrade it to stronger tiers.
 - If the thrower is dead or in another dimension, it waits and never despawns
   *(proposed)*.
 
-### Riptide mode
+### Launch mode
 - Hold and release to launch in the look direction. No water, rain or
   enchantment needed. Strength equals Riptide II *(proposed)*.
 - Colliding with a living entity deals 8 damage plus sword enchantments and
@@ -38,7 +41,7 @@ yields the items that upgrade it to stronger tiers.
 ### Melee and enchantments
 - 11 attack damage, 1.0 attack speed, 367 durability.
 - Accepts every sword enchantment and no trident enchantments. They affect
-  melee and riptide hits, not the explosion *(proposed)*.
+  melee and launch hits, not the explosion *(proposed)*.
 - Repaired with Antha Rods *(proposed)*.
 
 ### Antha Rod and recipe
@@ -75,7 +78,7 @@ Four staffs that look different but work exactly like the Antha Staff. Their loo
 
 - `tools/build_staffs.py` writes their models and textures. The flames, embers and sparkles are part of
   an animated texture, so they show in the inventory and while the staff flies too.
-- The Slayed Staff is made from an Antha Staff and a Slayed Heart (see the Slain's design).
+- An Antha Staff becomes the Slayed Staff by absorbing the Slain's body (see the Slain's design).
   The others come only from the creative inventory or commands for now. They have no recipe.
 
 ## Non-goals

@@ -9,6 +9,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -33,6 +34,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.tsckey.dodo.item.ModItems;
+import net.tsckey.dodo.item.custom.AnthaStaff;
 
 import java.util.Arrays;
 import java.util.List;
@@ -136,16 +138,24 @@ public class AnthaItemsGameTest {
     }
 
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
-    public void heartTurnsStaffIntoSlayedStaff(GameTestHelper context) {
+    public void upgradingKeepsEverything(GameTestHelper context) {
         ItemStack staff = new ItemStack(ModItems.Antha_Staff);
+        context.assertTrue(AnthaStaff.upgrade(staff, ModItems.Slayed_Staff).is(ModItems.Slayed_Staff), "a new staff");
         enchant(context, staff, Enchantments.SHARPNESS, 4);
         staff.setDamageValue(12);
-        ItemStack heart = new ItemStack(ModItems.Slayed_Heart);
-        ItemStack slayed = smith(context, ItemStack.EMPTY, staff, heart);
+        ItemStack slayed = AnthaStaff.upgrade(staff, ModItems.Slayed_Staff);
         expect(context, slayed, ModItems.Slayed_Staff, 1);
         context.assertTrue(level(context, slayed, Enchantments.SHARPNESS) == 4 && slayed.getDamageValue() == 12, "enchantments and damage should stay");
-        context.assertTrue(smith(context, new ItemStack(ModItems.Antha_Upgrade), staff, heart).isEmpty(), "needs no template");
-        context.assertTrue(smith(context, ItemStack.EMPTY, new ItemStack(Items.TRIDENT), heart).isEmpty(), "needs an Antha Staff");
+        context.succeed();
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
+    public void staffsSurviveFireAndLava(GameTestHelper context) {
+        for (Item staff : ModItems.STAFFS) {
+            ItemEntity dropped = new ItemEntity(context.getLevel(), 0, 0, 0, new ItemStack(staff));
+            context.assertTrue(dropped.fireImmune(), staff + " should not burn");
+            context.assertFalse(dropped.hurt(context.getLevel().damageSources().lava(), 4), staff + " should survive lava");
+        }
         context.succeed();
     }
 

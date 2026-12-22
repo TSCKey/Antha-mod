@@ -10,22 +10,35 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** The middle of the arena. It keeps the Slain chained on top of it. It can't be broken in survival. */
-public class SlayedSealBlock extends Block implements EntityBlock {
-    public SlayedSealBlock(Properties settings) {
+/** The middle of an arena. A boss waits on top of it. It can't be broken in survival. */
+public class BossSealBlock extends Block implements EntityBlock {
+    private final Occupant occupant;
+
+    public BossSealBlock(Properties settings, Occupant occupant) {
         super(settings);
+        this.occupant = occupant;
+    }
+
+    Occupant getOccupant() {
+        return occupant;
     }
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new SlayedSealBlockEntity(pos, state);
+        return new BossSealBlockEntity(pos, state);
     }
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != ModBlocks.SLAYED_SEAL_ENTITY) {
+        if (level.isClientSide || type != ModBlocks.BOSS_SEAL_ENTITY) {
             return null;
         }
-        return (world, pos, current, seal) -> ((SlayedSealBlockEntity) seal).tick((ServerLevel) world);
+        return (world, pos, current, seal) -> ((BossSealBlockEntity) seal).tick((ServerLevel) world);
+    }
+
+    /** Puts a boss to sleep on top of a seal. Returns false if that didn't work. */
+    @FunctionalInterface
+    public interface Occupant {
+        boolean settle(ServerLevel world, BlockPos seal);
     }
 }

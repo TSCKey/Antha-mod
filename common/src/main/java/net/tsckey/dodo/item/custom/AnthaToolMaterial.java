@@ -8,7 +8,9 @@ import net.minecraft.world.level.block.Block;
 import net.tsckey.dodo.item.ModItems;
 
 public enum AnthaToolMaterial implements Tier {
-    BASIC(367, 10.0F, 15);
+    BASIC(367, 10.0F, 15),
+    SLAYED(367, 12.0F, 15),
+    KALKABOT(367, 14.0F, 15);
 
     private final int durability;
     private final float attackDamage;

@@ -1,7 +1,9 @@
 package net.tsckey.dodo.entity.ai;
 
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.phys.Vec3;
 import net.tsckey.dodo.entity.custom.AnthaAction;
 import net.tsckey.dodo.entity.custom.AnthaEntity;
 
@@ -20,6 +22,13 @@ abstract class AnthaGoal extends Goal {
 
     protected ServerLevel world() {
         return (ServerLevel) antha.level();
+    }
+
+    /** Players move themselves, so this only tells their game how fast to go. */
+    protected static void drag(LivingEntity prey, Vec3 velocity) {
+        prey.setDeltaMovement(velocity);
+        prey.hurtMarked = true;
+        prey.resetFallDistance();
     }
 
     @Override

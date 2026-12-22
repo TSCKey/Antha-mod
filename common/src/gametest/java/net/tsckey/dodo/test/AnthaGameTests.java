@@ -27,7 +27,7 @@ public class AnthaGameTests {
     public static final String EMPTY_STRUCTURE = "antha:gametest_empty";
 
     private static final List<Class<?>> TESTS = List.of(AnthaStaffGameTest.class, AnthaItemsGameTest.class,
-            ArkGameTest.class, EyeOfAnthaGameTest.class, AnthaFightGameTest.class, SlayedGameTest.class);
+            ArkGameTest.class, EyeOfAnthaGameTest.class, AnthaFightGameTest.class, SlayedGameTest.class, KalkabotGameTest.class);
 
     @GameTestGenerator
     public static Collection<TestFunction> all() {

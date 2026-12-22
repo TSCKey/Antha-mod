@@ -102,5 +102,7 @@
   "death.attack.antha.miraj_burrow.item": "%1$s didn't see %2$s coming from below",
   "death.attack.antha.miraj_dive": "%1$s was crushed by %2$s from above",
   "death.attack.antha.miraj_dive.player": "%1$s was crushed by %2$s from above",
-  "death.attack.antha.miraj_dive.item": "%1$s was crushed by %2$s from above"
+  "death.attack.antha.miraj_dive.item": "%1$s was crushed by %2$s from above",
+  "gamerule.anthaPunishCreative": "Antha bosses execute creative players",
+  "gamerule.anthaPunishCreative.description": "If off, bosses fight creative players like anyone else, without being able to hurt them"
 }

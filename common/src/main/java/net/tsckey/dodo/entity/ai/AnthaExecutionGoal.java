@@ -7,6 +7,7 @@ import net.minecraft.world.phys.Vec3;
 import net.tsckey.dodo.entity.ModDamageTypes;
 import net.tsckey.dodo.entity.custom.AnthaAction;
 import net.tsckey.dodo.entity.custom.AnthaEntity;
+import net.tsckey.dodo.entity.custom.AnthaFight;
 import org.jetbrains.annotations.Nullable;
 
 /** Creative players don't get to fight: he binds one to the ground, says what he thinks of them, and charges. */
@@ -31,10 +32,10 @@ public class AnthaExecutionGoal extends AnthaGoal {
         return cheater != null;
     }
 
-    /** Ends when the cheater is dead, or got away by leaving or changing game mode. */
+    /** Ends when the cheater is dead, or got away by leaving, changing game mode or changing the game rule. */
     @Override
     public boolean canContinueToUse() {
-        return cheater != null && antha.getFight().isBound(cheater) && cheater.isAlive() && cheater.isCreative();
+        return cheater != null && antha.getFight().isBound(cheater) && cheater.isAlive() && AnthaFight.isCheater(world(), cheater);
     }
 
     @Override

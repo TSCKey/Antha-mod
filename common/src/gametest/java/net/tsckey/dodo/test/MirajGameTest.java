@@ -488,6 +488,26 @@ public class MirajGameTest {
         });
     }
 
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "miraj_creative_allowed", timeoutTicks = 400)
+    public void gameRuleLetsCreativePlayersFight(GameTestHelper context) {
+        burrowArena(context, 14);
+        punishCreative(context, false);
+        ServerPlayer player = join(context, GameType.CREATIVE, 6, 0, 6);
+        MirajEntity miraj = awake(context);
+        Set<AnthaAction> seen = watch(context, miraj);
+        // Longer than it takes him to give up when nobody is there.
+        context.runAtTickTime(260, () -> {
+            context.assertTrue(player.isAlive() && !miraj.getFight().isBound(player), "should not be executed");
+            context.assertTrue(!miraj.getFight().isAsleep() && miraj.getTarget() == player, "should fight them like anyone else");
+            context.assertTrue(seen.contains(AnthaAction.HOP) || seen.contains(AnthaAction.CHARGE), "should attack, not only " + seen);
+            miraj.setAction(AnthaAction.IDLE);
+            miraj.invulnerableTime = 0;
+            miraj.hurt(context.getLevel().damageSources().playerAttack(player), 50);
+            near(context, 600, miraj.getHealth(), 0, "health after a creative player's hit");
+            end(context, 14);
+        });
+    }
+
     // Ending
 
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "miraj_reset", timeoutTicks = 500)

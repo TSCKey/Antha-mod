@@ -22,6 +22,9 @@ Fabric needs [Fabric API](https://modrinth.com/mod/fabric-api). Nothing else is 
 
 The build needs Java 25, and downloads other Java versions when a Minecraft version needs them.
 
+To try a boss in creative, run `/gamerule anthaPunishCreative false` in the game. Bosses then fight creative players
+instead of executing them. The world remembers it; `true` turns it back on.
+
 | Command (swap in another loader or Minecraft version)          | What it does                          |
 |----------------------------------------------------------------|---------------------------------------|
 | `gradlew :fabric:1.21.1:runClient`                             | Starts the game with the mod          |

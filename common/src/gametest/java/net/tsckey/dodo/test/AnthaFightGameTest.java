@@ -12,6 +12,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 //? if >=1.21 {
@@ -42,6 +43,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.tsckey.dodo.ModGameRules;
 import net.tsckey.dodo.block.AnthaSpawnBlock;
 import net.tsckey.dodo.block.ModBlocks;
 import net.tsckey.dodo.entity.ModDamageTypes;
@@ -78,7 +80,13 @@ public class AnthaFightGameTest {
         context.setBlock(HOME, ModBlocks.Antha_Spawn_Block);
     }
 
+    static void punishCreative(GameTestHelper context, boolean punish) {
+        MinecraftServer server = context.getLevel().getServer();
+        server.getGameRules().getRule(ModGameRules.PUNISH_CREATIVE).set(punish, server);
+    }
+
     private static void clear(GameTestHelper context) {
+        punishCreative(context, true);
         List<Entity> leftovers = new ArrayList<>();
         leftovers.addAll(anthas(context));
         leftovers.addAll(goats(context));
@@ -544,6 +552,27 @@ public class AnthaFightGameTest {
             context.assertTrue(antha.getFight().isBound(cheater), "bound again");
             antha.discard();
             context.assertTrue(cheater.getAttributeValue(Attributes.MOVEMENT_SPEED) > 0.05, "the binding ends with the fight");
+            finish(context);
+        });
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "antha_creative_allowed", timeoutTicks = 100)
+    public void gameRuleLetsCreativePlayersFight(GameTestHelper context) {
+        arena(context);
+        punishCreative(context, false);
+        ServerPlayer player = join(context, GameType.CREATIVE, 5, 0, 5);
+        AnthaEntity antha = summonLanded(context);
+        context.runAtTickTime(30, () -> {
+            context.assertTrue(player.isAlive() && !antha.getFight().isBound(player), "should be left alone");
+            context.assertTrue(antha.getTarget() == player, "should be fought like anyone else");
+            punishCreative(context, true);
+        });
+        context.runAtTickTime(45, () -> {
+            context.assertTrue(antha.getFight().isBound(player), "should be bound once the rule is back on");
+            punishCreative(context, false);
+        });
+        context.runAtTickTime(50, () -> {
+            context.assertTrue(player.isAlive() && !antha.getFight().isBound(player), "turning it off should stop the execution");
             finish(context);
         });
     }

@@ -9,6 +9,9 @@
       "net.tsckey.dodo.test.AnthaGameTests"
     ]
   },
+  "mixins": [
+    "antha_gametest.mixins.json"
+  ],
   "depends": {
     "antha": "*"
   }

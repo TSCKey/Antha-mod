@@ -12,6 +12,7 @@ val renamedFolders = mapOf(
 )
 val folder = Regex("^(data/[^/]+)/(${renamedFolders.keys.joinToString("|")})/")
 val recipeResult = Regex("\"id\": ")
+val cookingResult = Regex("(\"result\": )\\{\\s*\"id\": (\"[^\"]+\")\\s*\\}")
 val rangeEnd = Regex("\"max_inclusive\": \\d+")
 val itemPredicate = Regex("\"items\": (\"[^\"]+\")")
 
@@ -20,6 +21,8 @@ tasks.withType<ProcessResources>().configureEach {
     includeEmptyDirs = false
     // Doesn't exist there. AnthaExecutionGoal takes care of it.
     exclude("data/minecraft/tags/damage_type/no_knockback.json")
+    // Cooking has the item itself as its result there, without anything around it.
+    filesMatching("data/*/recipe/cooked_*.json") { filter { line -> line.replace(cookingResult, "$1$2") } }
     filesMatching("data/*/recipe/*.json") { filter { line -> line.replace(recipeResult, "\"item\": ") } }
     filesMatching("data/*/advancement/**/*.json") { filter { line -> line.replace(itemPredicate, "\"items\": [$1]") } }
     // A random number's range has a level of its own there.

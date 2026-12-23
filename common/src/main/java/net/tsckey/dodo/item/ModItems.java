@@ -12,7 +12,10 @@ import net.tsckey.dodo.ModContent;
 import net.tsckey.dodo.item.custom.AnthaStaff;
 import net.tsckey.dodo.item.custom.AnthaStaffStats;
 import net.tsckey.dodo.item.custom.AnthaToolMaterial;
+import net.tsckey.dodo.item.custom.CookedDragonEggItem;
+import net.tsckey.dodo.item.custom.DragonEggShellItem;
 import net.tsckey.dodo.item.custom.EyeOfAnthaItem;
+import net.tsckey.dodo.item.custom.HeartOfIramItem;
 import net.tsckey.dodo.item.custom.StaffMode;
 
 import java.util.List;
@@ -27,6 +30,12 @@ public class ModItems {
     /** Wakes the Slain (see SlayedEntity). */
     public static final Item Antha_Core = new Item(new Item.Properties().rarity(Rarity.RARE));
 
+    /** Gives Dread. There is only one dragon egg in a world, so neither this nor the shell can burn. */
+    public static final Item Cooked_Dragon_Egg = new CookedDragonEggItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant().stacksTo(1).food(CookedDragonEggItem.FOOD));
+
+    /** What is left of an eaten one. Dragon's breath or a dragon head make it a dragon egg again. */
+    public static final Item Dragon_Egg_Shell = new DragonEggShellItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant());
+
     public static final Item Antha_Staff = createStaff(AnthaToolMaterial.BASIC, AnthaStaffStats.BASIC);
 
     /** What an Antha Staff becomes when it absorbs the Slain (see SlayedBodyEntity). */
@@ -38,7 +47,10 @@ public class ModItems {
     /** What a Kalkabot Staff becomes when it is reforged with Al-Mi'raj's remains (see MirajBodyEntity). */
     public static final Item Miraj_Staff = createStaff(AnthaToolMaterial.MIRAJ, AnthaStaffStats.MIRAJ);
 
-    /** The strongest one. Creative only until its boss exists. */
+    /** The way out of Iram if nobody can take it with them. It isn't in the creative inventory, because it only exists in Iram. */
+    public static final Item Heart_Of_Iram = new HeartOfIramItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant().stacksTo(1));
+
+    /** The strongest one: what an Al-Mi'raj Staff becomes when Iram goes into it (see CollapseEntity). */
     public static final Item Nasnas_Staff = createStaff(AnthaToolMaterial.NASNAS, AnthaStaffStats.NASNAS);
 
     /** Weakest first. */
@@ -70,6 +82,9 @@ public class ModItems {
         registrar.register(BuiltInRegistries.ITEM, Antha.id("antha_upgrade_smithing_template"), Antha_Upgrade);
         registrar.register(BuiltInRegistries.ITEM, Antha.id("eye_of_antha"), Antha_Eye);
         registrar.register(BuiltInRegistries.ITEM, Antha.id("antha_core"), Antha_Core);
+        registrar.register(BuiltInRegistries.ITEM, Antha.id("cooked_dragon_egg"), Cooked_Dragon_Egg);
+        registrar.register(BuiltInRegistries.ITEM, Antha.id("dragon_egg_shell"), Dragon_Egg_Shell);
+        registrar.register(BuiltInRegistries.ITEM, Antha.id("heart_of_iram"), Heart_Of_Iram);
         registrar.register(BuiltInRegistries.ITEM, Antha.id("antha_staff"), Antha_Staff);
         registrar.register(BuiltInRegistries.ITEM, Antha.id("slayed_staff"), Slayed_Staff);
         registrar.register(BuiltInRegistries.ITEM, Antha.id("kalkabot_staff"), Kalkabot_Staff);

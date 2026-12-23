@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "minecraft:dragon_egg"
+  },
+  "result": { "id": "antha:cooked_dragon_egg" },
+  "experience": 1.0,
+  "cookingtime": 100
+}

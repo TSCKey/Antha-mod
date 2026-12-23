@@ -61,6 +61,8 @@ public class AnthaFight {
     @Nullable
     private BlockPos landing;
     private int phase = 1;
+    /** The game allows no more than 1024 health. For many players a boss takes less damage instead, as if he had the rest too. */
+    private float damageShare = 1.0F;
     private boolean entering;
     private int entranceTicks;
     private boolean roarPending;
@@ -92,7 +94,9 @@ public class AnthaFight {
         entranceTicks = 0;
         lastPlayerTime = world.getGameTime();
         int extraPlayers = Math.max(0, fighters(world).size() - 1);
-        antha.getAttribute(Attributes.MAX_HEALTH).setBaseValue(antha.getBaseHealth() + 100.0 * extraPlayers);
+        double health = antha.getBaseHealth() + 100.0 * extraPlayers;
+        antha.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
+        damageShare = (float) Math.min(1.0, antha.getMaxHealth() / health);
         antha.setHealth(antha.getMaxHealth());
     }
 
@@ -204,6 +208,11 @@ public class AnthaFight {
             lightningTimer = LIGHTNING_INTERVAL / 2;
             helperTimer = 0;
         }
+    }
+
+    /** What is left of every hit on him. */
+    float getDamageShare() {
+        return damageShare;
     }
 
     public int getPhase() {
@@ -491,6 +500,7 @@ public class AnthaFight {
             nbt.put("Landing", NbtUtils.writeBlockPos(landing));
         }
         nbt.putInt("Phase", phase);
+        nbt.putFloat("DamageShare", damageShare);
         nbt.putBoolean("Hovering", entering);
         nbt.putInt("HoverTicks", entranceTicks);
         nbt.putBoolean("RoarPending", roarPending);
@@ -502,6 +512,7 @@ public class AnthaFight {
         home = readPos(nbt, "Home");
         landing = readPos(nbt, "Landing");
         phase = Mth.clamp(nbt.getInt("Phase"), 1, 3);
+        damageShare = nbt.contains("DamageShare") ? nbt.getFloat("DamageShare") : 1.0F;
         entering = nbt.getBoolean("Hovering");
         entranceTicks = nbt.getInt("HoverTicks");
         roarPending = nbt.getBoolean("RoarPending");

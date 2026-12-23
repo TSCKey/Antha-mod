@@ -10,13 +10,23 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.tsckey.dodo.iram.Iram;
 import org.jetbrains.annotations.Nullable;
 
-/** Keeps arks, the Slain's arenas and Dragon Islands the way they were generated: only creative players can change them, and nothing can blow them up. */
+/** Keeps arks, the Slain's arenas, Dragon Islands and all of Iram the way they were made: only creative players can change them, and nothing can blow them up. */
 public class StructureProtection {
-    /** Only servers know where structures are, so this is always false on a client. */
+    /** Only servers know where structures are, so on a client this is only ever true in Iram. */
     public static boolean isProtected(LevelReader world, BlockPos pos) {
-        return find(world, pos) != null;
+        return getProtectedMessage(world, pos) != null;
+    }
+
+    @Nullable
+    private static String getProtectedMessage(LevelReader world, BlockPos pos) {
+        if (world instanceof Level level && Iram.is(level)) {
+            return "structure.antha.iram.protected";
+        }
+        ProtectedStructure structure = find(world, pos);
+        return structure == null ? null : structure.getProtectedMessage();
     }
 
     @Nullable
@@ -42,11 +52,11 @@ public class StructureProtection {
         if (player.getAbilities().instabuild) {
             return false;
         }
-        ProtectedStructure structure = find(world, pos);
-        if (structure == null) {
+        String message = getProtectedMessage(world, pos);
+        if (message == null) {
             return false;
         }
-        player.displayClientMessage(Component.translatable(structure.getProtectedMessage()), true);
+        player.displayClientMessage(Component.translatable(message), true);
         return true;
     }
 }

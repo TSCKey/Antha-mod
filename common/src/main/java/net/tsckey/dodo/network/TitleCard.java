@@ -10,7 +10,11 @@ public enum TitleCard {
     SLAIN("the_slain", 1152, 640, 35, 0.5F, 0.3F),
     KALKABOT("kalkabot", 1344, 640, 35, 0.5F, 0.3F),
     /** A plain one until there is a picture. */
-    MIRAJ("miraj", 1152, 640, 35, 0.5F, 0.3F);
+    MIRAJ("miraj", 1152, 640, 35, 0.5F, 0.3F),
+    /** A plain one until there is a picture. */
+    NASNAS("nasnas", 1152, 640, 35, 0.5F, 0.3F),
+    /** Not a boss but a place, in both languages. It moves in a way of its own (see PlaceName). */
+    IRAM("iram", 512, 256, 60, 0.5F, 0.3F);
 
     public final ResourceLocation texture;
     public final int width;

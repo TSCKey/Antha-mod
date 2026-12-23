@@ -55,6 +55,28 @@ public class ModBlocks {
             .isValidSpawn((state, world, pos, type) -> false)
             .sound(SoundType.STONE), MirajEntity::nestle);
 
+    /** Splits Iram in two. It looks hot, but is safe to walk on. */
+    public static final Block Burning_Crack = new Block(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.GOLD)
+            .strength(-1.0F, 3600000.0F)
+            .noLootTable()
+            .pushReaction(PushReaction.BLOCK)
+            .isValidSpawn((state, world, pos, type) -> false)
+            .lightLevel(state -> 13)
+            .emissiveRendering((state, world, pos) -> true)
+            .sound(SoundType.BASALT));
+
+    public static final Block Iram_Flame = new IramFlameBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_PURPLE)
+            .strength(-1.0F, 3600000.0F)
+            .noLootTable()
+            .noCollission()
+            .noOcclusion()
+            .pushReaction(PushReaction.BLOCK)
+            .lightLevel(state -> state.getValue(IramFlameBlock.FIRE) ? 9 : 5)
+            .emissiveRendering((state, world, pos) -> true)
+            .sound(SoundType.WOOL));
+
     public static final BlockEntityType<BossSealBlockEntity> BOSS_SEAL_ENTITY =
             AnthaPlatform.INSTANCE.blockEntity(BossSealBlockEntity::new, Slayed_Seal, Kalkabot_Nest, Miraj_Burrow);
 
@@ -83,5 +105,9 @@ public class ModBlocks {
         ResourceLocation burrow = Antha.id("miraj_burrow");
         registrar.register(BuiltInRegistries.BLOCK, burrow, Miraj_Burrow);
         registrar.register(BuiltInRegistries.ITEM, burrow, MIRAJ_BURROW_ITEM);
+
+        // Without items: they only belong in Iram.
+        registrar.register(BuiltInRegistries.BLOCK, Antha.id("burning_crack"), Burning_Crack);
+        registrar.register(BuiltInRegistries.BLOCK, Antha.id("iram_flame"), Iram_Flame);
     }
 }

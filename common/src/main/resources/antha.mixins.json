@@ -3,18 +3,32 @@
 	"package": "net.tsckey.dodo.mixin",
 	"compatibilityLevel": "JAVA_${java}",
 	"mixins": [
+		"AbstractArrowInvoker",
 		"ArkExplosionMixin",
 		"ArkFireMixin",
 		"ArkItemStackMixin",
 		"ArkPlayerMixin",
 		"ArkSnowMixin",
 		"BooleanRuleInvoker",
+		"DreadTotemMixin",
+		"DreamNightMixin",
+		"DreamPlayerMixin",
 		"GameRulesInvoker",
-		"StaffDiveMixin"${mixins}
+		"HeartItemEntityMixin",
+		"NightmareTickMixin",
+		"StableIramMixin",
+		"StaffDiveMixin",
+		"WorldDimensionsInvoker"${mixins}
 	],
 	"client": [
+		"client.CameraMixin",
+		"client.FogRendererMixin",
+		"client.GameRendererMixin",
 		"client.ItemInHandRendererMixin",
-		"client.LivingEntityRendererMixin"
+		"client.LevelRendererMixin",
+		"client.LivingEntityRendererMixin",
+		"client.ReceivingLevelScreenMixin",
+		"client.ScreenEffectRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

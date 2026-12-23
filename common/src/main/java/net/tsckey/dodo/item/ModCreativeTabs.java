@@ -16,7 +16,8 @@ public final class ModCreativeTabs {
     private static final ResourceKey<CreativeModeTab> INGREDIENTS = vanilla("ingredients");
     private static final ResourceKey<CreativeModeTab> COMBAT = vanilla("combat");
     private static final ResourceKey<CreativeModeTab> FUNCTIONAL_BLOCKS = vanilla("functional_blocks");
-    public static final List<ResourceKey<CreativeModeTab>> CHANGED = List.of(INGREDIENTS, COMBAT, FUNCTIONAL_BLOCKS);
+    private static final ResourceKey<CreativeModeTab> FOOD = vanilla("food_and_drinks");
+    public static final List<ResourceKey<CreativeModeTab>> CHANGED = List.of(INGREDIENTS, COMBAT, FOOD, FUNCTIONAL_BLOCKS);
 
     private ModCreativeTabs() {
     }
@@ -30,6 +31,7 @@ public final class ModCreativeTabs {
             entries.add(ModItems.Antha_Head);
             entries.addAfter(Items.ENDER_EYE, ModItems.Antha_Eye);
             entries.addAfter(ModItems.Antha_Eye, ModItems.Antha_Core);
+            entries.addAfter(ModItems.Antha_Core, ModItems.Dragon_Egg_Shell);
             entries.addAfter(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, ModItems.Antha_Upgrade);
         } else if (tab == COMBAT) {
             ItemLike previous = Items.TRIDENT;
@@ -37,6 +39,8 @@ public final class ModCreativeTabs {
                 entries.addAfter(previous, staff);
                 previous = staff;
             }
+        } else if (tab == FOOD) {
+            entries.add(ModItems.Cooked_Dragon_Egg);
         } else if (tab == FUNCTIONAL_BLOCKS) {
             entries.add(ModBlocks.Antha_Spawn_Block);
             entries.add(ModBlocks.Slayed_Seal);

@@ -4,6 +4,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
+import net.tsckey.dodo.iram.client.JathoomScene;
+import net.tsckey.dodo.iram.client.PlaceName;
 import net.tsckey.dodo.network.TitleCard;
 
 /** Shows a boss's name in Arabic calligraphy. An image, because the game only joins Arabic letters when its language is Arabic. */
@@ -19,6 +21,9 @@ public class AnthaTitleCard {
     public static void show(TitleCard shown) {
         card = shown;
         age = 0;
+        if (card == TitleCard.IRAM) {
+            JathoomScene.land();
+        }
     }
 
     public static void hide() {
@@ -26,8 +31,12 @@ public class AnthaTitleCard {
     }
 
     public static void tick(Minecraft client) {
-        if (card != null && !client.isPaused() && ++age >= getTotalTicks()) {
-            hide();
+        if (card != null && !client.isPaused()) {
+            if (++age >= getTotalTicks()) {
+                hide();
+            } else if (card == TitleCard.IRAM) {
+                PlaceName.tick(client, age);
+            }
         }
     }
 
@@ -36,10 +45,18 @@ public class AnthaTitleCard {
     }
 
     public static void render(GuiGraphics context, float tickDelta) {
-        if (card == null || Minecraft.getInstance().options.hideGui) {
+        if (Minecraft.getInstance().options.hideGui) {
+            return;
+        }
+        JathoomScene.render(context, tickDelta);
+        if (card == null) {
             return;
         }
         float time = age + tickDelta;
+        if (card == TitleCard.IRAM) {
+            PlaceName.render(context, time);
+            return;
+        }
         float alpha = Mth.clamp(Math.min(time / FADE_IN_TICKS, (getTotalTicks() - time) / FADE_OUT_TICKS), 0.0F, 1.0F);
         int height = Math.round(card.size * Math.min(context.guiHeight(), (float) context.guiWidth() * card.height / card.width));
         int width = height * card.width / card.height;

@@ -3,6 +3,7 @@ package net.tsckey.dodo;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.tsckey.dodo.block.ModBlocks;
+import net.tsckey.dodo.effect.ModEffects;
 import net.tsckey.dodo.entity.ModEntities;
 //? if >=1.21 {
 import net.tsckey.dodo.item.ModComponents;
@@ -23,6 +24,7 @@ public final class ModContent {
         //?}
         ModBlocks.register(registrar);
         ModItems.register(registrar);
+        ModEffects.register(registrar);
         ModEntities.register(registrar);
         ModRecipes.register(registrar);
         ModStructures.register(registrar);

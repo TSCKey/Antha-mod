@@ -235,7 +235,12 @@ public class AnthaStaffProjectileEntity extends AbstractArrow {
             ToxinEntity.showSplash(world, center, SoundSource.PLAYERS);
             return hurt;
         }
-        world.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0, 0, 0, 0);
+        if (stats.castsShadow()) {
+            // The smoke of an explosion would hide the shadow.
+            world.sendParticles(NasnasEntity.VIOLET, center.x, center.y, center.z, 24, 0.5, 0.5, 0.5, 0);
+        } else {
+            world.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0, 0, 0, 0);
+        }
         world.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.0F, 1.0F);
         return hurt;
     }

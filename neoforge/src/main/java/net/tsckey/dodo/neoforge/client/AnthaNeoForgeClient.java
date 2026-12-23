@@ -10,6 +10,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.tsckey.dodo.Antha;
 import net.tsckey.dodo.AnthaClient;
@@ -24,6 +25,7 @@ public class AnthaNeoForgeClient {
                 () -> AnthaClient.registerItemProperties(ItemProperties::register)));
         modBus.addListener((RegisterGuiLayersEvent event) -> event.registerAboveAll(Antha.id("title_card"),
                 (graphics, tracker) -> AnthaTitleCard.render(graphics, tracker.getGameTimeDeltaPartialTick(false))));
+        modBus.addListener((RegisterKeyMappingsEvent event) -> AnthaClient.registerKeys(event::register));
         modBus.addListener(HauntedBlockModel::replace);
 
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> AnthaClient.endTick(Minecraft.getInstance()));

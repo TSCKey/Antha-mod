@@ -17,11 +17,14 @@ import net.tsckey.dodo.entity.ModDamageTypes;
 import java.util.Map;
 
 /**
- * Sneaking in mid-air after a launch plunges the player down, and hurts everyone around where they land.
+ * Sneaking in mid-air after a launch, or a key of the player's choice, plunges them where they look, and hurts everyone around
+ * where they land.
  * Runs on both sides, because players control their own movement on the client.
  */
 public final class StaffDive {
     private static final double SPEED = 2.0;
+    /** In degrees below the horizon. Someone who looks further up than this still has to come down. */
+    private static final float FLATTEST = 20.0F;
     /** A launch starts on the ground, so landing doesn't count right away. */
     private static final int START_TICKS = 3;
     /** Low enough that a few movement packets arriving at once can't add up to a painful fall. */
@@ -32,6 +35,8 @@ public final class StaffDive {
 
     private final AnthaStaffStats stats;
     private int ticks;
+    /** They have pressed their key for it. */
+    private boolean requested;
     private boolean diving;
 
     private StaffDive(AnthaStaffStats stats) {
@@ -48,6 +53,16 @@ public final class StaffDive {
     public static boolean isDiving(Player player) {
         StaffDive dive = LAUNCHED.get(player);
         return dive != null && dive.diving;
+    }
+
+    /** Dives as soon as possible. Returns false if there is nothing to wait for. */
+    public static boolean request(Player player) {
+        StaffDive dive = LAUNCHED.get(player);
+        if (dive == null || dive.requested || dive.diving) {
+            return false;
+        }
+        dive.requested = true;
+        return true;
     }
 
     static void end(Player player) {
@@ -69,15 +84,18 @@ public final class StaffDive {
         }
         if (player.onGround()) {
             end(player);
-            if (dive.diving && player.level() instanceof ServerLevel world) {
-                dive.land(world, player);
+            if (dive.diving) {
+                // Or they would slide on.
+                player.setDeltaMovement(player.getDeltaMovement().multiply(0, 1, 0));
+                if (player.level() instanceof ServerLevel world) {
+                    dive.land(world, player);
+                }
             }
             return;
         }
-        if (dive.diving || player.isShiftKeyDown()) {
+        if (dive.diving || dive.requested || player.isShiftKeyDown() && !StaffKeys.of(player).diveKey()) {
             dive.diving = true;
-            Vec3 movement = player.getDeltaMovement();
-            player.setDeltaMovement(movement.x * 0.5, -SPEED, movement.z * 0.5);
+            player.setDeltaMovement(Vec3.directionFromRotation(Math.max(player.getXRot(), FLATTEST), player.getYRot()).scale(SPEED));
             player.fallDistance = NO_FALL;
         }
     }

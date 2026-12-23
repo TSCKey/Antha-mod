@@ -13,6 +13,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ThrownTrident;
@@ -25,6 +26,7 @@ import net.tsckey.dodo.entity.custom.CollapseEntity;
 import net.tsckey.dodo.entity.custom.JathoomEntity;
 import net.tsckey.dodo.entity.custom.NasnasEntity;
 import net.tsckey.dodo.item.ModItems;
+import net.tsckey.dodo.item.custom.AnthaStaff;
 import net.tsckey.dodo.item.custom.HeartOfIramItem;
 import net.tsckey.dodo.mixin.AbstractArrowInvoker;
 import net.tsckey.dodo.network.TitleCard;
@@ -47,10 +49,10 @@ public class Nightmare {
     /** Longer than this, nobody is held up in the void. */
     private static final int LONGEST_LOADING = 300;
     private static final int BUILD_AT = 20;
-    /** How close someone with a full inventory has to be to use the heart. */
-    private static final double HEART_REACH = 1.6;
-    /** After this, it doesn't wait for anyone to use it. */
-    private static final int LONGEST_HEART = 20 * 90;
+    /** How long the heart floats where he fell before it goes to those who beat him. */
+    public static final int HEART_SHOWN = 40;
+    /** How often they are told what it is for. */
+    private static final int HEART_REMINDER = 300;
 
     static final float FALL_COST = 8.0F;
     private static final float LOST_HEALTH = 6.0F;
@@ -71,7 +73,10 @@ public class Nightmare {
     private boolean fought;
     /** He has been beaten. Nothing can happen to anyone from here on. */
     private boolean won;
-    /** Whose staff Iram goes into once he has died. */
+    /** Who dealt the last hit, if anyone did. */
+    @Nullable
+    private UUID killer;
+    /** Whose staff Iram goes into once someone uses the heart. */
     @Nullable
     private UUID winner;
     @Nullable
@@ -306,6 +311,7 @@ public class Nightmare {
             player.closeContainer();
             giveBackThrown(player);
         }
+        killer = boss.getKillCredit() instanceof ServerPlayer player ? player.getUUID() : null;
         chooseWinner(players);
         // Not even a crash.
         server.saveEverything(true, false, false);
@@ -318,12 +324,18 @@ public class Nightmare {
 
     /** Whoever dealt the last hit, or else the closest one with a staff, if there is anyone. */
     private void chooseWinner(List<ServerPlayer> players) {
-        LivingEntity killer = boss.getKillCredit();
         ServerPlayer chosen = players.stream().filter(Nightmares::hasStaff)
-                .min(Comparator.comparingDouble(player -> player == killer ? -1 : player.distanceToSqr(boss))).orElse(null);
+                .min(Comparator.comparingDouble(player -> player.getUUID().equals(killer) ? -1 : player.distanceToSqr(boss))).orElse(null);
         winner = chosen == null ? null : chosen.getUUID();
-        if (chosen != null) {
-            Dream.of(chosen).owed = true;
+        players.forEach(player -> Dream.of(player).owed = player == chosen);
+    }
+
+    /** Until the heart is used, the staff can change hands, or its owner can leave the game. */
+    private void checkWinner(List<ServerPlayer> players) {
+        // Their staff is upgraded when they are back. That was the one for this win.
+        given |= winner != null && players.stream().noneMatch(player -> player.getUUID().equals(winner));
+        if (!given) {
+            chooseWinner(players);
         }
     }
 
@@ -335,30 +347,8 @@ public class Nightmare {
         } else if (heart != null) {
             tickHeart();
         } else if (boss.isRemoved() || boss.deathTime >= NasnasEntity.TAKEN_TICK) {
-            List<ServerPlayer> players = getPlayers();
-            boolean left = winner != null && players.stream().noneMatch(player -> player.getUUID().equals(winner));
-            // If the winner has left the game, their staff is upgraded when they are back, and the others need another way out.
-            if (left || !collapseIntoStaff(players)) {
-                leaveHeart(players);
-            }
+            leaveHeart();
         }
-    }
-
-    private boolean collapseIntoStaff(List<ServerPlayer> players) {
-        // Maybe it has changed hands since he was beaten.
-        players.forEach(player -> Dream.of(player).owed = false);
-        ServerPlayer owner = players.stream().filter(player -> player.getUUID().equals(winner) && Nightmares.hasStaff(player)).findFirst().orElse(null);
-        if (owner == null) {
-            chooseWinner(players);
-            owner = players.stream().filter(player -> player.getUUID().equals(winner)).findFirst().orElse(null);
-        }
-        if (owner == null) {
-            return false;
-        }
-        Dream.of(owner).owed = false;
-        settle(players);
-        collapse = CollapseEntity.start(owner, CollapseEntity.findStaff(owner));
-        return true;
     }
 
     /** They only watch from now on. */
@@ -374,52 +364,115 @@ public class Nightmare {
         }
     }
 
-    private void leaveHeart(List<ServerPlayer> players) {
-        given = winner != null;
+    private void leaveHeart() {
         Vec3 place = boss.getFight().keepInside(boss.position());
         heart = HeartOfIramItem.leave(iram, place.add(0, 1, 0));
         iram.sendParticles(NasnasEntity.VIOLET, place.x, place.y + 1.2, place.z, 60, 0.4, 0.4, 0.4, 0);
         iram.playSound(null, place.x, place.y, place.z, SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 2.0F, 0.5F);
-        for (ServerPlayer player : players) {
-            player.displayClientMessage(Component.translatable("item.antha.heart_of_iram.use"), true);
-        }
     }
 
+    /** It goes to everyone who is still here, and stays with them until one of them uses it. */
     private void tickHeart() {
-        heartTicks++;
         List<ServerPlayer> players = getPlayers();
-        if (players.isEmpty()) {
+        if (age % 10 == 0) {
+            checkWinner(players);
+        }
+        heartTicks++;
+        if (heartTicks < HEART_SHOWN && !heart.isRemoved()) {
+            if (heartTicks % 4 == 0) {
+                iram.sendParticles(NasnasEntity.VIOLET, heart.getX(), heart.getY() + 0.3, heart.getZ(), 2, 0.25, 0.25, 0.25, 0);
+                iram.sendParticles(ParticleTypes.FLAME, heart.getX(), heart.getY() + 0.3, heart.getZ(), 1, 0.2, 0.2, 0.2, 0.01);
+            }
             return;
         }
-        // Nobody has to stay because they can't pick it up, or can't find it anymore.
-        ServerPlayer full = heart.isRemoved() || heart.hasPickUpDelay() ? null : players.stream()
-                .filter(player -> player.distanceTo(heart) < HEART_REACH && player.getInventory().getFreeSlot() < 0).findFirst().orElse(null);
-        if (full != null || heartTicks > LONGEST_HEART) {
-            useHeart(full != null ? full : players.get(0));
-        } else if (heartTicks % 4 == 0 && !heart.isRemoved()) {
-            iram.sendParticles(NasnasEntity.VIOLET, heart.getX(), heart.getY() + 0.3, heart.getZ(), 2, 0.25, 0.25, 0.25, 0);
-            iram.sendParticles(ParticleTypes.FLAME, heart.getX(), heart.getY() + 0.3, heart.getZ(), 1, 0.2, 0.2, 0.2, 0.01);
+        if (!heart.isRemoved()) {
+            // It flies to the closest one, and the others find it with them as well.
+            players.stream().min(Comparator.comparingDouble(player -> player.distanceToSqr(heart))).ifPresent(player -> player.take(heart, 1));
+        }
+        discardHearts();
+        for (ServerPlayer player : players) {
+            boolean missing = !hasHeart(player);
+            if (missing) {
+                giveHeart(player, dreamers.get(player.getUUID()));
+            }
+            if (missing || heartTicks % HEART_REMINDER == 0) {
+                player.displayClientMessage(Component.translatable("item.antha.heart_of_iram.use"), true);
+            }
         }
     }
 
-    /** Iram goes into its own heart, unless someone has found a staff by now. Returns false if it isn't time for that. */
+    private static boolean hasHeart(ServerPlayer player) {
+        return player.getInventory().countItem(ModItems.Heart_Of_Iram) > 0 || player.containerMenu.getCarried().is(ModItems.Heart_Of_Iram)
+                || player.inventoryMenu.getCraftSlots().countItem(ModItems.Heart_Of_Iram) > 0;
+    }
+
+    /** Whether or not there is room for it. */
+    private void giveHeart(ServerPlayer player, Dreamer dreamer) {
+        ItemStack stack = new ItemStack(ModItems.Heart_Of_Iram);
+        Inventory inventory = player.getInventory();
+        if (inventory.getFreeSlot() >= 0) {
+            inventory.add(stack);
+            return;
+        }
+        if (player.getOffhandItem().isEmpty()) {
+            inventory.offhand.set(0, stack);
+            return;
+        }
+        int slot = inventory.items.size() - 1;
+        while (slot > 0 && inventory.getItem(slot).getItem() instanceof AnthaStaff) {
+            slot--;
+        }
+        ItemEntity displaced = new ItemEntity(iram, player.getX(), player.getY() + 0.2, player.getZ(), inventory.getItem(slot).copy(), 0, 0.1, 0);
+        displaced.setTarget(player.getUUID());
+        displaced.setUnlimitedLifetime();
+        displaced.setDefaultPickUpDelay();
+        iram.addFreshEntity(displaced);
+        dreamer.displaced = displaced;
+        inventory.setItem(slot, stack);
+    }
+
+    /** Iram goes into the winner's staff, or into its own heart if there is none. Returns false if it isn't time for that. */
     boolean useHeart(ServerPlayer player) {
         if (heart == null || collapse != null) {
             return false;
         }
         List<ServerPlayer> players = getPlayers();
-        players.forEach(Nightmare::takeHeart);
-        iram.getEntitiesOfClass(ItemEntity.class, Iram.getArea(slot), item -> item.getItem().is(ModItems.Heart_Of_Iram)).forEach(ItemEntity::discard);
-        if (given || !collapseIntoStaff(players)) {
-            settle(players);
+        for (ServerPlayer other : players) {
+            takeHeart(other, dreamers.get(other.getUUID()));
+        }
+        discardHearts();
+        checkWinner(players);
+        settle(players);
+        ServerPlayer owner = given ? null : players.stream().filter(other -> other.getUUID().equals(winner)).findFirst().orElse(null);
+        if (owner == null) {
             collapse = CollapseEntity.start(player, new ItemStack(ModItems.Heart_Of_Iram));
+        } else {
+            Dream.of(owner).owed = false;
+            collapse = CollapseEntity.start(owner, CollapseEntity.findStaff(owner));
         }
         return true;
     }
 
-    /** It doesn't leave Iram. */
-    private static void takeHeart(ServerPlayer player) {
+    /** Those that lie or float around. */
+    private void discardHearts() {
+        iram.getEntitiesOfClass(ItemEntity.class, Iram.getArea(slot), item -> item.getItem().is(ModItems.Heart_Of_Iram)).forEach(ItemEntity::discard);
+    }
+
+    /** And gives back what is on its way to them, a thrown staff before anything else. */
+    private void takeHeart(ServerPlayer player, Dreamer dreamer) {
         player.closeContainer();
+        removeHearts(player);
+        giveBackThrown(player);
+        if (dreamer.displaced != null && dreamer.displaced.isAlive()) {
+            player.getInventory().add(dreamer.displaced.getItem());
+            if (dreamer.displaced.getItem().isEmpty()) {
+                dreamer.displaced.discard();
+            }
+        }
+        dreamer.displaced = null;
+    }
+
+    private static void removeHearts(ServerPlayer player) {
         player.getInventory().clearOrCountMatchingItems(stack -> stack.is(ModItems.Heart_Of_Iram), -1, player.inventoryMenu.getCraftSlots());
     }
 
@@ -440,9 +493,7 @@ public class Nightmare {
     // Waking up
 
     private void wake(ServerPlayer player, Dreamer dreamer) {
-        player.closeContainer();
-        giveBackThrown(player);
-        takeHeart(player);
+        takeHeart(player, dreamer);
         forget(player, dreamer);
         sendHome(player, dreamer.home, dreamer.outcome);
     }
@@ -484,6 +535,8 @@ public class Nightmare {
         player.resetFallDistance();
         player.clearFire();
         travel(player, place.world(), place.pos(), place.yaw());
+        // For someone who left the game with it.
+        removeHearts(player);
         Dream dream = Dream.of(player);
         dream.wayHome = null;
         dream.arrived = false;
@@ -537,6 +590,9 @@ public class Nightmare {
         private boolean skips;
         private boolean released;
         private boolean dropping;
+        /** What had to make room for the heart. It lies on the floor until the heart is gone. */
+        @Nullable
+        private ItemEntity displaced;
         @Nullable
         private JathoomEntity shadow;
         /** Set once they are about to wake up. */

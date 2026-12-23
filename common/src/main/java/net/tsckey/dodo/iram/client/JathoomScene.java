@@ -226,7 +226,7 @@ public final class JathoomScene {
         float headX = Mth.lerp(tickDelta, lastLookX, lookX);
         float headY = Mth.lerp(tickDelta, lastLookY, lookY);
         if (shadow == null) {
-            return CollapseScene.isActive() ? CollapseScene.getView(tickDelta, headX, headY) : null;
+            return CollapseScene.isActive() ? CollapseScene.getView(tickDelta) : null;
         }
         float ticks = shadow.getSceneTicks() + tickDelta;
         Vec3 eyes = pillow.add(0, 0.5, 0);

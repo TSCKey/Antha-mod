@@ -1,5 +1,6 @@
 package net.tsckey.dodo.fabric;
 
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 //? if <1.21 {
 /*import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.tsckey.dodo.network.ShowTitlePayload;
+import net.tsckey.dodo.network.StaffKeysPayload;
 import net.tsckey.dodo.network.TitleCard;
 import net.tsckey.dodo.platform.AnthaPlatform;
 
@@ -45,6 +47,28 @@ public class FabricPlatform implements AnthaPlatform {
     public void showTitleCard(ServerPlayer player, TitleCard card) {
         if (ServerPlayNetworking.canSend(player, ShowTitlePayload.ID)) {
             ServerPlayNetworking.send(player, /*? if >=1.21 {*/new ShowTitlePayload(card)/*?} else {*//*ShowTitlePayload.ID, PacketByteBufs.create().writeEnum(card)*//*?}*/);
+        }
+    }
+
+    @Override
+    public boolean sendToServer(StaffKeysPayload message) {
+        return Client.send(message);
+    }
+
+    /** A server doesn't have these classes. */
+    private static final class Client {
+        static boolean send(StaffKeysPayload message) {
+            if (!ClientPlayNetworking.canSend(StaffKeysPayload.ID)) {
+                return false;
+            }
+            //? if >=1.21 {
+            ClientPlayNetworking.send(message);
+            //?} else {
+            /*net.minecraft.network.FriendlyByteBuf buffer = PacketByteBufs.create();
+            message.write(buffer);
+            ClientPlayNetworking.send(StaffKeysPayload.ID, buffer);
+            *///?}
+            return true;
         }
     }
 }

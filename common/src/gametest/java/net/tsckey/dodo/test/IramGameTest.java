@@ -58,7 +58,9 @@ public class IramGameTest {
     private static final int ARRIVED = Dream.SLEEP_TICKS + BedScene.END + Nightmare.FALL_TICKS + 15;
     private static final int BOSS = ARRIVED + Nightmare.BOSS_DELAY + 10;
     private static final int CLEAN = 60;
-    private static final int ENDING = NasnasEntity.TAKEN_TICK + CollapseEntity.END + 10;
+    /** From his death until everyone has the heart, and until they are home if one of them uses it then. */
+    private static final int HEART_DELAY = NasnasEntity.TAKEN_TICK + Nightmare.HEART_SHOWN + 10;
+    private static final int ENDING = HEART_DELAY + CollapseEntity.END + 10;
     private static final int TIMEOUT = 1000;
     private static final int LONG_TIMEOUT = 1500;
 
@@ -245,6 +247,7 @@ public class IramGameTest {
             }
         });
         context.runAfterDelay(phase3 + 150, () -> nightmare(context, player).getBoss().kill());
+        context.runAfterDelay(phase3 + 150 + HEART_DELAY, () -> useHeart(context, player));
         whenClean(context, phase3 + 150 + ENDING + CLEAN, () -> {
             checkHome(context, player, BED);
             finish(context);
@@ -278,6 +281,7 @@ public class IramGameTest {
             context.assertTrue(boss != null && boss.isAlive() && boss.getHealth() == 850, "no Nasnas: " + boss);
             boss.setHealth(0);
         });
+        context.runAfterDelay(HEART, () -> useHeart(context, player));
         context.runAfterDelay(BOSS + ENDING, () -> {
             checkHome(context, player, BED);
             context.assertTrue(player.getHealth() == 20 && !player.hasEffect(MobEffects.WEAKNESS), "punished for winning");
@@ -603,7 +607,10 @@ public class IramGameTest {
                 context.assertTrue(!player.hurt(iram(context).damageSources().magic(), 1000), "can still be hurt");
             }
         });
-        context.runAfterDelay(BOSS + NasnasEntity.TAKEN_TICK + 30, () -> {
+        // It doesn't matter who uses the heart.
+        context.runAfterDelay(HEART, () -> useHeart(context, near));
+        context.runAfterDelay(HEART + 10, () -> {
+            context.assertTrue(count(far, ModItems.Heart_Of_Iram) == 0, "the other heart is still there");
             context.assertTrue(Iram.is(near.level()) && Iram.is(far.level()), "woke up too early");
             var collapses = iram(context).getEntitiesOfClass(CollapseEntity.class, new AABB(far.blockPosition()).inflate(30));
             context.assertTrue(collapses.size() == 1 && collapses.get(0).getCenter().is(ModItems.Miraj_Staff), "collapses: " + collapses);
@@ -626,6 +633,7 @@ public class IramGameTest {
         ServerPlayer holder = sleeper(context, BED.east(6));
         holder.getInventory().offhand.set(0, enchanted(context, named(ModItems.Miraj_Staff)));
         context.runAfterDelay(BOSS, () -> beat(context, killer, killer));
+        context.runAfterDelay(HEART, () -> useHeart(context, killer));
         context.runAfterDelay(BOSS + ENDING, () -> {
             checkHome(context, killer, BED);
             checkUpgraded(context, holder);
@@ -634,7 +642,7 @@ public class IramGameTest {
         });
     }
 
-    private static final int HEART = BOSS + NasnasEntity.TAKEN_TICK + 40;
+    private static final int HEART = BOSS + HEART_DELAY;
 
     private static List<ItemEntity> hearts(GameTestHelper context, ServerPlayer player) {
         return iram(context).getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(40), item -> item.getItem().is(ModItems.Heart_Of_Iram));
@@ -644,23 +652,21 @@ public class IramGameTest {
         return iram(context).getEntitiesOfClass(CollapseEntity.class, player.getBoundingBox().inflate(40));
     }
 
-    /** Walks to the heart. Whoever has room for it picks it up. */
-    private static void goToHeart(GameTestHelper context, ServerPlayer player) {
-        var hearts = hearts(context, player);
-        context.assertTrue(hearts.size() == 1, hearts.size() + " hearts");
-        context.assertTrue(Iram.is(player.level()) && collapses(context, player).isEmpty(), "Iram is already gone");
-        player.teleportTo(hearts.get(0).getX(), Iram.FLOOR_Y, hearts.get(0).getZ());
-    }
-
     private static void useHeart(GameTestHelper context, ServerPlayer player) {
-        context.assertTrue(Iram.is(player.level()) && collapses(context, player).isEmpty(), "it was enough to pick it up");
-        context.assertTrue(count(player, ModItems.Heart_Of_Iram) == 1, "didn't pick it up");
-        for (int slot = 0; slot < 9; slot++) {
+        context.assertTrue(Iram.is(player.level()) && collapses(context, player).isEmpty(), "Iram didn't wait for the heart to be used");
+        context.assertTrue(count(player, ModItems.Heart_Of_Iram) == 1, "has " + count(player, ModItems.Heart_Of_Iram) + " hearts");
+        InteractionHand hand = player.getOffhandItem().is(ModItems.Heart_Of_Iram) ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        for (int slot = 0; slot < 36 && hand == InteractionHand.MAIN_HAND; slot++) {
             if (player.getInventory().getItem(slot).is(ModItems.Heart_Of_Iram)) {
-                player.getInventory().selected = slot;
+                ItemStack held = player.getMainHandItem();
+                player.setItemInHand(hand, player.getInventory().getItem(slot));
+                if (slot != player.getInventory().selected) {
+                    player.getInventory().setItem(slot, held);
+                }
+                break;
             }
         }
-        player.getMainHandItem().use(player.level(), player, InteractionHand.MAIN_HAND);
+        player.getItemInHand(hand).use(player.level(), player, hand);
         context.assertTrue(collapses(context, player).size() == 1, "nothing happened");
         context.assertTrue(count(player, ModItems.Heart_Of_Iram) == 0, "still has the heart");
     }
@@ -670,7 +676,7 @@ public class IramGameTest {
     }
 
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "iram_heart", timeoutTicks = LONG_TIMEOUT)
-    public void withoutAStaffTheHeartIsTheWayOut(GameTestHelper context) {
+    public void heartIsTheWayOutWithoutAStaff(GameTestHelper context) {
         ServerPlayer player = sleeper(context, BED, ModItems.Miraj_Staff);
         context.runAfterDelay(BOSS, () -> {
             player.getInventory().clearContent();
@@ -678,44 +684,54 @@ public class IramGameTest {
             player.teleportTo(boss.x, boss.y, boss.z + 8);
             beat(context, player, player);
         });
-        context.runAfterDelay(HEART, () -> {
-            // It neither burns nor disappears.
-            ItemEntity heart = hearts(context, player).get(0);
-            net.minecraft.nbt.CompoundTag old = heart.saveWithoutId(new net.minecraft.nbt.CompoundTag());
-            old.putShort("Age", (short) 5995);
-            heart.load(old);
-            context.assertTrue(!heart.hurt(iram(context).damageSources().lava(), 100), "it burns");
+        context.runAfterDelay(BOSS + NasnasEntity.TAKEN_TICK + 20, () -> {
+            context.assertTrue(hearts(context, player).size() == 1 && count(player, ModItems.Heart_Of_Iram) == 0, "he should leave it where he fell");
+            context.assertTrue(!hearts(context, player).get(0).hurt(iram(context).damageSources().lava(), 100), "it burns");
         });
-        context.runAfterDelay(HEART + 20, () -> goToHeart(context, player));
-        context.runAfterDelay(HEART + 60, () -> {
+        context.runAfterDelay(HEART, () -> {
+            context.assertTrue(hearts(context, player).isEmpty(), "still lies there");
             useHeart(context, player);
             context.assertTrue(collapses(context, player).get(0).getCenter().is(ModItems.Heart_Of_Iram), "no heart to go into");
             context.assertTrue(!player.hurt(iram(context).damageSources().magic(), 1000), "can be hurt");
         });
-        context.runAfterDelay(HEART + 60 + CollapseEntity.END + 10, () -> {
+        context.runAfterDelay(BOSS + ENDING, () -> {
             checkHome(context, player, BED);
             context.assertTrue(player.getHealth() == 20 && !player.hasEffect(MobEffects.WEAKNESS), "punished for winning");
         });
-        whenClean(context, HEART + 60 + CollapseEntity.END + CLEAN, () -> {
+        whenClean(context, BOSS + ENDING + CLEAN, () -> {
             checkNoHeart(context, player);
             finish(context);
         });
     }
 
+    /** What makes room for it comes back. */
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "iram_heart_full", timeoutTicks = LONG_TIMEOUT)
-    public void heartWorksWithAFullInventory(GameTestHelper context) {
+    public void heartFitsIntoAFullInventory(GameTestHelper context) {
         ServerPlayer player = sleeper(context, BED, ModItems.Miraj_Staff);
+        ServerPlayer other = sleeper(context, BED.east(6));
         context.runAfterDelay(BOSS, () -> {
-            for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
-                player.getInventory().setItem(slot, new ItemStack(Items.STONE, 64));
+            for (ServerPlayer full : List.of(player, other)) {
+                for (int slot = 0; slot < 36; slot++) {
+                    full.getInventory().setItem(slot, new ItemStack(slot < 35 ? Items.STONE : Items.DIAMOND, 64));
+                }
             }
+            player.getInventory().setItem(35, enchanted(context, named(ModItems.Miraj_Staff)));
+            player.getInventory().setItem(34, new ItemStack(Items.DIAMOND, 64));
+            player.getInventory().offhand.set(0, new ItemStack(Items.SHIELD));
             beat(context, player, player);
         });
-        context.runAfterDelay(HEART, () -> goToHeart(context, player));
-        context.runAfterDelay(HEART + 5, () -> context.assertTrue(collapses(context, player).size() == 1, "stuck in Iram"));
-        whenClean(context, HEART + CollapseEntity.END + CLEAN, () -> {
+        context.runAfterDelay(HEART, () -> {
+            context.assertTrue(other.getOffhandItem().is(ModItems.Heart_Of_Iram) && count(other, Items.DIAMOND) == 64, "should be in the other hand");
+            context.assertTrue(count(player, Items.DIAMOND) == 0 && count(player, ModItems.Miraj_Staff) == 1, "the diamonds should make room, not the staff");
+            useHeart(context, player);
+        });
+        whenClean(context, BOSS + ENDING + CLEAN, () -> {
             checkHome(context, player, BED);
-            checkNoHeart(context, player);
+            checkUpgraded(context, player);
+            for (ServerPlayer full : List.of(player, other)) {
+                context.assertTrue(count(full, Items.DIAMOND) == 64 && itemsAt(context, BED, Items.DIAMOND).isEmpty(), "has " + count(full, Items.DIAMOND) + " diamonds");
+                checkNoHeart(context, full);
+            }
             finish(context);
         });
     }
@@ -727,12 +743,11 @@ public class IramGameTest {
             player.getInventory().clearContent();
             beat(context, player, player);
         });
-        context.runAfterDelay(HEART, () -> goToHeart(context, player));
-        context.runAfterDelay(HEART + 40, () -> {
+        context.runAfterDelay(HEART, () -> {
             player.getInventory().setItem(20, enchanted(context, named(ModItems.Miraj_Staff)));
             useHeart(context, player);
         });
-        whenClean(context, HEART + 40 + CollapseEntity.END + CLEAN, () -> {
+        whenClean(context, BOSS + ENDING + CLEAN, () -> {
             checkHome(context, player, BED);
             checkUpgraded(context, player);
             checkNoHeart(context, player);
@@ -740,18 +755,26 @@ public class IramGameTest {
         });
     }
 
-    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "iram_heart_unused", timeoutTicks = 3500)
-    public void heartKeepsNobodyForEver(GameTestHelper context) {
+    /** Nothing happens until it is used, and there is no way to lose it. */
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "iram_heart_kept", timeoutTicks = 3500)
+    public void heartWaitsAndCannotBeLost(GameTestHelper context) {
         ServerPlayer player = sleeper(context, BED, ModItems.Miraj_Staff);
-        context.runAfterDelay(BOSS, () -> {
-            player.getInventory().clearContent();
-            beat(context, player, player);
+        context.runAfterDelay(BOSS, () -> beat(context, player, player));
+        context.runAfterDelay(HEART, () -> {
+            int slot = player.getInventory().findSlotMatchingItem(new ItemStack(ModItems.Heart_Of_Iram));
+            player.drop(player.getInventory().removeItemNoUpdate(slot), false);
+            context.assertTrue(count(player, ModItems.Heart_Of_Iram) == 0, "didn't drop it");
         });
-        context.runAfterDelay(HEART, () -> goToHeart(context, player));
-        // Carried, but never used.
-        context.runAfterDelay(HEART + 1000, () -> context.assertTrue(Iram.is(player.level()) && count(player, ModItems.Heart_Of_Iram) == 1, "didn't wait"));
-        whenClean(context, HEART + 20 * 90 + CollapseEntity.END + CLEAN, () -> {
+        context.runAfterDelay(HEART + 5, () -> {
+            context.assertTrue(count(player, ModItems.Heart_Of_Iram) == 1 && hearts(context, player).isEmpty(), "it should come back");
+            player.getInventory().clearContent();
+            player.getInventory().setItem(3, enchanted(context, named(ModItems.Miraj_Staff)));
+        });
+        int late = HEART + 20 * 95;
+        context.runAfterDelay(late, () -> useHeart(context, player));
+        whenClean(context, late + CollapseEntity.END + CLEAN, () -> {
             checkHome(context, player, BED);
+            checkUpgraded(context, player);
             checkNoHeart(context, player);
             finish(context);
         });
@@ -766,9 +789,8 @@ public class IramGameTest {
             winner.disconnect();
             server(context).getPlayerList().remove(winner);
         });
-        context.runAfterDelay(HEART, () -> goToHeart(context, other));
-        context.runAfterDelay(HEART + 40, () -> useHeart(context, other));
-        whenClean(context, HEART + 40 + CollapseEntity.END + CLEAN, () -> {
+        context.runAfterDelay(HEART, () -> useHeart(context, other));
+        whenClean(context, BOSS + ENDING + CLEAN, () -> {
             checkHome(context, other, BED.east(6));
             context.assertTrue(count(other, ModItems.Miraj_Staff) == 1 && count(other, ModItems.Nasnas_Staff) == 0, "one win upgraded two staffs");
             checkNoHeart(context, other);
@@ -777,13 +799,13 @@ public class IramGameTest {
     }
 
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "iram_heart_outside", timeoutTicks = TIMEOUT)
-    public void heartOnlyExistsInIram(GameTestHelper context) {
+    public void heartStaysButOnlyWorksInIram(GameTestHelper context) {
         for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(0, 1, 0), new BlockPos(8, 1, 8))) {
             context.setBlock(pos.immutable(), Blocks.STONE);
         }
         ServerPlayer player = join(context, UUID.randomUUID());
         player.setGameMode(GameType.SURVIVAL);
-        Vec3 place = context.absoluteVec(new Vec3(4.5, 2, 4.5));
+        Vec3 place = context.absoluteVec(new Vec3(6.5, 2, 6.5));
         player.teleportTo(place.x, place.y, place.z);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.Heart_Of_Iram));
         player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.Miraj_Staff));
@@ -791,10 +813,14 @@ public class IramGameTest {
         context.assertTrue(player.getOffhandItem().is(ModItems.Miraj_Staff), "works outside of Iram");
         Vec3 far = context.absoluteVec(new Vec3(1, 2, 1));
         ItemEntity lying = new ItemEntity(context.getLevel(), far.x, far.y, far.z, new ItemStack(ModItems.Heart_Of_Iram), 0, 0, 0);
+        net.minecraft.nbt.CompoundTag old = lying.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        old.putShort("Age", (short) 5995);
+        lying.load(old);
         context.getLevel().addFreshEntity(lying);
-        context.runAfterDelay(5, () -> {
-            context.assertTrue(count(player, ModItems.Heart_Of_Iram) == 0, "can be carried around");
-            context.assertTrue(lying.isRemoved(), "can lie around");
+        context.runAfterDelay(20, () -> {
+            context.assertTrue(count(player, ModItems.Heart_Of_Iram) == 1, "disappeared from the inventory");
+            context.assertTrue(lying.isAlive() && !lying.hurt(context.getLevel().damageSources().cactus(), 100), "disappeared from the ground");
+            lying.discard();
             finish(context);
         });
     }
@@ -810,6 +836,9 @@ public class IramGameTest {
             }
             beat(context, player, player);
         });
+        if (delay > HEART_DELAY) {
+            context.runAfterDelay(HEART, () -> useHeart(context, player));
+        }
         context.runAfterDelay(BOSS + delay, () -> {
             context.assertTrue(Iram.is(player.level()), "already home");
             player.disconnect();
@@ -836,7 +865,7 @@ public class IramGameTest {
 
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "iram_leave_collapse", timeoutTicks = LONG_TIMEOUT)
     public void leavingWhileIramCollapsesCountsAsWinning(GameTestHelper context) {
-        leaveDuringTheEnding(context, NasnasEntity.TAKEN_TICK + 60, true);
+        leaveDuringTheEnding(context, HEART_DELAY + 60, true);
     }
 
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "iram_leave_no_staff", timeoutTicks = LONG_TIMEOUT)
@@ -846,7 +875,12 @@ public class IramGameTest {
 
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "iram_leave_heart", timeoutTicks = LONG_TIMEOUT)
     public void leavingBeforeUsingTheHeartCountsAsWinning(GameTestHelper context) {
-        leaveDuringTheEnding(context, NasnasEntity.TAKEN_TICK + 15, false);
+        leaveDuringTheEnding(context, HEART_DELAY, false);
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "iram_leave_heart_staff", timeoutTicks = LONG_TIMEOUT)
+    public void leavingWithTheHeartStillUpgradesTheStaff(GameTestHelper context) {
+        leaveDuringTheEnding(context, HEART_DELAY, true);
     }
 
     // More than one
@@ -913,10 +947,13 @@ public class IramGameTest {
         context.runAfterDelay(BOSS + 20, () -> {
             checkHome(context, players[0], beds[0]);
             context.assertTrue(players[0].hasEffect(MobEffects.WEAKNESS), "not beaten");
+            // It is night, and monsters would find them while the others go on.
+            players[0].setInvulnerable(true);
             context.assertTrue(Iram.is(players[1].level()) && Iram.is(players[2].level()), "the others have to go on");
             checkToughness(context, nightmare(context, players[1]).getBoss(), 2);
             beat(context, players[1], players[2]);
         });
+        context.runAfterDelay(BOSS + 20 + HEART_DELAY, () -> useHeart(context, players[1]));
         whenClean(context, BOSS + 20 + ENDING + CLEAN, () -> {
             for (int i = 0; i < 3; i++) {
                 checkHome(context, players[i], beds[i]);

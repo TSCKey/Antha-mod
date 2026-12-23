@@ -45,7 +45,7 @@ public class DragonIslandStructure extends Structure implements ProtectedStructu
         Vec3i size = manager.getOrCreate(template).getSize();
         BlockPos corner = context.chunkPos().getWorldPosition();
         BlockPos center = corner.offset(size.getX() / 2, context.random().nextIntBetweenInclusive(LOWEST, HIGHEST), size.getZ() / 2);
-        if (!floatsAlone(context, center)) {
+        if (!EarlyBiomeCheck.passes(context, center) || !floatsAlone(context, center)) {
             return Optional.empty();
         }
         return Optional.of(new GenerationStub(center, collector ->

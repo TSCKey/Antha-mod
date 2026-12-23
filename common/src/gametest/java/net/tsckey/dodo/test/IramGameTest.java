@@ -24,6 +24,7 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
@@ -80,6 +81,7 @@ public class IramGameTest {
     private static void tickPlayers(GameTestHelper context) {
         if (ticking != context) {
             ticking = context;
+            context.onEachTick(() -> waitForArenas(context));
             context.onEachTick(() -> List.copyOf(server(context).getPlayerList().getPlayers()).forEach(player -> {
                 player.connection.tick();
                 if (player.isChangingDimension()) {
@@ -91,6 +93,30 @@ public class IramGameTest {
                 }
             }));
         }
+    }
+
+    /**
+     * Tests run much faster than the game, but chunks take as long to load as always. While an arena still loads, this makes ticks
+     * about as long as they are for players. Otherwise what happens in it would depend on how fast the computer is.
+     */
+    private static void waitForArenas(GameTestHelper context) {
+        if (Nightmares.of(server(context)).isClean() || (!isLoading(context, 0) && !isLoading(context, 1))) {
+            return;
+        }
+        try {
+            Thread.sleep(40);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** Whether a part of an arena is there, but not everything. */
+    private static boolean isLoading(GameTestHelper context, int slot) {
+        ServerLevel iram = iram(context);
+        BlockPos middle = Iram.getMiddle(slot);
+        return iram.hasChunk(middle.getX() >> 4, middle.getZ() >> 4)
+                && ChunkPos.rangeClosed(new ChunkPos(middle.offset(-34, 0, -34)), new ChunkPos(middle.offset(34, 0, 34)))
+                .anyMatch(chunk -> !iram.areEntitiesLoaded(chunk.toLong()) || !iram.isPositionEntityTicking(chunk.getMiddleBlockPosition(Iram.FLOOR_Y)));
     }
 
     private static ServerPlayer join(GameTestHelper context, UUID id) {

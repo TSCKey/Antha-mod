@@ -13,8 +13,7 @@ import net.tsckey.dodo.ModContent;
 
 public final class ModEffects {
     /** Al-jathoom comes for whoever sleeps with it (see Nightmares). It does nothing else, and lasts until then. */
-    public static final MobEffect DREAD = new MobEffect(MobEffectCategory.HARMFUL, 0x5B4A9E) {
-    };
+    public static final MobEffect DREAD = new DreadEffect();
 
     private ModEffects() {
     }
@@ -33,5 +32,12 @@ public final class ModEffects {
 
     public static void giveDread(LivingEntity entity) {
         entity.addEffect(new MobEffectInstance(dread(), MobEffectInstance.INFINITE_DURATION, 0, false, false, true));
+    }
+
+    /** Its constructor isn't public in the game. */
+    private static class DreadEffect extends MobEffect {
+        DreadEffect() {
+            super(MobEffectCategory.HARMFUL, 0x5B4A9E);
+        }
     }
 }

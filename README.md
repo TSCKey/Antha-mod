@@ -24,6 +24,6 @@ Get the newest version from the [releases page](https://github.com/TSCKey/Antha-
 |---|---|
 | 1.20.1 | Fabric, Forge |
 | 1.21.1 | Fabric, NeoForge |
-| 26.1.2 | NeoForge, in [its own release](https://github.com/TSCKey/Antha-mod/releases/tag/v1.0.0+26.1.2) |
+| 26.1.2 | NeoForge |
 
 On Fabric you also need [Fabric API](https://modrinth.com/mod/fabric-api). On a server, the server and every player need the mod.

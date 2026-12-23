@@ -76,7 +76,7 @@ public class ArkGameTest {
             context.assertTrue(turned.state().getValue(AnthaSpawnBlock.FACING) == rotation.rotate(Direction.NORTH), "should face the bow");
         }
         context.assertTrue(count(bow, Blocks.NETHER_BRICK_FENCE) > 20 && count(stern, Blocks.NETHER_BRICK_FENCE) > 20, "railing");
-        context.assertTrue(count(bow, Blocks.LADDER) + count(stern, Blocks.LADDER) + count(bow, Blocks.CHAIN) + count(stern, Blocks.CHAIN) == 0, "no way up");
+        context.assertTrue(count(bow, Blocks.LADDER) + count(stern, Blocks.LADDER) + /*? if >=26.1 {*//*count(bow, Blocks.IRON_CHAIN) + count(stern, Blocks.IRON_CHAIN)*//*?} else {*/count(bow, Blocks.CHAIN) + count(stern, Blocks.CHAIN)/*?}*/ == 0, "no way up");
         context.succeed();
     }
 

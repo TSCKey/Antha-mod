@@ -479,7 +479,7 @@ public class Nightmare {
     }
 
     static void sendHome(ServerPlayer player, WayHome home, Outcome outcome) {
-        WayHome.Place place = home.find(player.server);
+        WayHome.Place place = home.find(player.level().getServer());
         player.setDeltaMovement(Vec3.ZERO);
         player.resetFallDistance();
         player.clearFire();
@@ -507,7 +507,7 @@ public class Nightmare {
         if (player.isPassenger()) {
             player.stopRiding();
         }
-        player.teleportTo(world, pos.x, pos.y, pos.z, yaw, 0.0F);
+        player.teleportTo(world, pos.x, pos.y, pos.z, /*? if >=26.1 {*//*java.util.Set.of(), *//*?}*/yaw, 0.0F/*? if >=26.1 {*//*, true*//*?}*/);
         //? if <1.21 {
         /*// This game forgets to tell the player about these again.
         player.onUpdateAbilities();

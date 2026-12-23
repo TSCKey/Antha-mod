@@ -174,11 +174,11 @@ public abstract class BossBodyEntity extends Entity {
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
+    public InteractionResult interact(Player player, InteractionHand hand/*? if >=26.1 {*//*, Vec3 location*//*?}*/) {
         if (absorb(player, hand)) {
-            return InteractionResult.sidedSuccess(level().isClientSide);
+            return InteractionResult.sidedSuccess(level().isClientSide());
         }
-        if (isLying() && !isAbsorbed() && !level().isClientSide && hand == InteractionHand.MAIN_HAND && !player.getOffhandItem().is(getAbsorber())) {
+        if (isLying() && !isAbsorbed() && !level().isClientSide() && hand == InteractionHand.MAIN_HAND && !player.getOffhandItem().is(getAbsorber())) {
             player.displayClientMessage(getHint(), true);
         }
         return InteractionResult.PASS;
@@ -190,7 +190,7 @@ public abstract class BossBodyEntity extends Entity {
         if (!isLying() || isAbsorbed() || isRemoved() || !stack.is(getAbsorber())) {
             return false;
         }
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             entityData.set(STAFF, stack.copy());
             player.setItemInHand(hand, ItemStack.EMPTY);
             playSound(SoundEvents.BEACON_ACTIVATE, 2.0F, 0.6F);
@@ -303,12 +303,23 @@ public abstract class BossBodyEntity extends Entity {
         return false;
     }
 
+    //? if >=26.1 {
+    /*@Override
+    public boolean hurtServer(ServerLevel world, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return false;
+    }
+    *///?}
+
     @Override
     protected void addAdditionalSaveData(CompoundTag nbt) {
         nbt.putBoolean("Lying", isLying());
         nbt.putInt("AbsorbTicks", absorbTicks);
         if (isAbsorbed()) {
+            //? if >=26.1 {
+            /*nbt.store("Staff", ItemStack.CODEC, registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), getStaff());
+            *///?} else {
             nbt.put("Staff", getStaff().save(/*? if >=1.21 {*/registryAccess()/*?} else {*//*new CompoundTag()*//*?}*/));
+            //?}
         }
     }
 
@@ -317,7 +328,11 @@ public abstract class BossBodyEntity extends Entity {
         entityData.set(LYING, nbt.getBoolean("Lying"));
         absorbTicks = nbt.getInt("AbsorbTicks");
         if (nbt.contains("Staff")) {
+            //? if >=26.1 {
+            /*entityData.set(STAFF, nbt.read("Staff", ItemStack.CODEC, registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE)).orElse(ItemStack.EMPTY));
+            *///?} else {
             entityData.set(STAFF, ItemStack./*? if >=1.21 {*/parseOptional(registryAccess(), /*?} else {*//*of(*//*?}*/nbt.getCompound("Staff")));
+            //?}
         }
     }
 

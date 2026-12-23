@@ -24,7 +24,9 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
+//? if <26.1 {
 import net.minecraft.world.level.GameRules;
+//?}
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -66,7 +68,7 @@ public class ClientCheck {
     ServerPlayer sp() { return server().getPlayerList().getPlayers().get(0); }
     void cmd(String c) { server().execute(() -> server().getCommands().performPrefixedCommand(server().createCommandSourceStack(), c)); }
     void on(Runnable r) { server().execute(() -> { try { r.run(); } catch (Throwable t) { LOG.error("server step", t); } }); }
-    void shot(String n) { Screenshot.grab(mc.gameDirectory, n + ".png", mc.getMainRenderTarget(), t -> {}); LOG.info("shot {}", n); }
+    void shot(String n) { Screenshot.grab(mc.gameDirectory, n + ".png", mc.getMainRenderTarget(), /*? if >=26.1 {*//*1, *//*?}*/t -> {}); LOG.info("shot {}", n); }
     AnthaEntity antha() { if (mc.level == null) return null; for (Entity e : mc.level.entitiesForRendering()) if (e instanceof AnthaEntity a) return a; return null; }
     AnthaEntity serverAntha() { for (Entity e : world().getAllEntities()) if (e instanceof AnthaEntity a && a.isAlive()) return a; return null; }
     long count(Class<?> c) { long n = 0; for (Entity e : mc.level.entitiesForRendering()) if (c.isInstance(e)) n++; return n; }
@@ -86,7 +88,7 @@ public class ClientCheck {
                 started = true; ignoreInput(); mc.options.pauseOnLostFocus = false; mc.options.renderDistance().set(12);
                 switch (SCENARIO) { case "fight" -> plan(); case "entrance", "entrance_night", "eye" -> entrance(); case "looks" -> looks(); case "ark" -> arkLooks(); case "staff" -> staff(); case "staffs", "staff_nasnas" -> staffs(); case "abilities" -> abilities(); case "slayed" -> slayed(); case "kalkabot" -> kalkabot(); case "nests" -> nests(); case "miraj", "miraj_fight", "miraj_remains" -> miraj(); case "iram" -> iram(); case "iram_more" -> iramMore(); case "nasnas", "nasnas_last" -> nasnas(); case "ending", "ending_heart" -> ending(); default -> throw new IllegalArgumentException("No such check: " + SCENARIO); }
                 String name = worldName = "check" + System.currentTimeMillis();
-                mc.createWorldOpenFlows().createFreshLevel(name, new LevelSettings(name, GameType.SPECTATOR, false, Difficulty.HARD, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+                mc.createWorldOpenFlows().createFreshLevel(name, new LevelSettings(name, GameType.SPECTATOR, /*? if >=26.1 {*//*new LevelSettings.DifficultySettings(Difficulty.HARD, false, false), true, *//*?} else {*/false, Difficulty.HARD, true, new GameRules(), /*?}*/WorldDataConfiguration.DEFAULT),
                         new WorldOptions(20261216L, true, false), WorldPresets::createNormalWorldDimensions/*? if >=1.21 {*/, mc.screen/*?}*/);
             }
             return;
@@ -121,7 +123,7 @@ public class ClientCheck {
     }
 
     void ignoreInput() {
-        long w = mc.getWindow().getWindow();
+        long w = mc.getWindow()./*? if >=26.1 {*//*handle()*//*?} else {*/getWindow()/*?}*/;
         org.lwjgl.glfw.GLFW.glfwSetKeyCallback(w, null); org.lwjgl.glfw.GLFW.glfwSetCharModsCallback(w, null);
         org.lwjgl.glfw.GLFW.glfwSetMouseButtonCallback(w, null); org.lwjgl.glfw.GLFW.glfwSetScrollCallback(w, null);
         org.lwjgl.glfw.GLFW.glfwSetCursorPosCallback(w, null);

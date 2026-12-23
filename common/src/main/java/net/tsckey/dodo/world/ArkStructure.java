@@ -26,7 +26,7 @@ public class ArkStructure extends Structure implements ProtectedStructure {
             settingsCodec(instance),
             ResourceLocation.CODEC.fieldOf("bow").forGetter(structure -> structure.bow),
             ResourceLocation.CODEC.fieldOf("stern").forGetter(structure -> structure.stern),
-            IntProvider.codec(0, 256).fieldOf("clearance").forGetter(structure -> structure.clearance)
+            /*? if >=26.1 {*//*net.minecraft.util.valueproviders.IntProviders*//*?} else {*/IntProvider/*?}*/.codec(0, 256).fieldOf("clearance").forGetter(structure -> structure.clearance)
     ).apply(instance, ArkStructure::new));
 
     /** Measuring the ground is slow, so it is done every few blocks under the hull. */

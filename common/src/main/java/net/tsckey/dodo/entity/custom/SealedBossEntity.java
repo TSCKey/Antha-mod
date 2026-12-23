@@ -82,9 +82,11 @@ public abstract class SealedBossEntity extends AnthaEntity {
         }
     }
 
-    /** Peaceful only puts him back to sleep. */
+    // Peaceful only puts him back to sleep. Newer versions ask for the entity's type instead, see ModEntities.
+    //? if <26.1 {
     @Override
     protected boolean shouldDespawnInPeaceful() {
         return false;
     }
+    //?}
 }

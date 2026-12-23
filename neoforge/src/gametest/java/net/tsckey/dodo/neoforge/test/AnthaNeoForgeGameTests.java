@@ -8,6 +8,6 @@ import net.tsckey.dodo.test.AnthaGameTests;
 @Mod("antha_gametest")
 public class AnthaNeoForgeGameTests {
     public AnthaNeoForgeGameTests(IEventBus modBus) {
-        modBus.addListener((RegisterGameTestsEvent event) -> event.register(AnthaGameTests.class));
+        modBus.addListener((RegisterGameTestsEvent event) -> /*? if >=26.1 {*//*AnthaGameTests.register(event)*//*?} else {*/event.register(AnthaGameTests.class)/*?}*/);
     }
 }

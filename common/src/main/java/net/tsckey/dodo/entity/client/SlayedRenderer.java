@@ -73,7 +73,7 @@ public class SlayedRenderer extends MobRenderer<SlayedEntity, SlayedModel> {
         if (slayed.isDeadOrDying() || slayed.isInvisible()) {
             return;
         }
-        float time = slayed.getAnimation(slayed.getAction()).getAccumulatedTime() / MILLIS_PER_TICK;
+        float time = /*? if >=26.1 {*//*net.tsckey.dodo.client.compat.KeyframeAnimations.getMillis(slayed.getAnimation(slayed.getAction()), slayed.tickCount + tickDelta)*//*?} else {*/slayed.getAnimation(slayed.getAction()).getAccumulatedTime()/*?}*/ / MILLIS_PER_TICK;
         switch (slayed.getAction()) {
             case CHAINED -> drawBonds(slayed, tickDelta, matrices, vertexConsumers, light);
             case BREAK_FREE -> {

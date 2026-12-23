@@ -9,14 +9,35 @@ version = "${sc.properties["mod.version"]}+${sc.current.version}-neoforge"
 group = sc.properties["mod.group"]
 base.archivesName = sc.properties["mod.id"]
 
+if (sc.current.parsed >= "26.1") apply(from = rootProject.file("gradle/data-26.1.gradle.kts"))
+
 sourceSets {
     main {
         java.srcDir(common.sourceSets["main"].java)
         resources.srcDir(common.sourceSets["main"].resources)
     }
+    // Files in src/modern replace those of the same name where Minecraft's drawing code has nothing in common with the old one.
+    if (sc.current.parsed >= "26.1") {
+        val modern = rootProject.file("common/src/modern/java")
+        val replaced = modern.walk().filter { it.isFile }.map { it.relativeTo(modern).invariantSeparatorsPath }.toSet() +
+                listOf("GameRulesInvoker", "BooleanRuleInvoker", "client/LevelRendererMixin").map { "net/tsckey/dodo/mixin/$it.java" }
+        fun PatternFilterable.leaveOutReplaced() {
+            exclude { it.relativePath.pathString in replaced && !it.file.startsWith(modern) }
+            // JSON models can shine in the dark there.
+            exclude("net/tsckey/dodo/neoforge/client/HauntedBlockModel.java")
+        }
+        main {
+            java.srcDir(rootProject.file("neoforge/src/modern/java"))
+            java.leaveOutReplaced()
+        }
+        tasks.withType<Jar>().matching { it.name == "sourcesJar" }.configureEach { leaveOutReplaced() }
+    }
     // Developer tools that never ship: the in-world tests and the scripted client.
     for (tool in listOf("gametest", "clientCheck")) register(tool) {
         java.srcDir(common.sourceSets[tool].java)
+        if (sc.current.parsed >= "26.1" && tool == "gametest") {
+            java.srcDir(rootProject.file("common/src/modern/gametest"))
+        }
         resources.srcDir(common.sourceSets[tool].resources)
         compileClasspath += main.get().run { compileClasspath + output }
         runtimeClasspath += main.get().run { runtimeClasspath + output }
@@ -78,6 +99,11 @@ tasks {
             "refmap" to "",
         )
         inputs.properties(values)
+        if (sc.current.parsed >= "26.1") filesMatching("antha.mixins.json") {
+            val removed = Regex("\\s*\"(GameRulesInvoker|BooleanRuleInvoker|client\\.LevelRendererMixin)\",")
+            val added = listOf("ItemInHandLayerMixin", "ItemLayerAccessor", "ItemStateAccessor", "LivingEntityRenderStateMixin")
+            filter { line -> if (removed.matches(line)) "" else line.replace("\"client\": [", "\"client\": [" + added.joinToString("") { "\"client.$it\", " }) }
+        }
         filesMatching(listOf("META-INF/neoforge.mods.toml", "*.mixins.json")) { expand(values) }
     }
 

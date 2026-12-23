@@ -14,7 +14,7 @@ public final class ModGameRules {
     }
 
     /** Loading this class adds the rules. It has to happen before a world is opened, and may be asked for more than once. */
-    static void register() {
+    static void register(ModContent.Registrar registrar) {
     }
 
     public static boolean punishesCreative(Level world) {

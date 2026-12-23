@@ -343,7 +343,7 @@ public class NasnasEntity extends AnthaEntity {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!level().isClientSide || isDeadOrDying() || getAction() == AnthaAction.HIDDEN) {
+        if (!level().isClientSide() || isDeadOrDying() || getAction() == AnthaAction.HIDDEN) {
             return;
         }
         if (getAction() == AnthaAction.SUNK) {
@@ -362,10 +362,10 @@ public class NasnasEntity extends AnthaEntity {
     }
 
     /** His arm can be on the screen while he isn't. */
-    @Override
+    /*? if >=26.1 {*//**//*?} else {*/@Override/*?}*/
     public AABB getBoundingBoxForCulling() {
         Entity prey = getPrey();
-        AABB box = super.getBoundingBoxForCulling().inflate(3.0);
+        AABB box = /*? if >=26.1 {*//*getBoundingBox()*//*?} else {*/super.getBoundingBoxForCulling()/*?}*/.inflate(3.0);
         return prey == null ? box : box.minmax(prey.getBoundingBox());
     }
 

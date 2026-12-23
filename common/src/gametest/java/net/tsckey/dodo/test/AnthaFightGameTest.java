@@ -33,7 +33,9 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+//? if <26.1 {
 import net.minecraft.world.entity.projectile.ThrownPotion;
+//?}
 import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -82,7 +84,7 @@ public class AnthaFightGameTest {
 
     static void punishCreative(GameTestHelper context, boolean punish) {
         MinecraftServer server = context.getLevel().getServer();
-        server.getGameRules().getRule(ModGameRules.PUNISH_CREATIVE).set(punish, server);
+        /*? if >=26.1 {*//*server.getGameRules().set(ModGameRules.PUNISH_CREATIVE, punish, server);*//*?} else {*/server.getGameRules().getRule(ModGameRules.PUNISH_CREATIVE).set(punish, server);/*?}*/
     }
 
     private static void clear(GameTestHelper context) {
@@ -135,7 +137,7 @@ public class AnthaFightGameTest {
                 sources.arrow(new Arrow(EntityType.ARROW, world), player),
                 sources.trident(new ThrownTrident(EntityType.TRIDENT, world), player),
                 sources.fireworks(new FireworkRocketEntity(EntityType.FIREWORK_ROCKET, world), player),
-                sources.indirectMagic(new ThrownPotion(EntityType.POTION, world), player),
+                sources.indirectMagic(/*? if >=26.1 {*//*new net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion(EntityType.SPLASH_POTION*//*?} else {*/new ThrownPotion(EntityType.POTION/*?}*/, world), player),
                 ModDamageTypes.ofStaff(world, ModDamageTypes.STAFF_EXPLOSION, new AnthaStaffProjectileEntity(ModEntities.Antha_Staff, world), player));
         float health = boss.getHealth();
         for (DamageSource source : ranged) {
@@ -149,7 +151,7 @@ public class AnthaFightGameTest {
     /** Blocks an attack with a shield, which should then be on cooldown. */
     static void checkShield(GameTestHelper context, AnthaEntity boss, ServerPlayer player, ResourceKey<DamageType> attack) {
         player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
-        player.getCooldowns().removeCooldown(Items.SHIELD);
+        player.getCooldowns().removeCooldown(/*? if >=26.1 {*//*player.getCooldowns().getCooldownGroup(new ItemStack(Items.SHIELD))*//*?} else {*/Items.SHIELD/*?}*/);
         player.lookAt(EntityAnchorArgument.Anchor.EYES, boss.position().add(0, 1.5, 0));
         player.invulnerableTime = 0;
         player.startUsingItem(InteractionHand.OFF_HAND);
@@ -621,9 +623,13 @@ public class AnthaFightGameTest {
         AnthaEntity antha = summonLanded(context);
         antha.setHealth(50);
         context.runAtTickTime(10, () -> {
+            //? if >=26.1 {
+            /*CompoundTag nbt = Modern.saveWithId(antha);
+            *///?} else {
             CompoundTag nbt = new CompoundTag();
             antha.save(nbt);
-            AnthaEntity loaded = (AnthaEntity) EntityType.loadEntityRecursive(nbt, context.getLevel(), entity -> entity);
+            //?}
+            AnthaEntity loaded = (AnthaEntity) EntityType.loadEntityRecursive(nbt, context.getLevel(), /*? if >=26.1 {*//*net.minecraft.world.entity.EntitySpawnReason.LOAD, *//*?}*/entity -> entity);
             near(context, antha.getHealth(), loaded.getHealth(), 0, "health");
             context.assertTrue(loaded.getFight().getPhase() == 3, "phase");
             context.assertTrue(context.absolutePos(HOME).equals(loaded.getFight().getHome()), "home");

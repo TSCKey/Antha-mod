@@ -33,7 +33,7 @@ public class EyeOfAnthaEntity extends EyeOfEnder {
         eye.setPos(x, y, z);
         eye.setItem(stack);
         eye.signalTo(target);
-        eye.breaks = world.random.nextInt(BREAK_CHANCE) == 0;
+        eye.breaks = world.getRandom().nextInt(BREAK_CHANCE) == 0;
         world.addFreshEntity(eye);
         return eye;
     }
@@ -42,9 +42,9 @@ public class EyeOfAnthaEntity extends EyeOfEnder {
         this.breaks = breaks;
     }
 
-    @Override
+    /*? if <26.1 {*/@Override/*?}*/
     public void signalTo(BlockPos target) {
-        super.signalTo(target);
+        super.signalTo(/*? if >=26.1 {*//*net.minecraft.world.phys.Vec3.atLowerCornerOf(target)*//*?} else {*/target/*?}*/);
         boolean overhead = Math.hypot(target.getX() - getX(), target.getZ() - getZ()) <= 12
                 && target.getY() - getY() > 8;
         climbTo = overhead ? target.getY() : Double.NEGATIVE_INFINITY;
@@ -56,7 +56,7 @@ public class EyeOfAnthaEntity extends EyeOfEnder {
             endFlight(world);
         } else {
             super.tick();
-            if (!level().isClientSide && getY() < climbTo) {
+            if (!level().isClientSide() && getY() < climbTo) {
                 setDeltaMovement(getDeltaMovement().x, CLIMB_SPEED, getDeltaMovement().z);
             }
         }
@@ -65,7 +65,7 @@ public class EyeOfAnthaEntity extends EyeOfEnder {
     private void endFlight(ServerLevel world) {
         playSound(SoundEvents.ENDER_EYE_DEATH, 1.0F, 1.0F);
         if (breaks) {
-            world.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, getItem()), getX(), getY(), getZ(), 12, 0.1, 0.1, 0.1, 0.1);
+            world.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, /*? if >=26.1 {*//*net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(getItem())*//*?} else {*/getItem()/*?}*/), getX(), getY(), getZ(), 12, 0.1, 0.1, 0.1, 0.1);
         } else {
             world.addFreshEntity(new ItemEntity(world, getX(), getY(), getZ(), getItem()));
         }

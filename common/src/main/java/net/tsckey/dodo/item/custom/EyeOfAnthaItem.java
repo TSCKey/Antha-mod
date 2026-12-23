@@ -66,7 +66,7 @@ public class EyeOfAnthaItem extends Item {
         EyeOfAnthaEntity eye = EyeOfAnthaEntity.launch(serverWorld, user.getX(), user.getY(0.5), user.getZ(), stack, ark);
         world.gameEvent(GameEvent.PROJECTILE_SHOOT, eye.position(), GameEvent.Context.of(user));
         world.playSound(null, user.getX(), user.getY(), user.getZ(), SoundEvents.ENDER_EYE_LAUNCH, SoundSource.NEUTRAL,
-                1.0F, Mth.lerp(world.random.nextFloat(), 0.33F, 0.5F));
+                1.0F, Mth.lerp(world.getRandom().nextFloat(), 0.33F, 0.5F));
         if (!user.getAbilities().instabuild) {
             stack.shrink(1);
         }
@@ -78,8 +78,8 @@ public class EyeOfAnthaItem extends Item {
     /** Just above the spawn block of the nearest ark. The game itself only gives a corner at y 0, far below the ark. */
     @Nullable
     public static BlockPos findArk(ServerLevel world, BlockPos from) {
-        Optional<HolderSet.Named<Structure>> arks = world.registryAccess().registryOrThrow(Registries.STRUCTURE).getTag(LOCATED);
-        if (arks.isEmpty() || !world.getServer().getWorldData().worldGenOptions().generateStructures()) {
+        Optional<HolderSet.Named<Structure>> arks = world.registryAccess().registryOrThrow(Registries.STRUCTURE)./*? if >=26.1 {*//*get*//*?} else {*/getTag/*?}*/(LOCATED);
+        if (arks.isEmpty() || !world.getServer()./*? if >=26.1 {*//*getWorldGenSettings().options()*//*?} else {*/getWorldData().worldGenOptions()/*?}*/.generateStructures()) {
             return null;
         }
         Pair<BlockPos, Holder<Structure>> found = world.getChunkSource().getGenerator()

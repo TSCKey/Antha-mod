@@ -33,7 +33,7 @@ public abstract class HeartItemEntityMixin extends Entity {
         }
         if (Iram.is(level())) {
             setUnlimitedLifetime();
-        } else if (!level().isClientSide) {
+        } else if (!level().isClientSide()) {
             discard();
             info.cancel();
         }

@@ -2,12 +2,14 @@ package net.tsckey.dodo.item.custom;
 
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
+//? if <26.1 {
 import net.minecraft.world.item.Tier;
+//?}
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Block;
 import net.tsckey.dodo.item.ModItems;
 
-public enum AnthaToolMaterial implements Tier {
+public enum AnthaToolMaterial /*? if <26.1 {*/implements Tier/*?}*/ {
     BASIC(367, 10.0F, 15),
     SLAYED(700, 12.0F, 15),
     KALKABOT(1100, 14.0F, 15),
@@ -24,6 +26,13 @@ public enum AnthaToolMaterial implements Tier {
         this.enchantability = enchantability;
     }
 
+    //? if >=26.1 {
+    /*// The damage is added to the player's base damage of 1. What repairs it is set with the item.
+    public net.minecraft.world.item.ToolMaterial asToolMaterial() {
+        return new net.minecraft.world.item.ToolMaterial(BlockTags.INCORRECT_FOR_WOODEN_TOOL, durability, 1.0F, attackDamage, enchantability,
+                net.minecraft.tags.ItemTags.WOODEN_TOOL_MATERIALS);
+    }
+    *///?} else {
     @Override
     public int getUses() {
         return durability;
@@ -61,4 +70,5 @@ public enum AnthaToolMaterial implements Tier {
     public Ingredient getRepairIngredient() {
         return Ingredient.of(ModItems.Antha_Head);
     }
+    //?}
 }

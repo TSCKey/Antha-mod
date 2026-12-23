@@ -19,12 +19,12 @@ import java.util.function.BiFunction;
 public class NeoForgePlatform implements AnthaPlatform {
     @Override
     public <T extends Entity> EntityType<T> build(String name, EntityType.Builder<T> type) {
-        return type.build(Antha.id(name).toString());
+        return type.build(/*? if >=26.1 {*//*net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, Antha.id(name))*//*?} else {*/Antha.id(name).toString()/*?}*/);
     }
 
     @Override
     public <T extends BlockEntity> BlockEntityType<T> blockEntity(BiFunction<BlockPos, BlockState, T> factory, Block... blocks) {
-        return BlockEntityType.Builder.of(factory::apply, blocks).build(null);
+        return /*? if >=26.1 {*//*new BlockEntityType<>(factory::apply, blocks)*//*?} else {*/BlockEntityType.Builder.of(factory::apply, blocks).build(null)/*?}*/;
     }
 
     @Override

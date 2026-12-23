@@ -30,7 +30,7 @@ public class BossSealBlock extends Block implements EntityBlock {
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != ModBlocks.BOSS_SEAL_ENTITY) {
+        if (level.isClientSide() || type != ModBlocks.BOSS_SEAL_ENTITY) {
             return null;
         }
         return (world, pos, current, seal) -> ((BossSealBlockEntity) seal).tick((ServerLevel) world);

@@ -104,8 +104,13 @@ public class MirajDiveGoal extends MirajGoal {
     private void turnAway(ServerPlayer player) {
         Vec3 away = player.position().subtract(miraj.position());
         float yaw = (float) Math.toDegrees(Math.atan2(-away.x, away.z));
+        //? if >=26.1 {
+        /*player.connection.teleport(new net.minecraft.world.entity.PositionMoveRotation(Vec3.ZERO, Vec3.ZERO, yaw, 0.0F),
+                EnumSet.of(Relative.X, Relative.Y, Relative.Z, Relative.X_ROT, Relative.DELTA_X, Relative.DELTA_Y, Relative.DELTA_Z));
+        *///?} else {
         player.connection.teleport(player.getX(), player.getY(), player.getZ(), yaw, player.getXRot(),
                 EnumSet.of(RelativeMovement.X, RelativeMovement.Y, RelativeMovement.Z, RelativeMovement.X_ROT));
+        //?}
     }
 
     /** To another rib. Without any he jumps straight up. */

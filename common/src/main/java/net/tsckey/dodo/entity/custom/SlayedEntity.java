@@ -178,7 +178,7 @@ public class SlayedEntity extends SealedBossEntity {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!level().isClientSide || isDeadOrDying()) {
+        if (!level().isClientSide() || isDeadOrDying()) {
             return;
         }
         boolean chained = getAction() == AnthaAction.CHAINED;

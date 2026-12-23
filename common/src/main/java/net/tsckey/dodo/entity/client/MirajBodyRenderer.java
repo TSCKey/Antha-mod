@@ -30,7 +30,6 @@ public class MirajBodyRenderer extends EntityRenderer<MirajBodyEntity> {
 
     private final MirajModel model;
     private final ItemRenderer items;
-    private final ItemStack reward = new ItemStack(ModItems.Miraj_Staff);
 
     public MirajBodyRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -171,7 +170,7 @@ public class MirajBodyRenderer extends EntityRenderer<MirajBodyEntity> {
         // Wide at first, then it closes around the staff.
         float width = there * (1.0F + Mth.sin(there * Mth.PI) * 0.8F);
         matrices.scale(width, there, width);
-        StaffPieces.draw(items, reward, piece, matrices, vertexConsumers, body.level());
+        StaffPieces.draw(items, new ItemStack(ModItems.Miraj_Staff), piece, matrices, vertexConsumers, body.level());
         matrices.popPose();
     }
 }

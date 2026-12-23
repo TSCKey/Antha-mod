@@ -31,6 +31,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 //? if <26.1 {
@@ -92,6 +93,7 @@ public class AnthaFightGameTest {
         List<Entity> leftovers = new ArrayList<>();
         leftovers.addAll(anthas(context));
         leftovers.addAll(goats(context));
+        leftovers.addAll(heads(context));
         leftovers.forEach(Entity::discard);
         PlayerList players = context.getLevel().getServer().getPlayerList();
         List.copyOf(players.getPlayers()).forEach(players::remove);
@@ -171,6 +173,12 @@ public class AnthaFightGameTest {
 
     private static List<? extends AnthaGoatEntity> goats(GameTestHelper context) {
         return context.getLevel().getEntities(ModEntities.ANTHA_GOAT, Entity::isAlive);
+    }
+
+    /** Dropped ones near the arena. Another test's arena can be close enough to count too. */
+    private static List<ItemEntity> heads(GameTestHelper context) {
+        return context.getLevel().getEntities(EntityType.ITEM, new AABB(context.absolutePos(HOME)).inflate(20),
+                item -> item.getItem().is(ModItems.Antha_Head));
     }
 
     private static AnthaEntity summon(GameTestHelper context) {
@@ -589,8 +597,7 @@ public class AnthaFightGameTest {
         context.runAtTickTime(5, () -> antha.hurt(context.getLevel().damageSources().playerAttack(player), 1000));
         context.runAtTickTime(40, () -> {
             context.assertTrue(anthas(context).isEmpty(), "should be dead");
-            int heads = context.getLevel().getEntities(EntityType.ITEM, new AABB(context.absolutePos(HOME)).inflate(20),
-                    item -> item.getItem().is(ModItems.Antha_Head)).stream().mapToInt(item -> item.getItem().getCount()).sum();
+            int heads = heads(context).stream().mapToInt(item -> item.getItem().getCount()).sum();
             int held = player.getInventory().countItem(ModItems.Antha_Head);
             context.assertTrue(heads + held == 1, "expected one head, got " + (heads + held));
             context.assertFalse(AnthaEntity.isActiveAt(context.getLevel(), context.absolutePos(HOME)), "should be summonable again");

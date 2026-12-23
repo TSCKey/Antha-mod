@@ -84,7 +84,7 @@ public class JathoomEntity extends Entity {
     public void tick() {
         super.tick();
         sceneTicks++;
-        if (!level().isClientSide && (victim == null || victim.isRemoved() || victim.hasDisconnected())) {
+        if (!level().isClientSide() && (victim == null || victim.isRemoved() || victim.hasDisconnected())) {
             discard();
         }
     }
@@ -109,10 +109,17 @@ public class JathoomEntity extends Entity {
         return entityData.get(SKIPPABLE);
     }
 
+    //? if >=26.1 {
+    /*@Override
+    public boolean hurtServer(ServerLevel world, DamageSource source, float amount) {
+        return false;
+    }
+    *///?} else {
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
         return true;
     }
+    //?}
 
     @Override
     public PushReaction getPistonPushReaction() {

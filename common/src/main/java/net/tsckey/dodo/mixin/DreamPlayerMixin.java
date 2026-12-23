@@ -3,6 +3,12 @@ package net.tsckey.dodo.mixin;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+//? if >=26.1 {
+/*import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.tsckey.dodo.platform.SaveData;
+*///?}
 import net.tsckey.dodo.iram.Dream;
 import net.tsckey.dodo.iram.Nightmares;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,12 +31,22 @@ public abstract class DreamPlayerMixin implements Dream.Dreamer {
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
+    //? if >=26.1 {
+    /*private void antha$saveDream(ValueOutput output, CallbackInfo info) {
+        CompoundTag nbt = SaveData.of(output);
+    *///?} else {
     private void antha$saveDream(CompoundTag nbt, CallbackInfo info) {
+    //?}
         nbt.put(ANTHA_KEY, antha$dream.toNbt());
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
+    //? if >=26.1 {
+    /*private void antha$readDream(ValueInput input, CallbackInfo info) {
+        CompoundTag nbt = SaveData.of(input);
+    *///?} else {
     private void antha$readDream(CompoundTag nbt, CallbackInfo info) {
+    //?}
         antha$dream.readNbt(nbt.getCompound(ANTHA_KEY));
     }
 
@@ -51,8 +67,8 @@ public abstract class DreamPlayerMixin implements Dream.Dreamer {
         }
     }
 
-    @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
-    private void antha$protect(DamageSource source, float amount, CallbackInfoReturnable<Boolean> info) {
+    @Inject(method = /*? if >=26.1 {*//*"hurtServer"*//*?} else {*/"hurt"/*?}*/, at = @At("HEAD"), cancellable = true)
+    private void antha$protect(/*? if >=26.1 {*//*ServerLevel world, *//*?}*/DamageSource source, float amount, CallbackInfoReturnable<Boolean> info) {
         if (Nightmares.protects((ServerPlayer) (Object) this)) {
             info.setReturnValue(false);
         }

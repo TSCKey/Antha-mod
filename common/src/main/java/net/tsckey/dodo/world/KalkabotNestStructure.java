@@ -49,11 +49,11 @@ public class KalkabotNestStructure extends Structure {
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
-        Structure city = context.registryAccess().registryOrThrow(Registries.STRUCTURE).get(BuiltinStructures.ANCIENT_CITY);
+        Structure city = context.registryAccess().registryOrThrow(Registries.STRUCTURE)./*? if >=26.1 {*//*getValue*//*?} else {*/get/*?}*/(BuiltinStructures.ANCIENT_CITY);
         if (city == null) {
             return Optional.empty();
         }
-        StructureStart start = city.generate(context.registryAccess(), context.chunkGenerator(), context.biomeSource(), context.randomState(),
+        StructureStart start = city.generate(/*? if >=26.1 {*//*context.registryAccess().lookupOrThrow(Registries.STRUCTURE).wrapAsHolder(city), net.minecraft.world.level.Level.OVERWORLD, *//*?}*/context.registryAccess(), context.chunkGenerator(), context.biomeSource(), context.randomState(),
                 context.structureTemplateManager(), context.seed(), context.chunkPos(), 0, context.heightAccessor(), city.biomes()::contains);
         if (!start.isValid()) {
             return Optional.empty();

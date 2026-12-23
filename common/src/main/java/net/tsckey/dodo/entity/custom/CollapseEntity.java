@@ -151,10 +151,17 @@ public class CollapseEntity extends Entity {
         }
     }
 
+    //? if >=26.1 {
+    /*@Override
+    public boolean hurtServer(ServerLevel world, DamageSource source, float amount) {
+        return false;
+    }
+    *///?} else {
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
         return true;
     }
+    //?}
 
     @Override
     public PushReaction getPistonPushReaction() {

@@ -34,7 +34,15 @@ public final class Iram {
     /** Facing the gate. */
     static final float LANDING_YAW = 180.0F;
 
+    //? if >=26.1 {
+    /*private static final TicketType TICKET = new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION | TicketType.FLAG_KEEP_DIMENSION_ACTIVE);
+
+    public static void register(net.tsckey.dodo.ModContent.Registrar registrar) {
+        registrar.register(net.minecraft.core.registries.BuiltInRegistries.TICKET_TYPE, net.tsckey.dodo.Antha.id("iram"), TICKET);
+    }
+    *///?} else {
     private static final TicketType<ChunkPos> TICKET = TicketType.create("antha_iram", (a, b) -> Long.compare(a.toLong(), b.toLong()));
+    //?}
     /** Enough for everything in the arena to move. */
     private static final int TICKET_DISTANCE = 6;
 
@@ -67,9 +75,9 @@ public final class Iram {
     static void keepLoaded(ServerLevel world, int slot, boolean loaded) {
         ChunkPos middle = new ChunkPos(getMiddle(slot));
         if (loaded) {
-            world.getChunkSource().addRegionTicket(TICKET, middle, TICKET_DISTANCE, middle);
+            world.getChunkSource()./*? if >=26.1 {*//*addTicketWithRadius(TICKET, middle, TICKET_DISTANCE)*//*?} else {*/addRegionTicket(TICKET, middle, TICKET_DISTANCE, middle)/*?}*/;
         } else {
-            world.getChunkSource().removeRegionTicket(TICKET, middle, TICKET_DISTANCE, middle);
+            world.getChunkSource()./*? if >=26.1 {*//*removeTicketWithRadius(TICKET, middle, TICKET_DISTANCE)*//*?} else {*/removeRegionTicket(TICKET, middle, TICKET_DISTANCE, middle)/*?}*/;
         }
     }
 

@@ -48,7 +48,7 @@ public class ModEntities {
 
     public static final EntityType<AnthaEntity> ANTHA =
             AnthaPlatform.INSTANCE.build("antha", EntityType.Builder.<AnthaEntity>of(AnthaEntity::new, MobCategory.MONSTER)
-                    .sized(0.95F, 2.6F)/*? if >=1.21 {*/.eyeHeight(ANTHA_EYE_HEIGHT)/*?}*/.fireImmune().clientTrackingRange(10));
+                    .sized(0.95F, 2.6F)/*? if >=1.21 {*/.eyeHeight(ANTHA_EYE_HEIGHT)/*?}*/.fireImmune().clientTrackingRange(10)/*? if >=26.1 {*//*.notInPeaceful()*//*?}*/);
 
     public static final EntityType<AnthaGoatEntity> ANTHA_GOAT =
             AnthaPlatform.INSTANCE.build("antha_goat", EntityType.Builder.<AnthaGoatEntity>of(AnthaGoatEntity::new, MobCategory.MONSTER)
@@ -77,7 +77,7 @@ public class ModEntities {
 
     public static final EntityType<KalkabotSpawnEntity> KALKABOT_SPAWN =
             AnthaPlatform.INSTANCE.build("kalkabot_spawn", EntityType.Builder.<KalkabotSpawnEntity>of(KalkabotSpawnEntity::new, MobCategory.MONSTER)
-                    .sized(0.8F, 0.6F)/*? if >=1.21 {*/.eyeHeight(0.4F)/*?}*/.clientTrackingRange(8));
+                    .sized(0.8F, 0.6F)/*? if >=1.21 {*/.eyeHeight(0.4F)/*?}*/.clientTrackingRange(8)/*? if >=26.1 {*//*.notInPeaceful()*//*?}*/);
 
     public static final EntityType<ToxinEntity> TOXIN =
             AnthaPlatform.INSTANCE.build("kalkabot_toxin", EntityType.Builder.<ToxinEntity>of(ToxinEntity::new, MobCategory.MISC)
@@ -96,11 +96,11 @@ public class ModEntities {
     /** Never saved: a fight doesn't survive the game being closed (see Nightmares). */
     public static final EntityType<NasnasEntity> NASNAS =
             AnthaPlatform.INSTANCE.build("nasnas", EntityType.Builder.<NasnasEntity>of(NasnasEntity::new, MobCategory.MONSTER)
-                    .sized(NasnasEntity.WIDTH, NasnasEntity.HEIGHT)/*? if >=1.21 {*/.eyeHeight(ANTHA_EYE_HEIGHT)/*?}*/.fireImmune().noSave().clientTrackingRange(10));
+                    .sized(NasnasEntity.WIDTH, NasnasEntity.HEIGHT)/*? if >=1.21 {*/.eyeHeight(ANTHA_EYE_HEIGHT)/*?}*/.fireImmune().noSave().clientTrackingRange(10)/*? if >=26.1 {*//*.notInPeaceful()*//*?}*/);
 
     public static final EntityType<NasnasShadowEntity> NASNAS_SHADOW =
             AnthaPlatform.INSTANCE.build("nasnas_shadow", EntityType.Builder.<NasnasShadowEntity>of(NasnasShadowEntity::new, MobCategory.MONSTER)
-                    .sized(NasnasEntity.WIDTH, NasnasEntity.HEIGHT).fireImmune().noSave().noSummon().clientTrackingRange(10));
+                    .sized(NasnasEntity.WIDTH, NasnasEntity.HEIGHT).fireImmune().noSave().noSummon().clientTrackingRange(10)/*? if >=26.1 {*//*.notInPeaceful()*//*?}*/);
 
     public static final EntityType<JathoomEntity> JATHOOM =
             AnthaPlatform.INSTANCE.build("jathoom", EntityType.Builder.<JathoomEntity>of(JathoomEntity::new, MobCategory.MISC)

@@ -42,7 +42,8 @@ public final class JathoomScene {
     private static JathoomEntity shadow;
     private static Vec3 pillow = Vec3.ZERO;
     private static float feetYaw;
-    private static ItemStack bed = new ItemStack(Items.RED_BED);
+    @Nullable
+    private static ItemStack bed;
     /** The view the player had before, which can't be from outside now. */
     @Nullable
     private static CameraType oldView;
@@ -212,7 +213,7 @@ public final class JathoomScene {
     }
 
     static ItemStack getBed() {
-        return bed;
+        return bed == null ? new ItemStack(Items.RED_BED) : bed;
     }
 
     static float getSinkDepth(float ticks) {

@@ -23,7 +23,7 @@ public class CookedDragonEggItem extends Item {
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level world, LivingEntity user) {
         ItemStack left = super.finishUsingItem(stack, world, user);
-        if (!world.isClientSide) {
+        if (!world.isClientSide()) {
             ModEffects.giveDread(user);
             world.playSound(null, user.getX(), user.getY(), user.getZ(), SoundEvents.WARDEN_NEARBY_CLOSER, SoundSource.PLAYERS, 1.0F, 0.6F);
         }

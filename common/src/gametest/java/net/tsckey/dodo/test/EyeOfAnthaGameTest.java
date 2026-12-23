@@ -34,7 +34,7 @@ public class EyeOfAnthaGameTest {
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)
     public void eyeLooksForArks(GameTestHelper context) {
         var structures = context.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE);
-        var located = structures.getTag(EyeOfAnthaItem.LOCATED).orElseThrow();
+        var located = /*? if >=26.1 {*//*structures.get(*//*?} else {*/structures.getTag(/*?}*/EyeOfAnthaItem.LOCATED).orElseThrow();
         context.assertTrue(located.size() == 1 && located.get(0).is(Antha.id("ark")), "should look for the ark only");
         context.succeed();
     }

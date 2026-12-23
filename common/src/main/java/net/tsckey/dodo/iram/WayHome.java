@@ -40,8 +40,14 @@ public record WayHome(ResourceKey<Level> level, BlockPos bed) {
 
     /** For someone who never came by bed: where they would come back to life. */
     static WayHome ofSpawnPoint(ServerPlayer player) {
+        //? if >=26.1 {
+        /*ServerPlayer.RespawnConfig config = player.getRespawnConfig();
+        net.minecraft.world.level.storage.LevelData.RespawnData point = config != null ? config.respawnData() : player.level().getRespawnData();
+        return new WayHome(point.dimension(), point.pos());
+        *///?} else {
         BlockPos point = player.getRespawnPosition();
-        return point == null ? new WayHome(Level.OVERWORLD, player.server.overworld().getSharedSpawnPos()) : new WayHome(player.getRespawnDimension(), point);
+        return point == null ? new WayHome(Level.OVERWORLD, player.level().getServer().overworld().getSharedSpawnPos()) : new WayHome(player.getRespawnDimension(), point);
+        //?}
     }
 
     /** Beside the bed, or beside where it stood, or else at the world's spawn. */
@@ -54,7 +60,7 @@ public record WayHome(ResourceKey<Level> level, BlockPos bed) {
             }
         }
         ServerLevel overworld = server.overworld();
-        BlockPos spawn = overworld.getSharedSpawnPos();
+        BlockPos spawn = overworld./*? if >=26.1 {*//*getRespawnData().pos()*//*?} else {*/getSharedSpawnPos()/*?}*/;
         overworld.getChunk(spawn);
         Vec3 beside = findSafe(overworld, spawn);
         if (beside == null) {
@@ -64,7 +70,7 @@ public record WayHome(ResourceKey<Level> level, BlockPos bed) {
                 beside = Vec3.atBottomCenterOf(top);
             }
         }
-        return new Place(overworld, beside, overworld.getSharedSpawnAngle());
+        return new Place(overworld, beside, overworld./*? if >=26.1 {*//*getRespawnData().yaw()*//*?} else {*/getSharedSpawnAngle()/*?}*/);
     }
 
     private float getYaw(Vec3 from) {

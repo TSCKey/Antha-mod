@@ -71,7 +71,7 @@ public class ToxinEntity extends ThrowableProjectile {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             for (int i = 0; i < 4; i++) {
                 Vec3 spot = new Vec3(xo, yo, zo).lerp(position(), i / 4.0);
                 level().addParticle(i == 0 ? ParticleTypes.ITEM_SLIME : KalkabotEntity.TOXIN, spot.x + (random.nextDouble() - 0.5) * 0.4,
@@ -92,7 +92,7 @@ public class ToxinEntity extends ThrowableProjectile {
     @Override
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
-        if (!level().isClientSide && getOwner() instanceof KalkabotEntity kalkabot && result.getEntity() instanceof LivingEntity target) {
+        if (!level().isClientSide() && getOwner() instanceof KalkabotEntity kalkabot && result.getEntity() instanceof LivingEntity target) {
             DamageSource source = ModDamageTypes.of(level(), ModDamageTypes.KALKABOT_TOXIN, kalkabot);
             blocker = target.isDamageSourceBlocked(source) ? target : null;
             target.hurt(source, KalkabotEntity.TOXIN_DAMAGE);

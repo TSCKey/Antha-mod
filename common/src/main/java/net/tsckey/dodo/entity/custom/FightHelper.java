@@ -44,11 +44,11 @@ public interface FightHelper {
 
     default void saveBoss(CompoundTag nbt) {
         if (getBoss() != null) {
-            nbt.putUUID("Owner", getBoss());
+            /*? if >=26.1 {*//*nbt.store("Owner", net.minecraft.core.UUIDUtil.CODEC, getBoss())*//*?} else {*/nbt.putUUID("Owner", getBoss())/*?}*/;
         }
     }
 
     default void loadBoss(CompoundTag nbt) {
-        setBoss(nbt.hasUUID("Owner") ? nbt.getUUID("Owner") : null);
+        setBoss(/*? if >=26.1 {*//*nbt.read("Owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null)*//*?} else {*/nbt.hasUUID("Owner") ? nbt.getUUID("Owner") : null/*?}*/);
     }
 }

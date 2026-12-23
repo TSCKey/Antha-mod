@@ -161,7 +161,7 @@ public class KalkabotEntity extends SealedBossEntity {
         if (getAction() != AnthaAction.SHELLED || player.getItemInHand(hand).getItem() instanceof AnthaStaff) {
             return super.mobInteract(player, hand);
         }
-        if (!level().isClientSide && hand == InteractionHand.MAIN_HAND) {
+        if (!level().isClientSide() && hand == InteractionHand.MAIN_HAND) {
             player.displayClientMessage(Component.translatable("entity.antha.kalkabot.shelled"), true);
         }
         return InteractionResult.PASS;
@@ -201,7 +201,7 @@ public class KalkabotEntity extends SealedBossEntity {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             lastOrientation.set(orientation);
             orientation.slerp(findOrientation(), oriented ? 0.35F : 1.0F);
             if (!oriented) {
@@ -248,9 +248,9 @@ public class KalkabotEntity extends SealedBossEntity {
     }
 
     /** His legs reach far out of his box. */
-    @Override
+    /*? if >=26.1 {*//**//*?} else {*/@Override/*?}*/
     public AABB getBoundingBoxForCulling() {
-        return super.getBoundingBoxForCulling().inflate(2.0);
+        return /*? if >=26.1 {*//*getBoundingBox()*//*?} else {*/super.getBoundingBoxForCulling()/*?}*/.inflate(2.0);
     }
 
     // Fighting
@@ -295,7 +295,7 @@ public class KalkabotEntity extends SealedBossEntity {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (level().isClientSide && !isDeadOrDying() && getAction() != AnthaAction.SHELLED && random.nextInt(4) == 0) {
+        if (level().isClientSide() && !isDeadOrDying() && getAction() != AnthaAction.SHELLED && random.nextInt(4) == 0) {
             Vec3 jaw = new Vec3(getOrientation(1.0F).transform(new Vector3f((random.nextFloat() - 0.5F) * 0.5F, -0.2F, -1.7F))).add(getCenter());
             level().addParticle(ParticleTypes.ITEM_SLIME, jaw.x, jaw.y, jaw.z, 0, 0, 0);
         }

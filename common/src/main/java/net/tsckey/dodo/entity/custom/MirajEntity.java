@@ -256,7 +256,7 @@ public class MirajEntity extends SealedBossEntity {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!level().isClientSide || isDeadOrDying()) {
+        if (!level().isClientSide() || isDeadOrDying()) {
             return;
         }
         if (isBurrowed() || getAction() == AnthaAction.DIG) {
@@ -268,9 +268,9 @@ public class MirajEntity extends SealedBossEntity {
     }
 
     /** His horn and ears reach far out of his box. */
-    @Override
+    /*? if >=26.1 {*//**//*?} else {*/@Override/*?}*/
     public AABB getBoundingBoxForCulling() {
-        return super.getBoundingBoxForCulling().inflate(3.0);
+        return /*? if >=26.1 {*//*getBoundingBox()*//*?} else {*/super.getBoundingBoxForCulling()/*?}*/.inflate(3.0);
     }
 
     @Override

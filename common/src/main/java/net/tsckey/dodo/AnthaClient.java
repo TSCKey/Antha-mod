@@ -5,7 +5,9 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.GoatRenderer;
+//? if <26.1 {
 import net.minecraft.client.renderer.item.ClampedItemPropertyFunction;
+//?}
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -37,8 +39,10 @@ import net.tsckey.dodo.iram.client.JathoomScene;
 import net.tsckey.dodo.iram.client.NasnasModel;
 import net.tsckey.dodo.iram.client.NasnasRenderer;
 import net.tsckey.dodo.iram.client.NasnasShadowRenderer;
+//? if <26.1 {
 import net.tsckey.dodo.item.ModItems;
 import net.tsckey.dodo.item.client.StaffPieces;
+//?}
 import net.tsckey.dodo.item.client.StaffTwirl;
 
 import java.util.function.BiConsumer;
@@ -80,6 +84,7 @@ public final class AnthaClient {
         registrar.accept(NasnasModel.LAYER, NasnasModel::getTexturedModelData);
     }
 
+    //? if <26.1 {
     /** Lets a staff's model switch to its throwing pose while the staff is being charged. */
     public static void registerItemProperties(ItemPropertyRegistrar registrar) {
         for (Item staff : ModItems.STAFFS) {
@@ -91,6 +96,7 @@ public final class AnthaClient {
         }
     }
 
+    //?}
     public static void endTick(Minecraft client) {
         AnthaTitleCard.tick(client);
         StaffTwirl.tick(client);
@@ -102,8 +108,10 @@ public final class AnthaClient {
         <T extends Entity> void register(EntityType<? extends T> type, EntityRendererProvider<T> renderer);
     }
 
+    //? if <26.1 {
     @FunctionalInterface
     public interface ItemPropertyRegistrar {
         void register(Item item, ResourceLocation id, ClampedItemPropertyFunction property);
     }
+    //?}
 }

@@ -2,12 +2,24 @@ package net.tsckey.dodo.iram.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
+//? if <26.1 {
 import com.mojang.blaze3d.vertex.BufferUploader;
+//?}
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+//? if <26.1 {
 import net.minecraft.client.renderer.GameRenderer;
+//?} else {
+/*import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.tsckey.dodo.Antha;
+*///?}
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 
@@ -20,6 +32,18 @@ public final class IramSky {
     private static final float[] TOP = {0.036F, 0.022F, 0.086F};
     private static final float[] HORIZON = {0.17F, 0.105F, 0.33F};
     private static final Star[] STARS = createStars();
+    //? if >=26.1 {
+    /*/^* Behind everything, so it needs no depth. ^/
+    public static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+            .withLocation(Antha.id("pipeline/iram_sky"))
+            .withVertexShader("core/position_color")
+            .withFragmentShader("core/position_color")
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withCull(false)
+            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
+            .build();
+    private static final RenderType LAYER = RenderType.create("iram_sky", RenderSetup.builder(PIPELINE).createRenderSetup());
+    *///?}
 
     private IramSky() {
     }
@@ -28,11 +52,13 @@ public final class IramSky {
     public static void render(PoseStack matrices, float time, float tickDelta) {
         float gone = CollapseScene.getSkyProgress(tickDelta);
         float light = 1.0F - JathoomModel.smooth(gone * 1.1F);
+        //? if <26.1 {
         RenderSystem.depthMask(false);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        //?}
         PoseStack.Pose pose = matrices.last();
         //? if >=1.21 {
         BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
@@ -63,10 +89,14 @@ public final class IramSky {
                 Quads.colored(buffer, pose, x * cos - z * sin, Mth.lerp(gone * gone, star.y, DISTANCE * 0.9F) + star.upY * up, x * sin + z * cos, 0.78F, 0.74F, 1.0F, alpha);
             }
         }
+        //? if >=26.1 {
+        /*LAYER.draw(buffer.buildOrThrow());
+        *///?} else {
         BufferUploader.drawWithShader(buffer./*? if >=1.21 {*/buildOrThrow()/*?} else {*//*end()*//*?}*/);
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
         RenderSystem.depthMask(true);
+        //?}
     }
 
     private static void corner(BufferBuilder buffer, PoseStack.Pose pose, int column, int row, float gone, float light) {

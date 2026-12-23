@@ -75,7 +75,7 @@ public class AnthaFight {
 
     AnthaFight(AnthaEntity antha, String name) {
         this.antha = antha;
-        bossBar = new ServerBossEvent(Component.translatable(name), BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.PROGRESS);
+        bossBar = new ServerBossEvent(/*? if >=26.1 {*//*java.util.UUID.randomUUID(), *//*?}*/Component.translatable(name), BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.PROGRESS);
     }
 
     void begin(ServerLevel world, BlockPos spawnBlock) {
@@ -494,10 +494,10 @@ public class AnthaFight {
     CompoundTag toNbt() {
         CompoundTag nbt = new CompoundTag();
         if (home != null) {
-            nbt.put("Home", NbtUtils.writeBlockPos(home));
+            /*? if >=26.1 {*//*nbt.store("Home", BlockPos.CODEC, home)*//*?} else {*/nbt.put("Home", NbtUtils.writeBlockPos(home))/*?}*/;
         }
         if (landing != null) {
-            nbt.put("Landing", NbtUtils.writeBlockPos(landing));
+            /*? if >=26.1 {*//*nbt.store("Landing", BlockPos.CODEC, landing)*//*?} else {*/nbt.put("Landing", NbtUtils.writeBlockPos(landing))/*?}*/;
         }
         nbt.putInt("Phase", phase);
         nbt.putFloat("DamageShare", damageShare);
@@ -523,7 +523,9 @@ public class AnthaFight {
 
     @Nullable
     private static BlockPos readPos(CompoundTag nbt, String key) {
-        //? if >=1.21 {
+        //? if >=26.1 {
+        /*return nbt.read(key, BlockPos.CODEC).orElse(null);
+        *///?} elif >=1.21 {
         return NbtUtils.readBlockPos(nbt, key).orElse(null);
         //?} else {
         /*return nbt.contains(key) ? NbtUtils.readBlockPos(nbt.getCompound(key)) : null;

@@ -4,7 +4,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.geom.EntityModelSet;
+//? if <26.1 {
 import net.minecraft.client.model.geom.ModelLayers;
+//?} else {
+/*import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+*///?}
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -21,7 +28,14 @@ public class AnthaSwirlFeatureRenderer extends RenderLayer<AnthaEntity, AnthaMod
 
     public AnthaSwirlFeatureRenderer(RenderLayerParent<AnthaEntity, AnthaModel> context, EntityModelSet loader) {
         super(context);
+        //? if >=26.1 {
+        /*// The game's own boxes have been stretched for players.
+        MeshDefinition mesh = new MeshDefinition();
+        mesh.getRoot().addOrReplaceChild("box", CubeListBuilder.create().addBox(-8.0F, -16.0F, -8.0F, 16.0F, 32.0F, 16.0F), PartPose.ZERO);
+        swirl = LayerDefinition.create(mesh, 64, 64).bakeRoot().getChild("box");
+        *///?} else {
         swirl = loader.bakeLayer(ModelLayers.PLAYER_SPIN_ATTACK).getChild(SpinAttackEffectLayer.BOX);
+        //?}
     }
 
     @Override

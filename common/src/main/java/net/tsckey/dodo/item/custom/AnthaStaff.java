@@ -13,8 +13,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+//? if <26.1 {
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
+//?}
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
@@ -28,7 +30,7 @@ import net.tsckey.dodo.item.ModItems;
 
 import java.util.List;
 
-public class AnthaStaff extends SwordItem {
+public class AnthaStaff extends /*? if >=26.1 {*//*Item*//*?} else {*/SwordItem/*?}*/ {
     public static final int MIN_CHARGE_TICKS = 10;
     public static final float THROW_SPEED = 2.5F;
     public static final int LAUNCH_TICKS = 20;
@@ -40,8 +42,10 @@ public class AnthaStaff extends SwordItem {
 
     private final AnthaStaffStats stats;
 
-    public AnthaStaff(Tier material, AnthaStaffStats stats, Properties settings) {
-        //? if >=1.21 {
+    public AnthaStaff(/*? if >=26.1 {*//*AnthaToolMaterial*//*?} else {*/Tier/*?}*/ material, AnthaStaffStats stats, Properties settings) {
+        //? if >=26.1 {
+        /*super(settings);
+        *///?} elif >=1.21 {
         super(material, settings);
         //?} else {
         /*super(material, 0, -3.0F, settings);
@@ -66,9 +70,9 @@ public class AnthaStaff extends SwordItem {
 
     /** Also called when a launch hits someone. */
     @Override
-    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+    public /*? if >=26.1 {*//*void*//*?} else {*/boolean/*?}*/ hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         stats.afflict(target, attacker);
-        return super.hurtEnemy(stack, target, attacker);
+        /*? if >=26.1 {*//**//*?} else {*/return /*?}*/super.hurtEnemy(stack, target, attacker);
     }
 
     public static StaffMode getMode(ItemStack stack) {
@@ -91,7 +95,7 @@ public class AnthaStaff extends SwordItem {
     public InteractionResultHolder<ItemStack> use(Level world, Player user, InteractionHand hand) {
         ItemStack stack = user.getItemInHand(hand);
         if (user.isShiftKeyDown()) {
-            if (!world.isClientSide) {
+            if (!world.isClientSide()) {
                 StaffMode mode = getMode(stack).next();
                 setMode(stack, mode);
                 user.displayClientMessage(mode.getDisplayText(), true);
@@ -112,17 +116,17 @@ public class AnthaStaff extends SwordItem {
     }
 
     @Override
-    public void releaseUsing(ItemStack stack, Level world, LivingEntity user, int remainingUseTicks) {
+    public /*? if >=26.1 {*//*boolean*//*?} else {*/void/*?}*/ releaseUsing(ItemStack stack, Level world, LivingEntity user, int remainingUseTicks) {
         if (!(user instanceof Player player)
                 || USE_TICKS - remainingUseTicks < MIN_CHARGE_TICKS
                 || isAboutToBreak(stack)) {
-            return;
+            return/*? if >=26.1 {*//* false*//*?}*/;
         }
 
-        if (!world.isClientSide) {
+        if (!world.isClientSide()) {
             InteractionHand hand = player.getUsedItemHand();
             //? if >=1.21 {
-            stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+            stack.hurtAndBreak(1, player, /*? if >=26.1 {*//*hand.asEquipmentSlot()*//*?} else {*/LivingEntity.getSlotForHand(hand)/*?}*/);
             //?} else {
             /*stack.hurtAndBreak(1, player, holder -> holder.broadcastBreakEvent(hand));
             *///?}
@@ -131,11 +135,14 @@ public class AnthaStaff extends SwordItem {
             launchPlayer(stack, world, player);
         } else {
             StaffDive.end(player);
-            if (!world.isClientSide) {
+            if (!world.isClientSide()) {
                 throwStaff(stack, world, player);
             }
         }
         player.awardStat(Stats.ITEM_USED.get(this));
+        //? if >=26.1 {
+        /*return true;
+        *///?}
     }
 
     private void throwStaff(ItemStack stack, Level world, Player player) {
@@ -164,7 +171,7 @@ public class AnthaStaff extends SwordItem {
         ((StaffLauncher) player).antha$setLaunch(stack, stats.launchDamage());
         *///?}
         player.move(MoverType.SELF, new Vec3(0.0, 1.2, 0.0));
-        player.getCooldowns().addCooldown(this, stats.launchCooldownTicks());
+        player.getCooldowns().addCooldown(/*? if >=26.1 {*//*stack*//*?} else {*/this/*?}*/, stats.launchCooldownTicks());
         StaffDive.launched(player, stats);
         world.playSound(null, player, SoundEvents.TRIDENT_RIPTIDE_2/*? if >=1.21 {*/.value()/*?}*/, SoundSource.PLAYERS, 1.0F, 1.0F);
     }

@@ -123,7 +123,7 @@ public class AnthaStaffProjectileEntity extends AbstractArrow {
         }
         updateReturn();
         super.tick();
-        if (level().isClientSide && !isGrounded()) {
+        if (level().isClientSide() && !isGrounded()) {
             AnthaStaffStats stats = AnthaStaff.getStats(getDisplayedStack());
             if (stats.burnSeconds() > 0) {
                 leaveTrail(ParticleTypes.FLAME, ParticleTypes.SMOKE);
@@ -147,7 +147,7 @@ public class AnthaStaffProjectileEntity extends AbstractArrow {
      */
     private void updateReturn() {
         boolean canReturn = getOwner() instanceof Player player && player.isAlive() && !player.isSpectator();
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             boolean returning = hasHit && canReturn;
             if (returning && !isNoPhysics()) {
                 playSound(SoundEvents.TRIDENT_RETURN, 10.0F, 1.0F);
@@ -168,7 +168,7 @@ public class AnthaStaffProjectileEntity extends AbstractArrow {
 
         Vec3 toOwner = getOwner().getEyePosition().subtract(position());
         setPosRaw(getX(), getY() + toOwner.y * 0.015 * RETURN_STRENGTH, getZ());
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             yOld = getY();
         }
         setDeltaMovement(getDeltaMovement().scale(0.95).add(toOwner.normalize().scale(0.05 * RETURN_STRENGTH)));

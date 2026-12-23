@@ -160,7 +160,7 @@ public class NasnasGameTest {
         context.runAfterDelay(JOINED + NasnasShadowEntity.DELAY * 4 + 5, () -> {
             check(context, "health after stepping away", 1024 - NasnasEntity.SLASH_DAMAGE, stays.getHealth());
             nasnas.getFight().answer(context.getLevel(), stays.position());
-            nasnas.kill();
+            nasnas.kill(/*? if >=26.1 {*//*context.getLevel()*//*?}*/);
             context.assertTrue(nasnas.getFight().getShadow() == null, "the shadow outlives him");
             finish(context);
         });

@@ -110,7 +110,7 @@ public class NasnasShadowEntity extends Mob implements FightHelper {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
         super.onSyncedDataUpdated(data);
-        if (ACTION.equals(data) && level().isClientSide) {
+        if (ACTION.equals(data) && level().isClientSide()) {
             actionTicks = 0;
         }
     }
@@ -124,7 +124,7 @@ public class NasnasShadowEntity extends Mob implements FightHelper {
     public void tick() {
         super.tick();
         actionTicks++;
-        if (level().isClientSide && getAction() != AnthaAction.SINK) {
+        if (level().isClientSide() && getAction() != AnthaAction.SINK) {
             level().addParticle(ParticleTypes.SMOKE, getRandomX(0.8), getRandomY(), getRandomZ(0.8), 0, 0.03, 0);
         }
     }
@@ -249,7 +249,7 @@ public class NasnasShadowEntity extends Mob implements FightHelper {
     /** Weapons go right through it. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (isInvulnerableTo(source)) {
+        if (isInvulnerableTo(/*? if >=26.1 {*//*serverWorld, *//*?}*/source)) {
             return false;
         }
         if (level() instanceof ServerLevel world && source.getEntity() != null) {
@@ -261,14 +261,14 @@ public class NasnasShadowEntity extends Mob implements FightHelper {
 
     /** Only the end of the fight, or a command, gets rid of it. */
     @Override
-    public void kill() {
+    public void kill(/*? if >=26.1 {*//*ServerLevel serverWorld*//*?}*/) {
         discard();
     }
 
     /** It blocks like his own attacks: the shield is on cooldown afterwards. */
     @Override
-    public boolean canDisableShield() {
-        return true;
+    /*? if >=26.1 {*//*public float getSecondsToDisableBlocking()*//*?} else {*/public boolean canDisableShield()/*?}*/ {
+        return /*? if >=26.1 {*//*5.0F*//*?} else {*/true/*?}*/;
     }
 
     @Override

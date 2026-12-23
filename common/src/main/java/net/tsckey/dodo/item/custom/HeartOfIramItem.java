@@ -52,8 +52,8 @@ public class HeartOfIramItem extends Item {
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level world, Entity holder, int slot, boolean selected) {
-        if (!world.isClientSide && !Iram.is(world)) {
+    public void inventoryTick(ItemStack stack, /*? if >=26.1 {*//*net.minecraft.server.level.ServerLevel world, Entity holder, net.minecraft.world.entity.EquipmentSlot slot*//*?} else {*/Level world, Entity holder, int slot, boolean selected/*?}*/) {
+        if (!world.isClientSide() && !Iram.is(world)) {
             stack.setCount(0);
         }
     }

@@ -41,8 +41,8 @@ public class MirajWakeGoal extends AnthaGoal {
         miraj.setAction(grown < 0 ? AnthaAction.EAT : AnthaAction.CHANGE);
         if (time <= EAT_TICKS) {
             if (time % 4 == 0) {
-                miraj.playSound(SoundEvents.GENERIC_EAT, 1.0F, 1.4F);
-                world().sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.GOLDEN_CARROT)),
+                miraj.playSound(SoundEvents.GENERIC_EAT/*? if >=26.1 {*//*.value()*//*?}*/, 1.0F, 1.4F);
+                world().sendParticles(new ItemParticleOption(ParticleTypes.ITEM, /*? if >=26.1 {*//*Items.GOLDEN_CARROT*//*?} else {*/new ItemStack(Items.GOLDEN_CARROT)/*?}*/),
                         miraj.getX(), miraj.getY() + 0.4, miraj.getZ(), 5, 0.1, 0.1, 0.1, 0.03);
             }
         } else if (grown == 0) {

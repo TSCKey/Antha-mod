@@ -1,6 +1,6 @@
 # Every version number used by the build.
 mod.id = "antha"
-mod.version = "1.0.0"
+mod.version = "1.1.0"
 mod.group = "net.tsckey.dodo"
 mod.description = "A haunted ark in the snow, the one-eyed Deceiver who waits on it, and a staff worth fighting him for."
 

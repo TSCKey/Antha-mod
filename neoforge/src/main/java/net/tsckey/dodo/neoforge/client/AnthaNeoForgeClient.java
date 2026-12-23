@@ -14,6 +14,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 //? if >=26.1 {
 /*import net.neoforged.neoforge.client.event.RegisterCustomEnvironmentEffectRendererEvent;
 import net.neoforged.neoforge.client.event.RegisterRangeSelectItemModelPropertyEvent;
@@ -26,6 +27,7 @@ import net.tsckey.dodo.entity.client.AnthaTitleCard;
 //? if >=26.1 {
 /*import net.tsckey.dodo.client.compat.GuiGraphics;
 import net.tsckey.dodo.iram.client.IramSky;
+import net.tsckey.dodo.item.client.StaffKeyMappings;
 import net.tsckey.dodo.item.client.StaffPieceProperty;
 *///?}
 
@@ -34,6 +36,10 @@ public class AnthaNeoForgeClient {
     public AnthaNeoForgeClient(IEventBus modBus) {
         modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> AnthaClient.registerRenderers(event::registerEntityRenderer));
         modBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> AnthaClient.registerModelLayers(event::registerLayerDefinition));
+        modBus.addListener((RegisterKeyMappingsEvent event) -> {
+            /*? if >=26.1 {*//*event.registerCategory(StaffKeyMappings.CATEGORY);*//*?}*/
+            AnthaClient.registerKeys(event::register);
+        });
         //? if >=26.1 {
         /*modBus.addListener((RegisterRangeSelectItemModelPropertyEvent event) -> event.register(Antha.id("piece"), StaffPieceProperty.CODEC));
         modBus.addListener((RegisterRenderPipelinesEvent event) -> event.registerPipeline(IramSky.PIPELINE));

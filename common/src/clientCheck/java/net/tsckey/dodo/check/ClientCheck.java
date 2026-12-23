@@ -325,6 +325,11 @@ public class ClientCheck {
         wait(10, "end", () -> {});
     }
     double highest, launchedFrom;
+    void bind(int dive, int mode) {
+        var type = com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM;
+        net.tsckey.dodo.item.client.StaffKeyMappings.DIVE.setKey(type.getOrCreate(dive)); net.tsckey.dodo.item.client.StaffKeyMappings.SWITCH_MODE.setKey(type.getOrCreate(mode));
+        net.minecraft.client.KeyMapping.resetMapping();
+    }
     /** The weakest launch, the strongest, a dive and the shadow of a thrown Nasnas Staff. */
     void abilities() {
         look = false;
@@ -352,14 +357,31 @@ public class ClientCheck {
         wait(20, "dive", () -> { cmd("item replace entity @a weapon.mainhand with antha:miraj_staff" + RIPTIDE); tp(0.5, 200, 6.5, "180 -90"); cmd("effect give @a instant_health 1 5 true");
             cmd("summon husk 2 200 5 {NoAI:1b,Tags:[\"near\"]}"); cmd("summon husk 7.5 200 3.5 {NoAI:1b,Tags:[\"far\"]}"); });
         wait(20, "dive", () -> mc.options.keyUse.setDown(true)); wait(15, "dive", () -> { mc.options.keyUse.setDown(false); view(back); });
-        wait(12, "dive", () -> { shot("ability_up"); LOG.info("CHECK before the dive: y {} health {}", mc.player.getY(), mc.player.getHealth()); mc.options.keyShift.setDown(true); });
+        wait(12, "dive", () -> { shot("ability_up"); LOG.info("CHECK before the dive: y {} health {}", mc.player.getY(), mc.player.getHealth()); mc.player.setXRot(90); mc.options.keyShift.setDown(true); });
         // With any other camera, the game wouldn't tell the server where the player is.
-        wait(3, "dive", () -> { LOG.info("CHECK diving {} movement {}", net.tsckey.dodo.item.custom.StaffDive.isDiving(mc.player), mc.player.getDeltaMovement());
-            mc.player.setXRot(15); });
+        wait(3, "dive", () -> { LOG.info("CHECK diving {} movement {}", net.tsckey.dodo.item.custom.StaffDive.isDiving(mc.player), mc.player.getDeltaMovement()); });
         wait(1, "dive", () -> shot("ability_dive")); wait(1, "dive", () -> shot("ability_dive_2"));
         until(() -> mc.player.onGround(), 60, "landed", () -> { mc.options.keyShift.setDown(false); LOG.info("CHECK landed at y {}", mc.player.getY()); });
         wait(3, "landed", () -> shot("ability_landed"));
         wait(10, "landed", () -> on(() -> { for (Entity e : world().getAllEntities()) if (e instanceof net.minecraft.world.entity.monster.Husk h) LOG.info("CHECK {} husk health {}", h.getTags(), h.getHealth()); LOG.info("CHECK player health after the dive {} fall distance {}", sp().getHealth(), sp().fallDistance); }));
+        // Where they look, first by sneaking, which stays pressed, and then with a key of their own.
+        var keys = new net.minecraft.client.KeyMapping[]{net.tsckey.dodo.item.client.StaffKeyMappings.DIVE, net.tsckey.dodo.item.client.StaffKeyMappings.SWITCH_MODE};
+        for (boolean key : new boolean[]{false, true}) {
+            String name = key ? "ability_key_dive" : "ability_sneak_dive";
+            wait(10, name, () -> { if (key) bind(82, 71); cmd("kill @e[type=husk]"); cmd("item replace entity @a weapon.mainhand with antha:nasnas_staff" + RIPTIDE); tp(0.5, 200, 6.5, "180 -90"); view(back); });
+            wait(30, name, () -> mc.options.keyUse.setDown(true)); wait(15, name, () -> mc.options.keyUse.setDown(false));
+            wait(12, name, () -> { mc.player.setXRot(50); launchedFrom = mc.player.getZ(); if (key) keys[0].setDown(true); else mc.options.keyShift.setDown(true); LOG.info("CHECK {} from {}", name, mc.player.position()); });
+            for (int i = 0; i < 6; i++) { int n = i; wait(1, name, () -> { if (n == 3) shot(name); Vec3 p = mc.player.position(); on(() -> LOG.info("CHECK {} diving {}, client at {}, server at {}", name, net.tsckey.dodo.item.custom.StaffDive.isDiving(sp()), p, sp().position())); }); }
+            until(() -> mc.player.onGround(), 60, name, () -> { mc.options.keyShift.setDown(false); keys[0].setDown(false); LOG.info("CHECK {} landed at {}, {} blocks ahead", name, mc.player.position(), launchedFrom - mc.player.getZ()); });
+            wait(10, name, () -> LOG.info("CHECK {} stands at {} with health {}", name, mc.player.position(), mc.player.getHealth()));
+        }
+        wait(5, "switch key", () -> { LOG.info("CHECK mode {}", net.tsckey.dodo.item.custom.AnthaStaff.getMode(mc.player.getMainHandItem())); net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(71)); });
+        wait(10, "switch key", () -> { LOG.info("CHECK mode after the key {}", net.tsckey.dodo.item.custom.AnthaStaff.getMode(mc.player.getMainHandItem()));
+            LOG.info("CHECK tooltip with keys {}", net.minecraft.client.gui.screens.Screen.getTooltipFromItem(mc, mc.player.getMainHandItem()).stream().map(Component::getString).toList());
+            mc.setScreen(new net.minecraft.client.gui.screens./*? if >=1.21 {*/options./*?}*/controls.KeyBindsScreen(null, mc.options)); });
+        wait(5, "controls", () -> { for (var child : mc.screen.children()) if (child instanceof net.minecraft.client.gui.components.AbstractSelectionList<?> list) list.setScrollAmount(99999); });
+        wait(5, "controls", () -> { shot("controls_bound"); bind(-1, -1); });
+        wait(5, "controls", () -> { shot("controls_unbound"); mc.setScreen(null); });
         wait(10, "shadow", () -> { view(first); cmd("kill @e[type=husk]"); cmd("item replace entity @a weapon.mainhand with antha:nasnas_staff"); tp(0.5, 200, 6.5, "180 3"); });
         wait(30, "shadow", () -> { cmd("summon iron_golem 0.5 200 -1.5 {NoAI:1b}"); mc.options.keyUse.setDown(true); });
         wait(20, "shadow", () -> { cam(new Vec3(8.5, 203, 0.5), new Vec3(0.5, 201, -2.5)); mc.options.keyUse.setDown(false); });
@@ -809,7 +831,7 @@ public class ClientCheck {
     void sideways() { mc.options.hideGui = true; }
     int endTicks() { for (Entity e : mc.level.entitiesForRendering()) if (e instanceof net.tsckey.dodo.entity.custom.CollapseEntity c) return c.tickCount; return -1; }
     void collapse(String name, int... ticks) {
-        for (int t : ticks) until(() -> endTicks() >= t, 200, "collapse " + t, () -> { LOG.info("collapse at {}, {} fps", endTicks(), mc.getFps()); shot(name + "_" + t); });
+        for (int t : ticks) until(() -> endTicks() >= t, 200, "collapse " + t, () -> { LOG.info("collapse at {}, {} fps, looks to {} {}", endTicks(), mc.getFps(), mc.gameRenderer.getMainCamera()/*? if >=26.1 {*//*.yRot()*//*?} else {*/.getYRot()/*?}*/, mc.gameRenderer.getMainCamera()/*? if >=26.1 {*//*.xRot()*//*?} else {*/.getXRot()/*?}*/); shot(name + "_" + t); });
     }
     void ending() {
         look = false; for (AnthaAction x : AnthaAction.values()) shots.put(x, 99);
@@ -828,12 +850,14 @@ public class ClientCheck {
         if (!heart) until(() -> nas().isFused() && nas().getAction() != AnthaAction.FUSE, 200, "fused", () -> {});
         wait(heart ? 5 : 90, "dies", () -> { mc.options.hideGui = true; on(() -> { sp().setGameMode(GameType.SURVIVAL); if (heart) sp().getInventory().clearContent(); Vec3 q = serverAntha().position(); double z = q.z - (q.z > 0 ? 6 : -6); sp().teleportTo(world(), q.x, 100, z, q.z > 0 ? 0 : 180, 0); serverAntha().hurt(sp().damageSources().genericKill(), 5000); }); });
         for (int t : new int[]{4, 14, 18, 22, 28, 34, 40, 46, 60, 70}) until(() -> nas() == null || nas().deathTime >= t, 100, "dies", () -> { LOG.info("dying for {}", nas() == null ? -1 : nas().deathTime); shot("e_dies_" + t); if (nas() != null && t < 60) nasCam(t < 20 ? 0 : 20, 7, 0.6); else { mc.setCameraEntity(mc.player); mc.options.hideGui = false; } });
+        String prefix = heart ? "h" : "e";
+        until(() -> count(net.minecraft.world.entity.item.ItemEntity.class) > 0, 60, "heart", () -> { for (Entity e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.item.ItemEntity i) { mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, i.position().add(0, 0.3, 0)); LOG.info("heart at {}", i.position()); } });
+        wait(15, "heart", () -> shot(prefix + "_heart_floats"));
+        until(() -> mc.player.getInventory().countItem(ModItems.Heart_Of_Iram) > 0, 100, "heart", () -> shot(prefix + "_heart_flies"));
+        // It has to wait.
+        wait(60, "heart", () -> { LOG.info("collapse before using the heart: {}", endTicks()); shot(prefix + "_heart_held"); for (int slot = 0; slot < 9; slot++) if (mc.player.getInventory().getItem(slot).is(ModItems.Heart_Of_Iram)) mc.player.getInventory()/*? if >=26.1 {*//*.setSelectedSlot(slot);*//*?} else {*/.selected = slot;/*?}*/ mc.player.setXRot(-20); mc.player.setYRot(mc.player.getYRot() + 100); });
+        wait(10, "heart", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
         if (heart) {
-            until(() -> count(net.minecraft.world.entity.item.ItemEntity.class) > 0, 60, "heart", () -> {});
-            wait(35, "heart", () -> { for (Entity e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.item.ItemEntity i) { mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, i.position().add(0, 0.3, 0)); LOG.info("heart at {}", i.position()); } });
-            wait(3, "heart", () -> { shot("h_lies"); on(() -> { for (Entity e : world().getAllEntities()) if (e instanceof net.minecraft.world.entity.item.ItemEntity i) sp().teleportTo(i.getX(), 100, i.getZ() + 1); }); });
-            wait(6, "heart", () -> shot("h_taken"));
-            wait(30, "heart", () -> { shot("h_holds"); mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); });
             collapse("h_collapse", 12, 26, 40, 60, 80, 100, 115, 123, 128, 134, 145);
             until(() -> mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD, 200, "home", () -> LOG.info("home with {}", mc.player.getInventory().items.subList(0, 3)));
             wait(40, "home", () -> { shot("h_home"); LOG.info("ALL DONE"); });

@@ -202,7 +202,8 @@ public final class CollapseScene {
         return strength <= 0.0F ? null : new JathoomScene.Fog(30.0F, 90.0F, 0.008F, 0.005F, 0.018F, strength);
     }
 
-    static JathoomScene.View getView(float tickDelta, float headX, float headY) {
+    static JathoomScene.View getView(float tickDelta) {
+        // Their eyes are drawn to the staff, and can't leave it.
         float ticks = collapse.tickCount + tickDelta;
         Vec3 way = collapse.position().add(0, CollapseEntity.STAFF_HEIGHT, 0).subtract(eyes);
         float yaw = (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F;
@@ -211,8 +212,8 @@ public final class CollapseScene {
         // The ground trembles until there is none.
         float shake = 0.5F * JathoomModel.smooth((ticks - 15.0F) / 20.0F) * (1.0F - JathoomModel.smooth((ticks - 105.0F) / 20.0F));
         return new JathoomScene.View(eyes,
-                startYaw + Mth.wrapDegrees(yaw - startYaw) * turn + headX * 80.0F * turn + shake * Mth.sin(ticks * 2.1F),
-                Mth.lerp(turn, startPitch, pitch) + headY * 45.0F * turn + shake * Mth.cos(ticks * 2.7F));
+                startYaw + Mth.wrapDegrees(yaw - startYaw) * turn + shake * Mth.sin(ticks * 2.1F),
+                Mth.lerp(turn, startPitch, pitch) + shake * Mth.cos(ticks * 2.7F));
     }
 
     static float getBlackness(float tickDelta) {

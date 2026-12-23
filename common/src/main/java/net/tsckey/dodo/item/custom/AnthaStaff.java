@@ -2,6 +2,7 @@ package net.tsckey.dodo.item.custom;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -27,6 +28,7 @@ import net.tsckey.dodo.entity.custom.MirajBodyEntity;
 import net.tsckey.dodo.item.ModComponents;
 //?}
 import net.tsckey.dodo.item.ModItems;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -91,14 +93,18 @@ public class AnthaStaff extends /*? if >=26.1 {*//*Item*//*?} else {*/SwordItem/
         *///?}
     }
 
+    static void switchMode(ItemStack stack, Player user) {
+        StaffMode mode = getMode(stack).next();
+        setMode(stack, mode);
+        user.displayClientMessage(mode.getDisplayText(), true);
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level world, Player user, InteractionHand hand) {
         ItemStack stack = user.getItemInHand(hand);
-        if (user.isShiftKeyDown()) {
+        if (user.isShiftKeyDown() && !StaffKeys.of(user).switchKey()) {
             if (!world.isClientSide()) {
-                StaffMode mode = getMode(stack).next();
-                setMode(stack, mode);
-                user.displayClientMessage(mode.getDisplayText(), true);
+                switchMode(stack, user);
             }
             return InteractionResultHolder.sidedSuccess(stack, world.isClientSide());
         }
@@ -207,10 +213,20 @@ public class AnthaStaff extends /*? if >=26.1 {*//*Item*//*?} else {*/SwordItem/
 
     @Override
     public void appendHoverText(ItemStack stack, /*? if >=1.21 {*/TooltipContext context/*?} else {*//*Level world*//*?}*/, List<Component> tooltip, TooltipFlag type) {
-        if (stats != AnthaStaffStats.BASIC) {
+        if (stats.burnSeconds() > 0 || stats.poisonSeconds() > 0 || stats.castsShadow()) {
             tooltip.add(Component.translatable(getDescriptionId() + ".ability").withStyle(ChatFormatting.GOLD));
         }
+        StaffKeys keys = StaffKeys.getOwn();
+        if (stats.dives()) {
+            tooltip.add(getHint("dive_hint", keys.diveKey() ? "key.antha.dive" : null).withStyle(ChatFormatting.GOLD));
+        }
         tooltip.add(getMode(stack).getDisplayText().copy().withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("item.antha.antha_staff.switch_hint").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(getHint("switch_hint", keys.switchKey() ? "key.antha.switch_mode" : null).withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    /** @param key the key the player has chosen for it, if any */
+    private static MutableComponent getHint(String name, @Nullable String key) {
+        String text = "item.antha.antha_staff." + name;
+        return key == null ? Component.translatable(text) : Component.translatable(text + ".key", Component.keybind(key));
     }
 }

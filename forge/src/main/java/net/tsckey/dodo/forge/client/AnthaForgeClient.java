@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -23,6 +24,7 @@ public final class AnthaForgeClient {
                 () -> AnthaClient.registerItemProperties(ItemProperties::register)));
         modBus.addListener((RegisterGuiOverlaysEvent event) -> event.registerAboveAll("title_card",
                 (gui, graphics, tickDelta, width, height) -> AnthaTitleCard.render(graphics, tickDelta)));
+        modBus.addListener((RegisterKeyMappingsEvent event) -> AnthaClient.registerKeys(event::register));
         modBus.addListener(HauntedBlockModel::replace);
 
         MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {

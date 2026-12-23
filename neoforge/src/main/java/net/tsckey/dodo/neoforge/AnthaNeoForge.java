@@ -4,6 +4,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
@@ -20,8 +21,10 @@ import net.tsckey.dodo.ModContent;
 import net.tsckey.dodo.entity.ModEntities;
 import net.tsckey.dodo.entity.client.AnthaTitleCard;
 import net.tsckey.dodo.item.ModCreativeTabs;
+import net.tsckey.dodo.item.custom.StaffKeys;
 import net.tsckey.dodo.loot.ModLootTables;
 import net.tsckey.dodo.network.ShowTitlePayload;
+import net.tsckey.dodo.network.StaffKeysPayload;
 
 @Mod(Antha.MOD_ID)
 public class AnthaNeoForge {
@@ -45,8 +48,10 @@ public class AnthaNeoForge {
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").optional().playToClient(ShowTitlePayload.ID, ShowTitlePayload.CODEC,
-                (payload, context) -> AnthaTitleCard.show(payload.card()));
+        event.registrar("1").optional()
+                .playToClient(ShowTitlePayload.ID, ShowTitlePayload.CODEC, (payload, context) -> AnthaTitleCard.show(payload.card()))
+                .playToServer(StaffKeysPayload.ID, StaffKeysPayload.CODEC,
+                        (payload, context) -> StaffKeys.receive((ServerPlayer) context.player(), payload.keys(), payload.press()));
     }
 
     private record TabEntries(BuildCreativeModeTabContentsEvent event) implements ModCreativeTabs.Entries {

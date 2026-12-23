@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.tsckey.dodo.network.StaffKeysPayload;
 import net.tsckey.dodo.network.TitleCard;
 
 import java.util.ServiceLoader;
@@ -26,4 +27,7 @@ public interface AnthaPlatform {
 
     /** Shows a boss's title card on a player's screen, if their game can. */
     void showTitleCard(ServerPlayer player, TitleCard card);
+
+    /** Only for clients. Returns false if the server can't be told, or not yet. */
+    boolean sendToServer(StaffKeysPayload message);
 }

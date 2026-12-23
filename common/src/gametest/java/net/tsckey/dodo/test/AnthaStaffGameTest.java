@@ -34,6 +34,7 @@ import net.tsckey.dodo.entity.custom.StaffShadowEntity;
 import net.tsckey.dodo.item.ModItems;
 import net.tsckey.dodo.item.custom.AnthaStaff;
 import net.tsckey.dodo.item.custom.StaffDive;
+import net.tsckey.dodo.item.custom.StaffKeys;
 import net.tsckey.dodo.item.custom.StaffMode;
 
 import java.util.ArrayList;
@@ -522,9 +523,11 @@ public class AnthaStaffGameTest {
             *///?} else {
             item.appendHoverText(new ItemStack(item), /*? if >=1.21 {*/Item.TooltipContext.EMPTY/*?} else {*//*context.getLevel()*//*?}*/, lines, TooltipFlag.NORMAL);
             //?}
-            boolean named = lines.stream().anyMatch(line -> line.getContents() instanceof TranslatableContents text
-                    && text.getKey().equals(item.getDescriptionId() + ".ability"));
-            context.assertTrue(named == (item != ModItems.Antha_Staff), "tooltip of " + item + ": " + lines);
+            List<String> texts = lines.stream().map(line -> line.getContents() instanceof TranslatableContents text ? text.getKey() : "").toList();
+            boolean dives = item == ModItems.Miraj_Staff || item == ModItems.Nasnas_Staff;
+            context.assertTrue(texts.contains("item.antha.antha_staff.dive_hint") == dives, "tooltip of " + item + ": " + lines);
+            boolean named = item != ModItems.Antha_Staff && item != ModItems.Miraj_Staff;
+            context.assertTrue(texts.contains(item.getDescriptionId() + ".ability") == named, "tooltip of " + item + ": " + lines);
         }
         context.succeed();
     }
@@ -557,6 +560,7 @@ public class AnthaStaffGameTest {
         for (int i = 0; i < 6; i++) {
             player.tick();
         }
+        player.setXRot(90);
         player.setShiftKeyDown(true);
         player.tick();
         return player;
@@ -614,11 +618,92 @@ public class AnthaStaffGameTest {
     }
 
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE/*? if >=1.21 {*/, skyAccess = true/*?}*/)
-    public void onlyMirajDives(GameTestHelper context) {
+    public void onlyTheBestStaffsDive(GameTestHelper context) {
         for (Item item : ModItems.STAFFS) {
             Player player = launchAndDive(context, item);
-            context.assertTrue(StaffDive.isDiving(player) == (item == ModItems.Miraj_Staff), "diving with " + item);
+            context.assertTrue(StaffDive.isDiving(player) == (item == ModItems.Miraj_Staff || item == ModItems.Nasnas_Staff), "diving with " + item);
         }
+        context.succeed();
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE/*? if >=1.21 {*/, skyAccess = true/*?}*/)
+    public void nasnasDiveHitsOnLanding(GameTestHelper context) {
+        Player player = launchAndDive(context, ModItems.Nasnas_Staff);
+        Mob near = dummy(context, 6, 2, 4);
+        fall(context, player);
+        equal(context, 86, near.getHealth(), "nearby mob health");
+        equal(context, player.getMaxHealth(), player.getHealth(), "player health");
+        context.succeed();
+    }
+
+    /** Where someone moves in one tick of a dive while looking like this. */
+    private static Vec3 diveTowards(Player player, float yaw, float pitch) {
+        player.setYRot(yaw);
+        player.setXRot(pitch);
+        Vec3 before = player.position();
+        player.tick();
+        return player.position().subtract(before);
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE/*? if >=1.21 {*/, skyAccess = true/*?}*/)
+    public void diveFollowsTheView(GameTestHelper context) {
+        Player player = launchUp(context, ModItems.Miraj_Staff);
+        for (int i = 0; i < 6; i++) {
+            player.tick();
+        }
+        player.setShiftKeyDown(true);
+        for (float[] view : new float[][]{{-90, 50}, {30, 35}, {180, 80}}) {
+            Vec3 way = diveTowards(player, view[0], view[1]);
+            Vec3 expected = Vec3.directionFromRotation(view[1], view[0]).scale(2);
+            context.assertTrue(StaffDive.isDiving(player) && way.closerThan(expected, 0.01), "moved by " + way + " instead of " + expected);
+        }
+        // Whoever looks up still comes down.
+        Vec3 up = diveTowards(player, 0, -90);
+        context.assertTrue(up.closerThan(Vec3.directionFromRotation(20, 0).scale(2), 0.01), "looking up moved them by " + up);
+        // And doesn't slide on after landing.
+        player.moveTo(context.absoluteVec(new Vec3(4, 2.5, 2)));
+        player.setXRot(20);
+        fall(context, player);
+        context.assertTrue(player.getDeltaMovement().horizontalDistance() < 0.01, "still moves by " + player.getDeltaMovement());
+        context.succeed();
+    }
+
+    /** Someone with keys of their own can sneak as they like. */
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE/*? if >=1.21 {*/, skyAccess = true/*?}*/)
+    public void ownKeysReplaceSneaking(GameTestHelper context) {
+        Player player = launchUp(context, ModItems.Miraj_Staff);
+        StaffKeys keys = new StaffKeys(true, true);
+        StaffKeys.receive(player, keys, StaffKeys.Press.NOTHING);
+        player.setShiftKeyDown(true);
+        for (int i = 0; i < 6; i++) {
+            player.tick();
+        }
+        context.assertFalse(StaffDive.isDiving(player), "sneaking shouldn't dive anymore");
+        StaffKeys.receive(player, keys, StaffKeys.Press.DIVE);
+        player.tick();
+        context.assertTrue(StaffDive.isDiving(player), "the key should dive");
+        player.setXRot(90);
+        fall(context, player);
+
+        ItemStack staff = player.getMainHandItem();
+        StaffKeys.receive(player, keys, StaffKeys.Press.DIVE);
+        player.moveTo(player.getX(), player.getY() + 5, player.getZ());
+        player.setOnGround(false);
+        player.tick();
+        player.tick();
+        context.assertFalse(StaffDive.isDiving(player), "the key shouldn't dive without a launch");
+        player.getCooldowns().removeCooldown(/*? if >=26.1 {*//*player.getCooldowns().getCooldownGroup(staff)*//*?} else {*/staff.getItem()/*?}*/);
+        staff.use(context.getLevel(), player, InteractionHand.MAIN_HAND);
+        context.assertTrue(player.isUsingItem() && AnthaStaff.getMode(staff) == StaffMode.LAUNCH, "sneaking shouldn't switch the mode anymore");
+        StaffKeys.receive(player, keys, StaffKeys.Press.SWITCH_MODE);
+        context.assertTrue(AnthaStaff.getMode(staff) == StaffMode.LAUNCH, "shouldn't switch while charging");
+        player.stopUsingItem();
+        StaffKeys.receive(player, keys, StaffKeys.Press.SWITCH_MODE);
+        context.assertTrue(AnthaStaff.getMode(staff) == StaffMode.THROW, "the key should switch the mode");
+
+        StaffKeys.receive(player, StaffKeys.NONE, StaffKeys.Press.NOTHING);
+        staff.use(context.getLevel(), player, InteractionHand.MAIN_HAND);
+        context.assertTrue(AnthaStaff.getMode(staff) == StaffMode.LAUNCH, "without a key, sneaking should switch the mode again");
         context.succeed();
     }
 

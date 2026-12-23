@@ -6,7 +6,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -21,20 +20,20 @@ import net.tsckey.dodo.item.ModItems;
 import java.util.List;
 
 /**
- * The way out of Iram if nobody has a staff that could take it along. It only exists there: anywhere else it is gone at once,
- * whether someone carries it or it lies around (see HeartItemEntityMixin).
+ * What the Nasnas leaves behind, and the only way out of Iram: whoever uses it makes Iram go into a staff, or into the heart itself
+ * if nobody has one. It is gone after that, and nothing else can destroy it (see HeartItemEntityMixin).
  */
 public class HeartOfIramItem extends Item {
     public HeartOfIramItem(Properties settings) {
         super(settings);
     }
 
-    /** Leaves one floating at this place. */
+    /** Leaves one floating at this place. Nobody has to fetch it: Nightmare brings it to them. */
     public static ItemEntity leave(ServerLevel world, Vec3 place) {
         ItemEntity heart = new ItemEntity(world, place.x, place.y, place.z, new ItemStack(ModItems.Heart_Of_Iram), 0, 0, 0);
         heart.setNoGravity(true);
         heart.setGlowingTag(true);
-        heart.setPickUpDelay(30);
+        heart.setNeverPickUp();
         world.addFreshEntity(heart);
         return heart;
     }
@@ -49,13 +48,6 @@ public class HeartOfIramItem extends Item {
             return InteractionResultHolder.fail(heart);
         }
         return InteractionResultHolder.sidedSuccess(user.getItemInHand(hand), world.isClientSide());
-    }
-
-    @Override
-    public void inventoryTick(ItemStack stack, /*? if >=26.1 {*//*net.minecraft.server.level.ServerLevel world, Entity holder, net.minecraft.world.entity.EquipmentSlot slot*//*?} else {*/Level world, Entity holder, int slot, boolean selected/*?}*/) {
-        if (!world.isClientSide() && !Iram.is(world)) {
-            stack.setCount(0);
-        }
     }
 
     @Override

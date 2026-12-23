@@ -102,7 +102,7 @@ stonecutter parameters {
         pattern("(?<=[)s])(?<!StructureManager\\(\\))\\.get\\((type|ARK|Antha\\.(?:id|vanillaId)\\(\"\\w+\"\\)|BuiltinStructures\\.\\w+|WorldPresets\\.NORMAL)\\)", ".getValue($1)")
         pattern("\\b(city|nest|ark)\\.generate\\((?=registries)", "Modern.generate($1, ")
         pattern("(\\w+(?:\\(context\\)\\.get\\(0\\))?)\\.saveWithoutId\\(new (?:net\\.minecraft\\.nbt\\.)?CompoundTag\\(\\)\\)", "Modern.save($1)")
-        pattern("\\b(copy|loaded|heart)\\.load\\(", "Modern.load($1, ")
+        pattern("\\b(copy|loaded|heart|lying)\\.load\\(", "Modern.load($1, ")
         pattern("(?<!gameMode)\\.interact\\(player, InteractionHand\\.MAIN_HAND\\)", ".interact(player, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO)")
         pattern("\\b(one|goat)\\.doHurtTarget\\(player\\)", "$1.doHurtTarget(context.getLevel(), player)")
         pattern("getInventory\\(\\)\\.selected = (\\d);", "getInventory().setSelectedSlot($1);")

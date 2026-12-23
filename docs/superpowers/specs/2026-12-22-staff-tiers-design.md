@@ -49,13 +49,19 @@ Staffs that players already own change to these numbers too. The damage already 
 | Antha     | None. | |
 | Slayed    | Every hit burns for 4 seconds. Thrown, it explodes and leaves a trail of fire. | In the game |
 | Kalkabot  | Every hit gives Poison II for 5 seconds. Thrown, it splashes toxin and leaves a trail of it. | In the game |
-| Al-Mi'raj | Sneaking in mid-air after a launch dives horn first. The landing deals the throw damage around the player, who takes no fall damage from it. | In the game, *(proposed)* |
-| Nasnas    | A shadow copy of a thrown staff strikes the same target from the opposite side for half damage. | In the game, *(proposed)* |
+| Al-Mi'raj | Sneaking in mid-air after a launch dives horn first, in the direction the player looks. The landing deals the throw damage around the player, who takes no fall damage from it. | In the game, *(proposed)* |
+| Nasnas    | The same dive. A shadow copy of a thrown staff also strikes the same target from the opposite side for half damage. | In the game, *(proposed)* |
 
 - Slayed and Kalkabot keep what they have. The webs that an earlier version of this design gave Kalkabot are dropped,
   because his staff poisons instead.
 - A dive ends without a landing hit in water or lava, on ladders, while riding, gliding or flying, and when the staff leaves
   the inventory. Falling hurts as usual again then.
+- The dive follows the player's view until they land (asked for by the user). It never gets flatter than 20 degrees below the
+  horizon *(proposed)*, so whoever looks up still comes down.
+- A thrown Nasnas Staff shows no explosion, because the smoke hid the shadow (asked for by the user). A few violet sparks and the
+  sound stay *(proposed)*.
+- Switching the mode and diving have their own entries in the game's Controls menu (asked for by the user). They start unbound,
+  and sneaking does the same as before. Once a key is set, it replaces sneaking *(proposed)*, and the tooltip names it.
 - The dive counts as melee, so it also hurts bosses that ignore thrown staffs. The shadow doesn't, and only shows up if the
   throw did damage. It strikes 0.6 seconds later, because the game ignores weaker hits within half a second.
 - The tooltip names the ability in one line *(proposed)*.

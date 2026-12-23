@@ -1,5 +1,6 @@
 package net.tsckey.dodo;
 
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
@@ -43,9 +44,11 @@ import net.tsckey.dodo.iram.client.NasnasShadowRenderer;
 import net.tsckey.dodo.item.ModItems;
 import net.tsckey.dodo.item.client.StaffPieces;
 //?}
+import net.tsckey.dodo.item.client.StaffKeyMappings;
 import net.tsckey.dodo.item.client.StaffTwirl;
 
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /** What the client needs from the mod. Each loader hooks these up in its own way. */
@@ -97,8 +100,15 @@ public final class AnthaClient {
     }
 
     //?}
+
+    public static void registerKeys(Consumer<KeyMapping> registrar) {
+        registrar.accept(StaffKeyMappings.SWITCH_MODE);
+        registrar.accept(StaffKeyMappings.DIVE);
+    }
+
     public static void endTick(Minecraft client) {
         AnthaTitleCard.tick(client);
+        StaffKeyMappings.tick(client);
         StaffTwirl.tick(client);
         JathoomScene.tick(client);
     }

@@ -155,17 +155,22 @@ It was a nightmare. A player who would die in the arena wakes up in his bed inst
 ## The ending
 
 1. The seam bursts. The shadow is torn off him, and the half that is left falls.
-2. With an Al-Mi'raj Staff: it rises from the player's hand and starts to turn. The arena breaks apart from the edge inwards, and
-   ground, pillars and sky spiral into the staff, until only the player is left in the dark. About 8 seconds *(proposed)*.
-3. He wakes in his bed with the **Nasnas Staff** in his inventory, or beside the bed if there is no room. Enchantments, damage,
-   name and mode carry over.
+2. He leaves the **Heart of Iram** (asked for by the user). It floats where he fell for 2 seconds, and then goes into the inventory
+   of everyone who is still there *(proposed: everyone, not only one)*.
+3. Nothing else happens until someone uses it with a right-click. There is no time limit.
+4. The heart is gone, and the Al-Mi'raj Staff rises and starts to turn. The arena breaks apart from the edge inwards, and
+   ground, pillars and sky spiral into the staff, until only the player is left in the dark. About 8 seconds *(proposed)*. The
+   view is locked on the staff meanwhile (asked for by the user).
+5. He wakes in his bed with the **Nasnas Staff** in his inventory. Enchantments, damage, name and mode carry over.
 
-**If nobody has the staff anymore** (lost or broken in the fight), the Nasnas leaves the **Heart of Iram**. It is the way out:
-right-clicking it in Iram plays the same ending, but Iram goes into its own heart, and the player wakes up without it. It only exists
-in Iram and never comes home, so a win without a staff upgrades nothing. If someone finds a staff again before the heart is used,
-Iram goes into that staff. The heart doesn't burn or despawn, and after 90 seconds it works by itself, so nobody is stuck.
+**The heart can't be lost.** It doesn't burn or despawn, and whoever drops it has it back at once. In a full inventory it takes the
+free other hand, or else the place of the last item that isn't a staff, which comes back when the heart is used *(proposed)*. It
+only works in Iram, and is gone once they are home.
 
-One win upgrades one staff: that of the player who dealt the last hit, or else of the nearest one who has it.
+**If nobody has the staff anymore** (lost or broken in the fight), Iram goes into its own heart instead, and a win upgrades nothing.
+
+One win upgrades one staff: that of the player who dealt the last hit, or else of the nearest one who has it. It doesn't matter who
+uses the heart. If the winner leaves the game before that, their staff is upgraded when they are back.
 
 ## Special cases *(proposed)*
 
@@ -227,5 +232,5 @@ Stage 2 comes before the boss, because a player who can't get home is the worst 
 
 - Game tests: both recipes give an egg and return the bottles; Dread survives death and ends with milk; no staff, no dragging;
   dying keeps everything, also in hardcore; returning with the bed gone; leaving mid-fight; two fights at once; last hit decides the
-  staff; the heart leads out of Iram and never leaves it; enchantments stay.
+  staff; nothing happens until the heart is used, and it can't be lost; enchantments stay.
 - Running client: the scene at the bed, the fall, every attack, the ending, waking up.

@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
  * @param burnSeconds         how long everyone hit by the staff burns; a staff that burns also leaves a trail of fire
  * @param poisonSeconds       the same for Poison II and a trail of toxin
  * @param launchCooldownTicks how long the staff can't be used after a launch
- * @param dives               whether sneaking after a launch dives (see {@link StaffDive})
+ * @param dives               whether the player can dive after a launch (see {@link StaffDive})
  * @param castsShadow         whether a second, weaker staff strikes from behind (see StaffShadowEntity)
  */
 public record AnthaStaffStats(float throwDamage, float splashRadius, int burnSeconds, int poisonSeconds,
@@ -21,7 +21,7 @@ public record AnthaStaffStats(float throwDamage, float splashRadius, int burnSec
     public static final AnthaStaffStats SLAYED = new AnthaStaffStats(8.0F, 3.0F, 4, 0, 1.9F, 7.0F, 35, false, false);
     public static final AnthaStaffStats KALKABOT = new AnthaStaffStats(10.0F, 3.0F, 0, 5, 2.25F, 8.0F, 30, false, false);
     public static final AnthaStaffStats MIRAJ = new AnthaStaffStats(12.0F, 3.0F, 0, 0, 2.6F, 10.0F, 25, true, false);
-    public static final AnthaStaffStats NASNAS = new AnthaStaffStats(14.0F, 3.5F, 0, 0, 3.0F, 12.0F, 20, false, true);
+    public static final AnthaStaffStats NASNAS = new AnthaStaffStats(14.0F, 3.5F, 0, 0, 3.0F, 12.0F, 20, true, true);
 
     /** What else happens to someone the staff has hurt. */
     public void afflict(Entity target, @Nullable Entity attacker) {

@@ -1,5 +1,7 @@
 package net.tsckey.dodo.neoforge;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -11,6 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.tsckey.dodo.Antha;
 import net.tsckey.dodo.network.ShowTitlePayload;
+import net.tsckey.dodo.network.StaffKeysPayload;
 import net.tsckey.dodo.network.TitleCard;
 import net.tsckey.dodo.platform.AnthaPlatform;
 
@@ -31,6 +34,23 @@ public class NeoForgePlatform implements AnthaPlatform {
     public void showTitleCard(ServerPlayer player, TitleCard card) {
         if (player.connection.hasChannel(ShowTitlePayload.ID)) {
             PacketDistributor.sendToPlayer(player, new ShowTitlePayload(card));
+        }
+    }
+
+    @Override
+    public boolean sendToServer(StaffKeysPayload message) {
+        return Client.send(message);
+    }
+
+    /** A server doesn't have these classes. */
+    private static final class Client {
+        static boolean send(StaffKeysPayload message) {
+            ClientPacketListener connection = Minecraft.getInstance().getConnection();
+            if (connection == null || !connection.hasChannel(StaffKeysPayload.ID)) {
+                return false;
+            }
+            /*? if >=26.1 {*//*net.neoforged.neoforge.client.network.ClientPacketDistributor*//*?} else {*/PacketDistributor/*?}*/.sendToServer(message);
+            return true;
         }
     }
 }

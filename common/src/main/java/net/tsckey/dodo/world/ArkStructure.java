@@ -5,7 +5,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.QuartPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.level.block.Rotation;
@@ -26,7 +25,7 @@ public class ArkStructure extends Structure implements ProtectedStructure {
             settingsCodec(instance),
             ResourceLocation.CODEC.fieldOf("bow").forGetter(structure -> structure.bow),
             ResourceLocation.CODEC.fieldOf("stern").forGetter(structure -> structure.stern),
-            IntProvider.codec(0, 256).fieldOf("clearance").forGetter(structure -> structure.clearance)
+            /*? if >=26.1 {*//*net.minecraft.util.valueproviders.IntProviders*//*?} else {*/IntProvider/*?}*/.codec(0, 256).fieldOf("clearance").forGetter(structure -> structure.clearance)
     ).apply(instance, ArkStructure::new));
 
     /** Measuring the ground is slow, so it is done every few blocks under the hull. */
@@ -56,21 +55,21 @@ public class ArkStructure extends Structure implements ProtectedStructure {
         BoundingBox hull = bowTemplate.getBoundingBox(placement, corner)
                 .encapsulate(sternTemplate.getBoundingBox(placement, corner.offset(sternOffset)));
 
-        // Vanilla only checks the biome after this method. Checking it first skips the slow part in most places.
+        // Biomes on the ground reach up to the sky. The game checks the one on the ground itself after this method.
+        if (!EarlyBiomeCheck.passes(context, hull.getCenter().atY(context.heightAccessor().getMaxBuildHeight()))) {
+            return Optional.empty();
+        }
+
         BlockPos center = hull.getCenter().atY(groundAt(context, hull.getCenter().getX(), hull.getCenter().getZ()));
-        if (!context.validBiome().test(context.biomeSource().getNoiseBiome(QuartPos.fromBlock(center.getX()), QuartPos.fromBlock(center.getY()),
-                QuartPos.fromBlock(center.getZ()), context.randomState().sampler()))) {
-            return Optional.empty();
-        }
-
-        int highestGround = highestGround(context, hull);
-        OptionalInt bottom = hullBottom(highestGround, clearance.sample(context.random()), hull.getYSpan(), context.heightAccessor().getMaxBuildHeight());
-        if (bottom.isEmpty()) {
-            return Optional.empty();
-        }
-
-        BlockPos bowPos = corner.atY(bottom.getAsInt());
+        // When someone looks for an ark, the game asks for its place twice, but builds it only once. So the slow part waits until then.
         return Optional.of(new GenerationStub(center, collector -> {
+            OptionalInt bottom = hullBottom(highestGround(context, hull), clearance.sample(context.random()), hull.getYSpan(),
+                    context.heightAccessor().getMaxBuildHeight());
+            if (bottom.isEmpty()) {
+                // The game drops a structure without pieces.
+                return;
+            }
+            BlockPos bowPos = corner.atY(bottom.getAsInt());
             collector.addPiece(new ArkPiece(manager, bow, rotation, bowPos));
             collector.addPiece(new ArkPiece(manager, stern, rotation, bowPos.offset(sternOffset)));
         }));

@@ -15,8 +15,14 @@ mod.java = "17"
 ["1.21.1"]
 mod.java = "21"
 
+["26.1.2"]
+mod.java = "25"
+
 [common."1.21.1"]
 deps.neoform = "1.21.1-20240808.144430"
+
+[common."26.1.2"]
+deps.neoform = "26.1.2-2"
 
 [fabric."1.20.1"]
 mod.minecraft = "1.20.1"
@@ -37,3 +43,8 @@ deps.mixinextras = "0.5.5"
 mod.minecraft = "[1.21.1]"
 mod.min_neoforge = "21.1"
 deps.neoforge = "21.1.268"
+
+[neoforge."26.1.2"]
+mod.minecraft = "[26.1.2]"
+mod.min_neoforge = "26.1.2"
+deps.neoforge = "26.1.2.130"

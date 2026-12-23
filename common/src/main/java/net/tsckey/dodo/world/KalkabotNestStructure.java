@@ -49,11 +49,11 @@ public class KalkabotNestStructure extends Structure {
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
-        Structure city = context.registryAccess().registryOrThrow(Registries.STRUCTURE).get(BuiltinStructures.ANCIENT_CITY);
+        Structure city = context.registryAccess().registryOrThrow(Registries.STRUCTURE)./*? if >=26.1 {*//*getValue*//*?} else {*/get/*?}*/(BuiltinStructures.ANCIENT_CITY);
         if (city == null) {
             return Optional.empty();
         }
-        StructureStart start = city.generate(context.registryAccess(), context.chunkGenerator(), context.biomeSource(), context.randomState(),
+        StructureStart start = city.generate(/*? if >=26.1 {*//*context.registryAccess().lookupOrThrow(Registries.STRUCTURE).wrapAsHolder(city), net.minecraft.world.level.Level.OVERWORLD, *//*?}*/context.registryAccess(), context.chunkGenerator(), context.biomeSource(), context.randomState(),
                 context.structureTemplateManager(), context.seed(), context.chunkPos(), 0, context.heightAccessor(), city.biomes()::contains);
         if (!start.isValid()) {
             return Optional.empty();
@@ -92,17 +92,23 @@ public class KalkabotNestStructure extends Structure {
     }
 
     private static BoundingBox nearest(BlockPos center, List<BoundingBox> buildings) {
-        BoundingBox nearest = buildings.get(0);
+        BoundingBox nearest = null;
+        double closest = Double.MAX_VALUE;
         for (BoundingBox building : buildings) {
-            if (distance(center, building) < distance(center, nearest)) {
+            double distance = distance(center, building);
+            if (distance < closest) {
+                closest = distance;
                 nearest = building;
             }
         }
         return nearest;
     }
 
+    /** Asked hundreds of thousands of times for one nest, so it doesn't create any objects. */
     private static double distance(BlockPos center, BoundingBox building) {
-        return Math.sqrt(nearestPoint(center, building).distSqr(center));
+        double x = center.getX() - Mth.clamp(center.getX(), building.minX(), building.maxX());
+        double z = center.getZ() - Mth.clamp(center.getZ(), building.minZ(), building.maxZ());
+        return Math.sqrt(x * x + z * z);
     }
 
     private static BlockPos nearestPoint(BlockPos center, BoundingBox building) {

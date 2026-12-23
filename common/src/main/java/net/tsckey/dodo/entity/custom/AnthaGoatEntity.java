@@ -33,6 +33,12 @@ public class AnthaGoatEntity extends Goat implements FightHelper {
     }
 
     /** Vanilla goats are driven by their brain. This one uses goals instead, so the brain stays empty. */
+    //? if >=26.1 {
+    /*@Override
+    protected Brain<Goat> makeBrain(Brain.Packed packed) {
+        return Brain.<Goat>provider(java.util.List.of()).makeBrain(this, packed);
+    }
+    *///?} else {
     @Override
     protected Brain.Provider<Goat> brainProvider() {
         return Brain.provider(MEMORY_TYPES, ImmutableList.of());
@@ -42,6 +48,7 @@ public class AnthaGoatEntity extends Goat implements FightHelper {
     protected Brain<?> makeBrain(Dynamic<?> dynamic) {
         return brainProvider().makeBrain(dynamic);
     }
+    //?}
 
     @Override
     protected void registerGoals() {
@@ -96,7 +103,7 @@ public class AnthaGoatEntity extends Goat implements FightHelper {
     }
 
     @Override
-    /*? if >=1.21 {*/protected int getBaseExperienceReward()/*?} else {*//*public int getExperienceReward()*//*?}*/ {
+    /*? if >=26.1 {*//*protected int getBaseExperienceReward(net.minecraft.server.level.ServerLevel world)*//*?} elif >=1.21 {*/protected int getBaseExperienceReward()/*?} else {*//*public int getExperienceReward()*//*?}*/ {
         return 0;
     }
 

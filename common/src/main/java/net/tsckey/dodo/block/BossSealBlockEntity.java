@@ -42,6 +42,19 @@ public class BossSealBlockEntity extends BlockEntity {
         return returnTime;
     }
 
+    //? if >=26.1 {
+    /*@Override
+    protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+        super.saveAdditional(output);
+        output.putLong("ReturnTime", returnTime);
+    }
+
+    @Override
+    protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+        super.loadAdditional(input);
+        returnTime = input.getLongOr("ReturnTime", 0);
+    }
+    *///?} else {
     @Override
     protected void saveAdditional(CompoundTag nbt/*? if >=1.21 {*/, HolderLookup.Provider registries/*?}*/) {
         super.saveAdditional(nbt/*? if >=1.21 {*/, registries/*?}*/);
@@ -53,4 +66,5 @@ public class BossSealBlockEntity extends BlockEntity {
         super./*? if >=1.21 {*/loadAdditional(nbt, registries)/*?} else {*//*load(nbt)*//*?}*/;
         returnTime = nbt.getLong("ReturnTime");
     }
+    //?}
 }

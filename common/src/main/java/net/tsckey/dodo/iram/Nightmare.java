@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -415,10 +416,10 @@ public class Nightmare {
             return;
         }
         if (player.getOffhandItem().isEmpty()) {
-            inventory.offhand.set(0, stack);
+            player.setItemInHand(InteractionHand.OFF_HAND, stack);
             return;
         }
-        int slot = inventory.items.size() - 1;
+        int slot = Inventory.INVENTORY_SIZE - 1;
         while (slot > 0 && inventory.getItem(slot).getItem() instanceof AnthaStaff) {
             slot--;
         }
@@ -530,7 +531,7 @@ public class Nightmare {
     }
 
     static void sendHome(ServerPlayer player, WayHome home, Outcome outcome) {
-        WayHome.Place place = home.find(player.server);
+        WayHome.Place place = home.find(player.level().getServer());
         player.setDeltaMovement(Vec3.ZERO);
         player.resetFallDistance();
         player.clearFire();
@@ -560,7 +561,7 @@ public class Nightmare {
         if (player.isPassenger()) {
             player.stopRiding();
         }
-        player.teleportTo(world, pos.x, pos.y, pos.z, yaw, 0.0F);
+        player.teleportTo(world, pos.x, pos.y, pos.z, /*? if >=26.1 {*//*java.util.Set.of(), *//*?}*/yaw, 0.0F/*? if >=26.1 {*//*, true*//*?}*/);
         //? if <1.21 {
         /*// This game forgets to tell the player about these again.
         player.onUpdateAbilities();

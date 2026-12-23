@@ -24,7 +24,9 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
+//? if <26.1 {
 import net.minecraft.world.level.GameRules;
+//?}
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -66,7 +68,7 @@ public class ClientCheck {
     ServerPlayer sp() { return server().getPlayerList().getPlayers().get(0); }
     void cmd(String c) { server().execute(() -> server().getCommands().performPrefixedCommand(server().createCommandSourceStack(), c)); }
     void on(Runnable r) { server().execute(() -> { try { r.run(); } catch (Throwable t) { LOG.error("server step", t); } }); }
-    void shot(String n) { Screenshot.grab(mc.gameDirectory, n + ".png", mc.getMainRenderTarget(), t -> {}); LOG.info("shot {}", n); }
+    void shot(String n) { Screenshot.grab(mc.gameDirectory, n + ".png", mc.getMainRenderTarget(), /*? if >=26.1 {*//*1, *//*?}*/t -> {}); LOG.info("shot {}", n); }
     AnthaEntity antha() { if (mc.level == null) return null; for (Entity e : mc.level.entitiesForRendering()) if (e instanceof AnthaEntity a) return a; return null; }
     AnthaEntity serverAntha() { for (Entity e : world().getAllEntities()) if (e instanceof AnthaEntity a && a.isAlive()) return a; return null; }
     long count(Class<?> c) { long n = 0; for (Entity e : mc.level.entitiesForRendering()) if (c.isInstance(e)) n++; return n; }
@@ -86,7 +88,7 @@ public class ClientCheck {
                 started = true; ignoreInput(); mc.options.pauseOnLostFocus = false; mc.options.renderDistance().set(12);
                 switch (SCENARIO) { case "fight" -> plan(); case "entrance", "entrance_night", "eye" -> entrance(); case "looks" -> looks(); case "ark" -> arkLooks(); case "staff" -> staff(); case "staffs", "staff_nasnas" -> staffs(); case "abilities" -> abilities(); case "slayed" -> slayed(); case "kalkabot" -> kalkabot(); case "nests" -> nests(); case "miraj", "miraj_fight", "miraj_remains" -> miraj(); case "iram" -> iram(); case "iram_more" -> iramMore(); case "nasnas", "nasnas_last" -> nasnas(); case "ending", "ending_heart" -> ending(); default -> throw new IllegalArgumentException("No such check: " + SCENARIO); }
                 String name = worldName = "check" + System.currentTimeMillis();
-                mc.createWorldOpenFlows().createFreshLevel(name, new LevelSettings(name, GameType.SPECTATOR, false, Difficulty.HARD, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+                mc.createWorldOpenFlows().createFreshLevel(name, new LevelSettings(name, GameType.SPECTATOR, /*? if >=26.1 {*//*new LevelSettings.DifficultySettings(Difficulty.HARD, false, false), true, *//*?} else {*/false, Difficulty.HARD, true, new GameRules(), /*?}*/WorldDataConfiguration.DEFAULT),
                         new WorldOptions(20261216L, true, false), WorldPresets::createNormalWorldDimensions/*? if >=1.21 {*/, mc.screen/*?}*/);
             }
             return;
@@ -121,7 +123,7 @@ public class ClientCheck {
     }
 
     void ignoreInput() {
-        long w = mc.getWindow().getWindow();
+        long w = mc.getWindow()./*? if >=26.1 {*//*handle()*//*?} else {*/getWindow()/*?}*/;
         org.lwjgl.glfw.GLFW.glfwSetKeyCallback(w, null); org.lwjgl.glfw.GLFW.glfwSetCharModsCallback(w, null);
         org.lwjgl.glfw.GLFW.glfwSetMouseButtonCallback(w, null); org.lwjgl.glfw.GLFW.glfwSetScrollCallback(w, null);
         org.lwjgl.glfw.GLFW.glfwSetCursorPosCallback(w, null);
@@ -829,7 +831,7 @@ public class ClientCheck {
     void sideways() { mc.options.hideGui = true; }
     int endTicks() { for (Entity e : mc.level.entitiesForRendering()) if (e instanceof net.tsckey.dodo.entity.custom.CollapseEntity c) return c.tickCount; return -1; }
     void collapse(String name, int... ticks) {
-        for (int t : ticks) until(() -> endTicks() >= t, 200, "collapse " + t, () -> { LOG.info("collapse at {}, {} fps, looks to {} {}", endTicks(), mc.getFps(), mc.gameRenderer.getMainCamera().getYRot(), mc.gameRenderer.getMainCamera().getXRot()); shot(name + "_" + t); });
+        for (int t : ticks) until(() -> endTicks() >= t, 200, "collapse " + t, () -> { LOG.info("collapse at {}, {} fps, looks to {} {}", endTicks(), mc.getFps(), mc.gameRenderer.getMainCamera()/*? if >=26.1 {*//*.yRot()*//*?} else {*/.getYRot()/*?}*/, mc.gameRenderer.getMainCamera()/*? if >=26.1 {*//*.xRot()*//*?} else {*/.getXRot()/*?}*/); shot(name + "_" + t); });
     }
     void ending() {
         look = false; for (AnthaAction x : AnthaAction.values()) shots.put(x, 99);
@@ -853,7 +855,7 @@ public class ClientCheck {
         wait(15, "heart", () -> shot(prefix + "_heart_floats"));
         until(() -> mc.player.getInventory().countItem(ModItems.Heart_Of_Iram) > 0, 100, "heart", () -> shot(prefix + "_heart_flies"));
         // It has to wait.
-        wait(60, "heart", () -> { LOG.info("collapse before using the heart: {}", endTicks()); shot(prefix + "_heart_held"); for (int slot = 0; slot < 9; slot++) if (mc.player.getInventory().getItem(slot).is(ModItems.Heart_Of_Iram)) mc.player.getInventory().selected = slot; mc.player.setXRot(-20); mc.player.setYRot(mc.player.getYRot() + 100); });
+        wait(60, "heart", () -> { LOG.info("collapse before using the heart: {}", endTicks()); shot(prefix + "_heart_held"); for (int slot = 0; slot < 9; slot++) if (mc.player.getInventory().getItem(slot).is(ModItems.Heart_Of_Iram)) mc.player.getInventory()/*? if >=26.1 {*//*.setSelectedSlot(slot);*//*?} else {*/.selected = slot;/*?}*/ mc.player.setXRot(-20); mc.player.setYRot(mc.player.getYRot() + 100); });
         wait(10, "heart", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
         if (heart) {
             collapse("h_collapse", 12, 26, 40, 60, 80, 100, 115, 123, 128, 134, 145);

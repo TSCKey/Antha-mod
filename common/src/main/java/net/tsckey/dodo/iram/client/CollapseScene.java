@@ -161,7 +161,7 @@ public final class CollapseScene {
 
     private static void showSparks(ClientLevel world, CollapseEntity collapse) {
         int ticks = collapse.tickCount;
-        RandomSource random = world.random;
+        RandomSource random = world.getRandom();
         Vec3 staff = collapse.position().add(collapse.getStaffOffset(0.0F));
         boolean pulling = ticks > CollapseEntity.RISE_TICKS / 2 && ticks < CollapseEntity.CHANGE_TICK - 8;
         for (int i = 0; i < (pulling ? 4 : 1); i++) {

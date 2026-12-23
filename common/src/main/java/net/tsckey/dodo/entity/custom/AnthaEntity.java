@@ -105,6 +105,14 @@ public class AnthaEntity extends Monster {
                 antha -> antha.isAlive() && spawnBlock.equals(antha.fight.getHome())).isEmpty();
     }
 
+    //? if >=26.1 {
+    /*/^* The game would forget creative players again, but bosses fight them if the game rule says so. ^/
+    @Override
+    protected LivingEntity asValidTarget(LivingEntity target) {
+        return target;
+    }
+    *///?}
+
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new AnthaHoverGoal(this));
@@ -161,7 +169,7 @@ public class AnthaEntity extends Monster {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
         super.onSyncedDataUpdated(data);
-        if (ACTION.equals(data) && level().isClientSide) {
+        if (ACTION.equals(data) && level().isClientSide()) {
             animations.values().forEach(AnimationState::stop);
             animations.get(getAction()).start(tickCount);
         }
@@ -227,8 +235,8 @@ public class AnthaEntity extends Monster {
 
     /** Every attack of his that is blocked puts the shield on cooldown, like an axe does. */
     @Override
-    public boolean canDisableShield() {
-        return true;
+    /*? if >=26.1 {*//*public float getSecondsToDisableBlocking()*//*?} else {*/public boolean canDisableShield()/*?}*/ {
+        return /*? if >=26.1 {*//*5.0F*//*?} else {*/true/*?}*/;
     }
 
     @Override

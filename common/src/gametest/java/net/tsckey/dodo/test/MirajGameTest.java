@@ -205,7 +205,7 @@ public class MirajGameTest {
         burrowArena(context, 7);
         hare(context);
         for (int side : new int[]{-5, 5}) {
-            EnderMan enderman = EntityType.ENDERMAN.create(context.getLevel());
+            EnderMan enderman = EntityType.ENDERMAN.create(context.getLevel()/*? if >=26.1 {*//*, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED*//*?}*/);
             Vec3 spot = place(context, side, 0, 3);
             enderman.moveTo(spot.x, spot.y, spot.z, 0, 0);
             enderman.setNoAi(true);

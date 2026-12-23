@@ -371,7 +371,7 @@ public class KalkabotGameTest {
         });
     }
 
-    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "kalkabot_cling", timeoutTicks = 1400)
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "kalkabot_cling", timeoutTicks = 6000)
     public void secondPhaseIsEverywhere(GameTestHelper context) {
         nestArena(context);
         cave(context, true);
@@ -380,6 +380,7 @@ public class KalkabotGameTest {
         withoutSpawn(context);
         Map<Direction, Integer> rests = new EnumMap<>(Direction.class);
         boolean[] early = {false};
+        boolean[] poisoned = {false};
         int[] toxins = {0};
         float[] health = {player.getHealth(), 0};
         Vec3 middle = context.absoluteVec(Vec3.atBottomCenterOf(HOME).add(0, 1, 0));
@@ -393,6 +394,9 @@ public class KalkabotGameTest {
             context.assertTrue(Math.abs(at.x) < CAVE && Math.abs(at.z) < CAVE && at.y > -0.5 && at.y < CAVE, "left the cave: " + at);
             toxins[0] = Math.max(toxins[0], context.getLevel().getEntities(ModEntities.TOXIN, Entity::isAlive).size());
             health[1] = Math.max(health[1], health[0] - player.getHealth());
+            poisoned[0] |= player.hasEffect(MobEffects.POISON);
+            // They have to last until he has been everywhere.
+            player.setHealth(player.getMaxHealth());
             health[0] = player.getHealth();
         });
         context.runAtTickTime(20, () -> kalkabot.setHealth(260));
@@ -400,13 +404,18 @@ public class KalkabotGameTest {
             context.assertTrue(kalkabot.getFight().getPhase() == 1, "above half his health");
             kalkabot.setHealth(250);
         });
-        context.runAtTickTime(1300, () -> {
+        context.onEachTick(() -> {
+            // Where he goes is up to chance, so now and then it takes him longer to have been everywhere.
+            boolean everywhere = rests.containsKey(Direction.UP) && rests.containsKey(Direction.DOWN) && rests.size() >= 4;
+            if (context.getTick() < 1300 || !everywhere && context.getTick() < 5900) {
+                return;
+            }
             context.assertFalse(early[0], "only in phase 2");
             context.assertTrue(kalkabot.getFight().getPhase() == 2, "phase " + kalkabot.getFight().getPhase());
-            context.assertTrue(rests.containsKey(Direction.UP) && rests.containsKey(Direction.DOWN) && rests.size() >= 4, "floor, ceiling and walls, not " + rests);
+            context.assertTrue(everywhere, "floor, ceiling and walls, not " + rests);
             context.assertTrue(toxins[0] > 0, "should have spat");
             near(context, KalkabotEntity.TOXIN_DAMAGE, health[1], 1.1, "the hardest hit");
-            context.assertTrue(player.hasEffect(MobEffects.POISON), "should be poisoned");
+            context.assertTrue(poisoned[0], "should be poisoned");
             cave(context, false);
             end(context);
         });

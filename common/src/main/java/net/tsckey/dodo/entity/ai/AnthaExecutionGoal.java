@@ -74,7 +74,7 @@ public class AnthaExecutionGoal extends AnthaGoal {
             // Older games have no damage without knockback.
             cheater.setDeltaMovement(movement);
             if (cheater.isAlive()) {
-                cheater.kill();
+                cheater.kill(/*? if >=26.1 {*//*(net.minecraft.server.level.ServerLevel) cheater.level()*//*?}*/);
             }
         }
     }

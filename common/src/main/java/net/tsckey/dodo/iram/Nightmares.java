@@ -42,7 +42,15 @@ public class Nightmares extends SavedData {
     private final Map<Integer, Integer> cleanups = new TreeMap<>();
     private boolean started;
 
+    //? if >=26.1 {
+    /*private static final net.minecraft.world.level.saveddata.SavedDataType<Nightmares> TYPE = new net.minecraft.world.level.saveddata.SavedDataType<>(
+            net.tsckey.dodo.Antha.id(NAME), Nightmares::new, CompoundTag.CODEC.xmap(Nightmares::read, nightmares -> nightmares.save(new CompoundTag())));
+    *///?}
+
     public static Nightmares of(MinecraftServer server) {
+        //? if >=26.1 {
+        /*return server.overworld().getDataStorage().computeIfAbsent(TYPE);
+        *///?} else {
         return server.overworld().getDataStorage().computeIfAbsent(
                 //? if >=1.21 {
                 new Factory<>(Nightmares::new, (nbt, registries) -> read(nbt), null),
@@ -50,6 +58,7 @@ public class Nightmares extends SavedData {
                 /*Nightmares::read, Nightmares::new,
                 *///?}
                 NAME);
+        //?}
     }
 
     // Every tick
@@ -181,7 +190,7 @@ public class Nightmares extends SavedData {
 
     /** Uses the Heart of Iram. Returns false if it can't be used here. */
     public static boolean leaveIram(ServerPlayer player) {
-        Nightmare nightmare = of(player.server).find(player);
+        Nightmare nightmare = of(player.level().getServer()).find(player);
         return nightmare != null && nightmare.useHeart(player);
     }
 
@@ -190,13 +199,13 @@ public class Nightmares extends SavedData {
         if (Dream.of(player).scene != null) {
             return true;
         }
-        Nightmare nightmare = Iram.is(player.level()) ? of(player.server).find(player) : null;
+        Nightmare nightmare = Iram.is(player.level()) ? of(player.level().getServer()).find(player) : null;
         return nightmare != null && nightmare.protects(player);
     }
 
     /** Returns true if it was only a nightmare. */
     public static boolean survives(ServerPlayer player) {
-        Nightmare nightmare = Iram.is(player.level()) ? of(player.server).find(player) : null;
+        Nightmare nightmare = Iram.is(player.level()) ? of(player.level().getServer()).find(player) : null;
         if (nightmare == null) {
             return false;
         }
@@ -265,20 +274,20 @@ public class Nightmares extends SavedData {
 
     // Saving
 
-    private static Nightmares read(CompoundTag nbt) {
+    private static Nightmares read(CompoundTag saved) {
         Nightmares nightmares = new Nightmares();
-        for (Tag tag : nbt.getList("Used", Tag.TAG_COMPOUND)) {
-            CompoundTag entry = (CompoundTag) tag;
-            WayHome home = WayHome.fromNbt(entry.getCompound("WayHome"));
+        for (Tag tag : saved.getList("Used", Tag.TAG_COMPOUND)) {
+            CompoundTag nbt = (CompoundTag) tag;
+            WayHome home = WayHome.fromNbt(nbt.getCompound("WayHome"));
             if (home != null) {
-                nightmares.used.put(entry.getInt("Slot"), home);
+                nightmares.used.put(nbt.getInt("Slot"), home);
             }
         }
         return nightmares;
     }
 
-    @Override
-    public CompoundTag save(CompoundTag nbt/*? if >=1.21 {*/, net.minecraft.core.HolderLookup.Provider registries/*?}*/) {
+    /*? if <26.1 {*/@Override/*?}*/
+    public CompoundTag save(CompoundTag nbt/*? if >=1.21 <26.1 {*/, net.minecraft.core.HolderLookup.Provider registries/*?}*/) {
         ListTag list = new ListTag();
         used.forEach((slot, home) -> {
             CompoundTag entry = new CompoundTag();

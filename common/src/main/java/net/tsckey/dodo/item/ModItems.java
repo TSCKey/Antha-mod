@@ -6,7 +6,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SmithingTemplateItem;
+//? if >=26.1 {
+/*import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+*///?} else {
 import net.minecraft.world.item.SwordItem;
+//?}
 import net.tsckey.dodo.Antha;
 import net.tsckey.dodo.ModContent;
 import net.tsckey.dodo.item.custom.AnthaStaff;
@@ -21,45 +26,55 @@ import net.tsckey.dodo.item.custom.StaffMode;
 import java.util.List;
 
 public class ModItems {
-    public static final Item Antha_Head = new Item(new Item.Properties());
+    public static final Item Antha_Head = new Item(settings("antha_head"));
 
     public static final Item Antha_Upgrade = createUpgradeTemplate();
 
-    public static final Item Antha_Eye = new EyeOfAnthaItem(new Item.Properties());
+    public static final Item Antha_Eye = new EyeOfAnthaItem(settings("eye_of_antha"));
 
     /** Wakes the Slain (see SlayedEntity). */
-    public static final Item Antha_Core = new Item(new Item.Properties().rarity(Rarity.RARE));
+    public static final Item Antha_Core = new Item(settings("antha_core").rarity(Rarity.RARE));
 
     /** Gives Dread. There is only one dragon egg in a world, so neither this nor the shell can burn. */
-    public static final Item Cooked_Dragon_Egg = new CookedDragonEggItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant().stacksTo(1).food(CookedDragonEggItem.FOOD));
+    public static final Item Cooked_Dragon_Egg = new CookedDragonEggItem(settings("cooked_dragon_egg").rarity(Rarity.EPIC).fireResistant().stacksTo(1).food(CookedDragonEggItem.FOOD));
 
     /** What is left of an eaten one. Dragon's breath or a dragon head make it a dragon egg again. */
-    public static final Item Dragon_Egg_Shell = new DragonEggShellItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant());
+    public static final Item Dragon_Egg_Shell = new DragonEggShellItem(settings("dragon_egg_shell").rarity(Rarity.EPIC).fireResistant());
 
-    public static final Item Antha_Staff = createStaff(AnthaToolMaterial.BASIC, AnthaStaffStats.BASIC);
+    public static final Item Antha_Staff = createStaff("antha_staff", AnthaToolMaterial.BASIC, AnthaStaffStats.BASIC);
 
     /** What an Antha Staff becomes when it absorbs the Slain (see SlayedBodyEntity). */
-    public static final Item Slayed_Staff = createStaff(AnthaToolMaterial.SLAYED, AnthaStaffStats.SLAYED);
+    public static final Item Slayed_Staff = createStaff("slayed_staff", AnthaToolMaterial.SLAYED, AnthaStaffStats.SLAYED);
 
     /** What a Slayed Staff becomes when it absorbs Kalkabot (see KalkabotBodyEntity). */
-    public static final Item Kalkabot_Staff = createStaff(AnthaToolMaterial.KALKABOT, AnthaStaffStats.KALKABOT);
+    public static final Item Kalkabot_Staff = createStaff("kalkabot_staff", AnthaToolMaterial.KALKABOT, AnthaStaffStats.KALKABOT);
 
     /** What a Kalkabot Staff becomes when it is reforged with Al-Mi'raj's remains (see MirajBodyEntity). */
-    public static final Item Miraj_Staff = createStaff(AnthaToolMaterial.MIRAJ, AnthaStaffStats.MIRAJ);
+    public static final Item Miraj_Staff = createStaff("miraj_staff", AnthaToolMaterial.MIRAJ, AnthaStaffStats.MIRAJ);
 
     /** The way out of Iram if nobody can take it with them. It isn't in the creative inventory, because it only exists in Iram. */
-    public static final Item Heart_Of_Iram = new HeartOfIramItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant().stacksTo(1));
+    public static final Item Heart_Of_Iram = new HeartOfIramItem(settings("heart_of_iram").rarity(Rarity.EPIC).fireResistant().stacksTo(1));
 
     /** The strongest one: what an Al-Mi'raj Staff becomes when Iram goes into it (see CollapseEntity). */
-    public static final Item Nasnas_Staff = createStaff(AnthaToolMaterial.NASNAS, AnthaStaffStats.NASNAS);
+    public static final Item Nasnas_Staff = createStaff("nasnas_staff", AnthaToolMaterial.NASNAS, AnthaStaffStats.NASNAS);
 
     /** Weakest first. */
     public static final List<Item> STAFFS = List.of(Antha_Staff, Slayed_Staff, Kalkabot_Staff, Miraj_Staff, Nasnas_Staff);
 
-    private static Item createStaff(AnthaToolMaterial material, AnthaStaffStats stats) {
-        return new AnthaStaff(material, stats, new Item.Properties().fireResistant()
+    /** Since 1.21.2 the game wants to know an item's name from the start. */
+    public static Item.Properties settings(String name) {
+        return new Item.Properties()/*? if >=26.1 {*//*.setId(ResourceKey.create(Registries.ITEM, Antha.id(name)))*//*?}*/;
+    }
+
+    private static Item createStaff(String name, AnthaToolMaterial material, AnthaStaffStats stats) {
+        return new AnthaStaff(material, stats, settings(name).fireResistant()
                 //? if >=1.21 {
                 .component(ModComponents.STAFF_MODE, StaffMode.THROW)
+                //?}
+                //? if >=26.1 {
+                /*.sword(material.asToolMaterial(), 0, -3.0F)
+                .repairable(Antha_Head)
+                *///?} elif >=1.21 {
                 .attributes(SwordItem.createAttributes(material, 0, -3.0F))
                 //?}
         );
@@ -70,11 +85,20 @@ public class ModItems {
         return new SmithingTemplateItem(
                 Component.translatable(key + "applies_to").withStyle(ChatFormatting.BLUE),
                 Component.translatable(key + "ingredients").withStyle(ChatFormatting.BLUE),
+                //? if <26.1 {
                 Component.translatable("upgrade.antha.antha_upgrade").withStyle(ChatFormatting.GRAY),
+                //?}
                 Component.translatable(key + "base_slot_description"),
                 Component.translatable(key + "additions_slot_description"),
+                //? if >=26.1 {
+                /*List.of(Antha.id("container/slot/trident")),
+                List.of(Antha.id("container/slot/head")),
+                settings("antha_upgrade_smithing_template").overrideDescription("upgrade.antha.antha_upgrade")
+                *///?} else {
                 List.of(Antha.id("item/empty_slot_trident")),
-                List.of(Antha.id("item/empty_slot_head")));
+                List.of(Antha.id("item/empty_slot_head"))
+                //?}
+        );
     }
 
     public static void register(ModContent.Registrar registrar) {

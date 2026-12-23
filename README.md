@@ -1,33 +1,29 @@
 # Antha
 
-A haunted ark in the snow, the one-eyed Deceiver who waits on it, a staff worth fighting him for, what is left of him in the Nether, and a hungry hare in the End.
+Antha is a Minecraft mod with five boss fights inspired by Arabic legends, and one staff that grows stronger with every boss you beat.
 
-| Minecraft | Loaders          |
-|-----------|------------------|
-| 1.20.1    | Fabric, Forge    |
-| 1.21.1    | Fabric, NeoForge |
+A haunted ark hangs in the sky above the snow, and the one-eyed Deceiver waits on it. Take his head, make the staff, and follow what is left of him into the Nether, down to the ancient cities, out to the End, and finally into a nightmare.
 
-Fabric needs [Fabric API](https://modrinth.com/mod/fabric-api). Nothing else is required.
+| | Boss | Where he waits | What you gain |
+|---|---|---|---|
+| 1 | **Antha, The Deceiver** | On an ark above the snow | Antha Staff |
+| 2 | **The Slain** | Chained up in the Nether | Slayed Staff |
+| 3 | **Kalkabot** | In a shell beside an ancient city | Kalkabot Staff |
+| 4 | **Al-Mi'raj, The Ascendant** | On Dragon Island in the End | Al-Mi'raj Staff |
+| 5 | **Al-Nasnas** | In Iram, a city you can only dream of | Nasnas Staff |
 
-## Working on it
+The staff can be thrown, or used to launch yourself through the air. Each new one hits harder, and most have a power of their own.
 
-- `common/` has the game code, assets and data. Every loader compiles it into its own jar.
-- `fabric/`, `forge/` and `neoforge/` only hook it up to their loader.
-- Where Minecraft versions differ, the code has Stonecutter comments such as `//? if >=1.21 {`. The files are checked in as 1.21.1.
-- The data files are in the 1.21.1 format too. `gradle/data-1.20.gradle.kts` converts them for 1.20.1.
-- `stonecutter.properties.toml` has all version numbers.
-- The scripts in `tools/` make models, textures and structures. Edit and run them instead of what they write:
-  `build_ark.py`, `build_staffs.py`, `build_slayed.py` (the Slain, his goats and items), `build_slayed_arena.py`,
-  `build_miraj.py` (Al-Mi'raj as a hare and as the beast) and `build_dragon_island.py`.
+The [wiki](https://github.com/TSCKey/Antha-mod/wiki) has the story of each boss, how to summon them and how to make the staff.
 
-The build needs Java 25, and downloads other Java versions when a Minecraft version needs them.
+## Download
 
-To try a boss in creative, run `/gamerule anthaPunishCreative false` in the game. Bosses then fight creative players
-instead of executing them. The world remembers it; `true` turns it back on.
+Get the newest version from the [releases page](https://github.com/TSCKey/Antha-mod/releases/latest). Pick the file for your Minecraft version and loader, and put it in your `mods` folder.
 
-| Command (swap in another loader or Minecraft version)          | What it does                          |
-|----------------------------------------------------------------|---------------------------------------|
-| `gradlew :fabric:1.21.1:runClient`                             | Starts the game with the mod          |
-| `gradlew :fabric:1.21.1:runGametest`                           | Runs the in-world tests               |
-| `gradlew :fabric:1.21.1:runClientCheck -Pcheck=staff`          | Plays a scenario and takes pictures   |
-| `gradlew build`                                                | Builds all jars into `*/versions/*/build/libs` |
+| Minecraft | Loaders |
+|---|---|
+| 1.20.1 | Fabric, Forge |
+| 1.21.1 | Fabric, NeoForge |
+| 26.1.2 | NeoForge, in [its own release](https://github.com/TSCKey/Antha-mod/releases/tag/v1.0.0+26.1.2) |
+
+On Fabric you also need [Fabric API](https://modrinth.com/mod/fabric-api). On a server, the server and every player need the mod.

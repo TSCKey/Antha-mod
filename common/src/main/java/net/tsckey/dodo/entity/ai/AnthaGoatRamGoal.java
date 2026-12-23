@@ -75,7 +75,7 @@ public class AnthaGoatRamGoal extends Goal {
         }
         goat.setDeltaMovement(direction.x * SPEED, goat.getDeltaMovement().y, direction.z * SPEED);
         if (goat.getBoundingBox().inflate(0.3).intersects(target.getBoundingBox())) {
-            if (goat.doHurtTarget(target)) {
+            if (goat.doHurtTarget(/*? if >=26.1 {*//*(net.minecraft.server.level.ServerLevel) goat.level(), *//*?}*/target)) {
                 target.knockback(0.8, -direction.x, -direction.z);
                 target.hurtMarked = true;
             }

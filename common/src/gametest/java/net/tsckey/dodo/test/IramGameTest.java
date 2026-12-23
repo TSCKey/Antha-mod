@@ -133,7 +133,13 @@ public class IramGameTest {
         *///?}
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
+        //? if >=26.1 {
+        /*player = Modern.readSaved(player);
+        *///?}
         world.getServer().getPlayerList().placeNewPlayer(connection, player/*? if >=1.21 {*/, data/*?}*/);
+        //? if >=26.1 {
+        /*player.connection.markClientLoaded();
+        *///?}
         return player;
     }
 
@@ -155,7 +161,7 @@ public class IramGameTest {
 
     /** Tests run at any time of the day, which a player wouldn't be allowed to sleep at. */
     private static void sleep(GameTestHelper context, ServerPlayer player, BlockPos head) {
-        context.getLevel().setDayTime(18000);
+        /*? if >=26.1 {*//*Modern.setDayTime(context.getLevel(), 18000);*//*?} else {*/context.getLevel().setDayTime(18000);/*?}*/
         // Or it would still count as day until the next tick, which wakes everyone.
         context.getLevel().updateSkyBrightness();
         player.startSleeping(context.absolutePos(head));
@@ -246,7 +252,7 @@ public class IramGameTest {
                 context.assertTrue(!iram.getBlockState(middle[0].offset(stays)).isAir(), stays + " is gone");
             }
         });
-        context.runAfterDelay(phase3 + 150, () -> nightmare(context, player).getBoss().kill());
+        context.runAfterDelay(phase3 + 150, () -> nightmare(context, player).getBoss().kill(/*? if >=26.1 {*//*iram(context)*//*?}*/));
         context.runAfterDelay(phase3 + 150 + HEART_DELAY, () -> useHeart(context, player));
         whenClean(context, phase3 + 150 + ENDING + CLEAN, () -> {
             checkHome(context, player, BED);
@@ -485,7 +491,7 @@ public class IramGameTest {
     public void nobodyStaysInIramWithoutANightmare(GameTestHelper context) {
         ServerPlayer player = join(context, UUID.randomUUID());
         player.setGameMode(GameType.SURVIVAL);
-        player.teleportTo(iram(context), 0, Iram.FLOOR_Y, 0, 0, 0);
+        player.teleportTo(iram(context), 0, Iram.FLOOR_Y, 0, /*? if >=26.1 {*//*java.util.Set.of(), *//*?}*/0, 0/*? if >=26.1 {*//*, true*//*?}*/);
         context.runAfterDelay(5, () -> {
             context.assertTrue(player.level().dimension() == Level.OVERWORLD, "still in Iram");
             context.assertTrue(player.getHealth() == 20, "was punished");
@@ -553,7 +559,7 @@ public class IramGameTest {
         NasnasEntity boss = nightmare(context, dreamer).getBoss();
         context.assertTrue(boss != null && boss.isAlive(), "no Nasnas");
         if (killer != null) {
-            boss.setLastHurtByPlayer(killer);
+            boss.setLastHurtByPlayer(killer/*? if >=26.1 {*//*, 100*//*?}*/);
         }
         boss.setHealth(0);
     }
@@ -631,7 +637,7 @@ public class IramGameTest {
     public void nearestStaffIsUpgradedIfTheKillerHasNone(GameTestHelper context) {
         ServerPlayer killer = sleeper(context, BED);
         ServerPlayer holder = sleeper(context, BED.east(6));
-        holder.getInventory().offhand.set(0, enchanted(context, named(ModItems.Miraj_Staff)));
+        holder.setItemInHand(InteractionHand.OFF_HAND, enchanted(context, named(ModItems.Miraj_Staff)));
         context.runAfterDelay(BOSS, () -> beat(context, killer, killer));
         context.runAfterDelay(HEART, () -> useHeart(context, killer));
         context.runAfterDelay(BOSS + ENDING, () -> {
@@ -660,7 +666,7 @@ public class IramGameTest {
             if (player.getInventory().getItem(slot).is(ModItems.Heart_Of_Iram)) {
                 ItemStack held = player.getMainHandItem();
                 player.setItemInHand(hand, player.getInventory().getItem(slot));
-                if (slot != player.getInventory().selected) {
+                if (slot != player.getInventory()/*? if >=26.1 {*//*.getSelectedSlot()*//*?} else {*/.selected/*?}*/) {
                     player.getInventory().setItem(slot, held);
                 }
                 break;
@@ -717,7 +723,7 @@ public class IramGameTest {
             }
             player.getInventory().setItem(35, enchanted(context, named(ModItems.Miraj_Staff)));
             player.getInventory().setItem(34, new ItemStack(Items.DIAMOND, 64));
-            player.getInventory().offhand.set(0, new ItemStack(Items.SHIELD));
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
             beat(context, player, player);
         });
         context.runAfterDelay(HEART, () -> {

@@ -478,7 +478,7 @@ public class AnthaStaffGameTest {
             ItemStack stack = player.getMainHandItem();
             equal(context, tier(item).durability, stack.getMaxDamage(), item + " durability");
             equal(context, 1, stack.getMaxStackSize(), item + " stack size");
-            context.assertTrue(item.isValidRepairItem(stack, new ItemStack(ModItems.Antha_Head)), "heads should repair " + item);
+            context.assertTrue(/*? if >=26.1 {*//*stack.isValidRepairItem(*//*?} else {*/item.isValidRepairItem(stack, /*?}*/new ItemStack(ModItems.Antha_Head)), "heads should repair " + item);
         }
         context.succeed();
     }
@@ -488,7 +488,7 @@ public class AnthaStaffGameTest {
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
         for (Item item : ModItems.STAFFS) {
             ItemStack staff = new ItemStack(item);
-            context.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).holders().forEach(entry ->
+            context.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT)/*? if >=26.1 {*//*.listElements()*//*?} else {*/.holders()/*?}*/.forEach(entry ->
                     context.assertTrue(entry.value().canEnchant(sword) == entry.value().canEnchant(staff),
                             entry.key().location() + " should treat " + item + " like a sword"));
             context.assertTrue(enchantment(context, Enchantments.SWEEPING_EDGE)/*? if >=1.21 {*/.value()/*?}*/.canEnchant(staff), "sweeping edge");
@@ -518,7 +518,11 @@ public class AnthaStaffGameTest {
     public void tooltipNamesAbility(GameTestHelper context) {
         for (Item item : ModItems.STAFFS) {
             List<Component> lines = new ArrayList<>();
+            //? if >=26.1 {
+            /*Modern.addTooltip(item, lines);
+            *///?} else {
             item.appendHoverText(new ItemStack(item), /*? if >=1.21 {*/Item.TooltipContext.EMPTY/*?} else {*//*context.getLevel()*//*?}*/, lines, TooltipFlag.NORMAL);
+            //?}
             List<String> texts = lines.stream().map(line -> line.getContents() instanceof TranslatableContents text ? text.getKey() : "").toList();
             boolean dives = item == ModItems.Miraj_Staff || item == ModItems.Nasnas_Staff;
             context.assertTrue(texts.contains("item.antha.antha_staff.dive_hint") == dives, "tooltip of " + item + ": " + lines);
@@ -593,6 +597,9 @@ public class AnthaStaffGameTest {
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE/*? if >=1.21 {*/, skyAccess = true/*?}*/)
     public void diveNeedsLaunchAndSneak(GameTestHelper context) {
         Player player = launchUp(context, ModItems.Miraj_Staff);
+        // Enough to live through the first fall.
+        player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+        player.setHealth(100);
         Mob near = dummy(context, 6, 2, 4);
         for (int i = 0; i < 3; i++) {
             player.tick();
@@ -685,7 +692,7 @@ public class AnthaStaffGameTest {
         player.tick();
         player.tick();
         context.assertFalse(StaffDive.isDiving(player), "the key shouldn't dive without a launch");
-        player.getCooldowns().removeCooldown(staff.getItem());
+        player.getCooldowns().removeCooldown(/*? if >=26.1 {*//*player.getCooldowns().getCooldownGroup(staff)*//*?} else {*/staff.getItem()/*?}*/);
         staff.use(context.getLevel(), player, InteractionHand.MAIN_HAND);
         context.assertTrue(player.isUsingItem() && AnthaStaff.getMode(staff) == StaffMode.LAUNCH, "sneaking shouldn't switch the mode anymore");
         StaffKeys.receive(player, keys, StaffKeys.Press.SWITCH_MODE);

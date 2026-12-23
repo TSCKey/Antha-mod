@@ -4,7 +4,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
@@ -123,7 +124,7 @@ public abstract class SealedFight extends AnthaFight {
         // Named after the Slain, who came first.
         nbt.putBoolean("Chained", asleep);
         ListTag list = new ListTag();
-        discoverers.forEach(player -> list.add(NbtUtils.createUUID(player)));
+        discoverers.forEach(player -> list.add(new IntArrayTag(UUIDUtil.uuidToIntArray(player))));
         nbt.put("Discoverers", list);
         return nbt;
     }
@@ -133,6 +134,6 @@ public abstract class SealedFight extends AnthaFight {
         super.readNbt(nbt);
         asleep = nbt.getBoolean("Chained");
         discoverers.clear();
-        nbt.getList("Discoverers", Tag.TAG_INT_ARRAY).forEach(player -> discoverers.add(NbtUtils.loadUUID(player)));
+        nbt.getList("Discoverers", Tag.TAG_INT_ARRAY).forEach(player -> discoverers.add(UUIDUtil.uuidFromIntArray(((IntArrayTag) player).getAsIntArray())));
     }
 }

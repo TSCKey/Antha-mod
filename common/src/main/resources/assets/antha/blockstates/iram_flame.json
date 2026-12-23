@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "fire=false,part=bottom": {
+      "model": "antha:block/iram_flame_violet_bottom"
+    },
+    "fire=false,part=middle": {
+      "model": "antha:block/iram_flame_violet_middle"
+    },
+    "fire=false,part=top": {
+      "model": "antha:block/iram_flame_violet_top"
+    },
+    "fire=true,part=bottom": {
+      "model": "antha:block/iram_flame_fire_bottom"
+    },
+    "fire=true,part=middle": {
+      "model": "antha:block/iram_flame_fire_middle"
+    },
+    "fire=true,part=top": {
+      "model": "antha:block/iram_flame_fire_top"
+    }
+  }
+}

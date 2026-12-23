@@ -46,7 +46,7 @@ import java.util.function.BooleanSupplier;
 /**
  * Plays through the mod in a real client and takes pictures, so that every loader and Minecraft version can be compared.
  * A developer tool that never ships: gradlew :fabric:1.21.1:runClientCheck -Pcheck=staff
- * Scenarios: fight, entrance, entrance_night, eye, looks, ark, staff, staffs, slayed, kalkabot, nests, miraj, miraj_fight, miraj_remains. Pictures land in build/client-check/screenshots.
+ * Scenarios: fight, entrance, entrance_night, eye, looks, ark, staff, staffs, slayed, kalkabot, nests, miraj, miraj_fight, miraj_remains, iram, iram_more. Pictures land in build/client-check/screenshots.
  */
 public class ClientCheck {
     static final String SCENARIO = System.getProperty("antha.check", "fight");
@@ -57,7 +57,7 @@ public class ClientCheck {
     record Step(BooleanSupplier ready, int timeout, String name, Runnable run) {}
     final Deque<Step> steps = new ArrayDeque<>(); int waited;
     BlockPos spawn; BoundingBox ark; final Map<AnthaAction, Integer> shots = new EnumMap<>(AnthaAction.class);
-    AnthaAction last; int actionAge; boolean look = true; boolean watchBolts; int bolts;
+    String worldName; int outside; AnthaAction last; int actionAge; boolean look = true; boolean watchBolts; int bolts;
 
     void wait(int n, String name, Runnable r) { int[] c = {0}; steps.add(new Step(() -> ++c[0] >= n, n + 5, name, r)); }
     void until(BooleanSupplier b, int timeout, String name, Runnable r) { steps.add(new Step(b, timeout, name, r)); }
@@ -74,6 +74,7 @@ public class ClientCheck {
     public void message(Component m, boolean overlay) { LOG.info("message{}: {}", overlay ? " (overlay)" : "", m.getString()); }
     public void endTick(Minecraft c) { mc = c; try { tick(); } catch (Throwable t) { LOG.error("driver", t); mc.stop(); } }
 
+    int timeouts;
     float lastHealth; final Map<Float, Integer> hits = new TreeMap<>();
     int camTicks;
     boolean shotDone(AnthaEntity a) { if (++camTicks > 3) { camTicks = 0; return true; } return false; }
@@ -83,14 +84,19 @@ public class ClientCheck {
             if (mc.screen instanceof AccessibilityOnboardingScreen) { mc.options.onboardAccessibility = false; mc.setScreen(new TitleScreen()); }
             if (mc.screen instanceof TitleScreen && mc.getOverlay() == null && ++tick > 20) {
                 started = true; ignoreInput(); mc.options.pauseOnLostFocus = false; mc.options.renderDistance().set(12);
-                switch (SCENARIO) { case "fight" -> plan(); case "entrance", "entrance_night", "eye" -> entrance(); case "looks" -> looks(); case "ark" -> arkLooks(); case "staff" -> staff(); case "staffs" -> staffs(); case "abilities" -> abilities(); case "slayed" -> slayed(); case "kalkabot" -> kalkabot(); case "nests" -> nests(); case "miraj", "miraj_fight", "miraj_remains" -> miraj(); default -> throw new IllegalArgumentException("No such check: " + SCENARIO); }
-                String name = "check" + System.currentTimeMillis();
+                switch (SCENARIO) { case "fight" -> plan(); case "entrance", "entrance_night", "eye" -> entrance(); case "looks" -> looks(); case "ark" -> arkLooks(); case "staff" -> staff(); case "staffs", "staff_nasnas" -> staffs(); case "abilities" -> abilities(); case "slayed" -> slayed(); case "kalkabot" -> kalkabot(); case "nests" -> nests(); case "miraj", "miraj_fight", "miraj_remains" -> miraj(); case "iram" -> iram(); case "iram_more" -> iramMore(); case "nasnas", "nasnas_last" -> nasnas(); case "ending", "ending_heart" -> ending(); default -> throw new IllegalArgumentException("No such check: " + SCENARIO); }
+                String name = worldName = "check" + System.currentTimeMillis();
                 mc.createWorldOpenFlows().createFreshLevel(name, new LevelSettings(name, GameType.SPECTATOR, false, Difficulty.HARD, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                         new WorldOptions(20261216L, true, false), WorldPresets::createNormalWorldDimensions/*? if >=1.21 {*/, mc.screen/*?}*/);
             }
             return;
         }
-        if (mc.player == null || mc.level == null) return;
+        if (mc.player == null || mc.level == null) {
+            // A question on the way into the world would wait forever
+            if (++outside == 400) { shot("outside_the_world"); LOG.error("stuck outside, at screen {} \"{}\"", mc.screen, mc.screen == null ? "" : mc.screen.getTitle().getString()); mc.stop(); }
+            return;
+        }
+        outside = 0;
         float health = mc.player.getHealth(); if (health < lastHealth - 0.5F) hits.merge(Math.round((lastHealth - health) * 2) / 2F, 1, Integer::sum); lastHealth = health;
         AnthaEntity a = antha();
         if (a != null) {
@@ -109,7 +115,7 @@ public class ClientCheck {
         Step s = steps.peek();
         if (s == null) { mc.stop(); steps.add(new Step(() -> false, 99999, "end", () -> {})); return; }
         if (s.ready.getAsBoolean() || ++waited > s.timeout) {
-            if (waited > s.timeout) LOG.error("TIMEOUT {}", s.name); else LOG.info("step {}", s.name);
+            if (waited > s.timeout) { LOG.error("TIMEOUT {}", s.name); if (++timeouts >= 3) { LOG.error("GIVING UP"); LOG.info("ALL DONE"); steps.clear(); return; } } else LOG.info("step {}", s.name);
             waited = 0; steps.poll(); s.run.run();
         }
     }
@@ -366,7 +372,7 @@ public class ClientCheck {
     void staffs() {
         look = false;
         var first = net.minecraft.client.CameraType.FIRST_PERSON; var front = net.minecraft.client.CameraType.THIRD_PERSON_FRONT;
-        List<String> names = List.of("slayed_staff", "kalkabot_staff", "nasnas_staff", "miraj_staff");
+        List<String> names = SCENARIO.equals("staff_nasnas") ? List.of("nasnas_staff") : List.of("slayed_staff", "kalkabot_staff", "nasnas_staff", "miraj_staff");
         wait(60, "joined", () -> { cmd("gamerule doDaylightCycle false"); cmd("time set 6000"); cmd("weather clear"); cmd("gamerule doMobSpawning false"); cmd("gamerule sendCommandFeedback false");
             cmd("fill -12 199 -24 12 199 12 snow_block"); cmd("gamemode survival @a"); cmd("effect give @a resistance infinite 5 true"); tp(0.5, 200, 6.5, "180 0"); });
         for (String name : names) {
@@ -648,6 +654,195 @@ public class ClientCheck {
         for (int age : ages) { wait(Math.max(1, age - before), wanted.name(), () -> { if (mir() != null) LOG.info("{} at {}: doing {}, player {} blocks away", wanted, age, mir().getAction(), mir().distanceTo(mc.player)); shot("m_" + wanted.name().toLowerCase(Locale.ROOT) + "_" + age); mirajCam(turn, dist, up); }); before = age; }
         wait(1, wanted.name(), () -> mc.setCameraEntity(mc.player));
     }
+    // Al-jathoom and Iram
+
+    static final BlockPos BED = new BlockPos(8, 201, 8);
+    JathoomEntity jathoom() { if (mc.level != null) for (Entity e : mc.level.entitiesForRendering()) if (e instanceof JathoomEntity j) return j; return null; }
+    void moment(JathoomEntity.Scene scene, int ticks) {
+        String name = scene + "_" + ticks;
+        until(() -> jathoom() != null && jathoom().getScene() == scene && jathoom().getSceneTicks() >= ticks, 400, name, () -> { shot("i_" + name.toLowerCase(Locale.ROOT)); LOG.info("{} at {}, server player at {}", name, jathoom().getSceneTicks(), sp().position()); });
+    }
+    void turn(float yaw, float pitch) { mc.player.setYRot(yaw); mc.player.setXRot(pitch); mc.player.yRotO = yaw; mc.player.xRotO = pitch; }
+    /** Al-jathoom leaves those who carry nothing, the escape key works, and a world can be left in the middle of it. */
+    void iramMore() {
+        look = false;
+        wait(40, "joined", () -> {
+            mc.options.fov().set(70); mc.options.gamma().set(0.5); mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+            for (String c : new String[]{"gamerule doMobSpawning false", "gamerule doDaylightCycle false", "time set midnight", "weather clear", "tp @a 11 201 8 90 20", "fill 2 200 3 14 206 17 spruce_planks hollow",
+                    "setblock 8 201 8 red_bed[facing=north,part=head]", "setblock 8 201 9 red_bed[facing=north,part=foot]", "gamemode survival @a", "clear @a"}) cmd(c);
+        });
+        wait(40, "nothing", () -> on(() -> { net.tsckey.dodo.effect.ModEffects.giveDread(sp()); LOG.info("sleeps: {} {}", sp().startSleepInBed(BED), sp().isSleeping()); }));
+        moment(JathoomEntity.Scene.STAND, 20); moment(JathoomEntity.Scene.LEAVE, 10);
+        until(() -> !net.tsckey.dodo.iram.client.JathoomScene.isActive(), 100, "left alone", () -> {});
+        wait(10, "left alone", () -> { shot("i_left_alone"); LOG.info("left alone in {}, sleeping {}, effects {}, health {}, screen {}", mc.level.dimension().location(), mc.player.isSleeping(), mc.player.getActiveEffects(), mc.player.getHealth(), mc.screen); on(() -> { if (sp().isSleeping()) sp().stopSleeping(); }); });
+        wait(20, "again", () -> on(() -> { sp().getInventory().add(new ItemStack(ModItems.Miraj_Staff)); net.tsckey.dodo.effect.ModEffects.giveDread(sp()); LOG.info("sleeps: {} {}", sp().startSleepInBed(BED), sp().isSleeping()); }));
+        moment(JathoomEntity.Scene.STAND, 10);
+        wait(1, "escape", () -> { LOG.info("before escape: {}", mc.screen); mc.screen.keyPressed(256, 0, 0); });
+        wait(10, "paused", () -> { shot("i_paused"); LOG.info("paused {}: {} at {}", mc.isPaused(), mc.screen, jathoom().getSceneTicks()); mc.setScreen(null); });
+        wait(5, "resumed", () -> LOG.info("resumed: {} paused {}", mc.screen, mc.isPaused()));
+        moment(JathoomEntity.Scene.HAND, 10);
+        wait(1, "quit", () -> { LOG.info("quits"); mc.level.disconnect(); /*? if >=1.21 {*/mc.disconnect(new TitleScreen());/*?} else {*//*mc.clearLevel(new TitleScreen());*//*?}*/
+            /*? if >=1.21 {*/mc.createWorldOpenFlows().openWorld(worldName, () -> LOG.error("did not open"));/*?} else {*//*mc.createWorldOpenFlows().loadLevel(new TitleScreen(), worldName);*//*?}*/ });
+        wait(40, "reopened", () -> { shot("i_reopened"); LOG.info("reopened without a question: in {} at {}, effects {}, health {}, staffs {}, screen {}, scene {}", mc.level.dimension().location(), mc.player.position(), mc.player.getActiveEffects(), mc.player.getHealth(),
+                mc.player.getInventory().countItem(ModItems.Miraj_Staff), mc.screen, net.tsckey.dodo.iram.client.JathoomScene.isActive()); });
+        wait(5, "end", () -> LOG.info("ALL DONE")); wait(5, "end", () -> {});
+    }
+    void iram() {
+        look = false; for (AnthaAction x : AnthaAction.values()) shots.put(x, 99);
+        wait(40, "joined", () -> {
+            mc.options.fov().set(70); mc.options.gamma().set(0.5); mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+            for (String c : new String[]{"gamerule doMobSpawning false", "gamerule sendCommandFeedback false", "gamerule doDaylightCycle false", "time set midnight", "weather clear", "tp @a 11 201 8 90 20",
+                    "fill 2 200 3 14 206 17 spruce_planks hollow", "fill 5 203 3 7 204 3 glass", "setblock 8 201 8 red_bed[facing=north,part=head]", "setblock 8 201 9 red_bed[facing=north,part=foot]",
+                    "setblock 9 201 8 barrel", "setblock 9 202 8 lantern", "gamemode survival @a"}) cmd(c);
+        });
+        wait(40, "room", () -> on(() -> { sp().getInventory().add(new ItemStack(ModItems.Miraj_Staff)); net.tsckey.dodo.effect.ModEffects.giveDread(sp()); }));
+        wait(20, "dread", () -> { shot("i_room"); on(() -> { sp().startSleepInBed(BED); LOG.info("sleeps: {}", sp().isSleeping()); }); });
+        moment(JathoomEntity.Scene.EYES, 12); moment(JathoomEntity.Scene.EYES, 34);
+        moment(JathoomEntity.Scene.STAND, 6); moment(JathoomEntity.Scene.STAND, 30);
+        moment(JathoomEntity.Scene.HAND, 6); moment(JathoomEntity.Scene.HAND, 30);
+        moment(JathoomEntity.Scene.SINK, 6); moment(JathoomEntity.Scene.SINK, 14); moment(JathoomEntity.Scene.SINK, 19); moment(JathoomEntity.Scene.SINK, 24);
+        for (int t : new int[]{12, 20, 30, 38, 48, 60, 66, 76}) moment(JathoomEntity.Scene.FALL, t);
+        until(() -> jathoom() == null && mc.level.dimension() == net.tsckey.dodo.iram.Iram.LEVEL, 100, "landed", () -> shot("i_landed"));
+        for (int t : new int[]{18, 14, 30, 38}) wait(t, "name", () -> shot("i_name_" + System.currentTimeMillis() % 1000000));
+        wait(8, "around", () -> turn(120, 5)); wait(4, "around", () -> { shot("i_left"); turn(-120, 5); }); wait(4, "around", () -> { shot("i_right"); turn(0, 25); });
+        wait(4, "around", () -> { shot("i_edge"); LOG.info("effects {}, health {}", mc.player.getActiveEffects(), mc.player.getHealth()); });
+        until(() -> antha() != null, 100, "boss", () -> turn(180, 0));
+        wait(20, "boss", () -> { shot("i_boss"); mc.options.hideGui = true; on(() -> { sp().setGameMode(GameType.SPECTATOR); sp().teleportTo(world(), 22, 135, 46, 155, 38); }); });
+        wait(30, "above", () -> { shot("i_above"); on(() -> { sp().teleportTo(world(), 1.5, 100, 18.5, 180, 0); sp().setGameMode(GameType.SURVIVAL); }); });
+        wait(10, "die", () -> { mc.options.hideGui = false; on(() -> sp().hurt(sp().damageSources().magic(), 1000)); });
+        until(() -> mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD, 200, "home", () -> {});
+        wait(8, "home", () -> shot("i_home_waking"));
+        wait(60, "home", () -> { shot("i_home"); LOG.info("home at {}, health {}, effects {}, screen {}", mc.player.position(), mc.player.getHealth(), mc.player.getActiveEffects(), mc.screen); mc.options.hideGui = true; });
+        // The second time it can be skipped
+        wait(5, "again", () -> { mc.options.hideGui = false; LOG.info("world settings are {}", server().getWorldData().worldGenSettingsLifecycle()); on(() -> { net.tsckey.dodo.effect.ModEffects.giveDread(sp()); LOG.info("sleeps: {} {}", sp().startSleepInBed(BED), sp().isSleeping()); }); });
+        moment(JathoomEntity.Scene.STAND, 8);
+        wait(1, "skip", () -> { mc.screen.keyPressed(340, 0, 0); skipped = mc.level.getGameTime(); });
+        until(() -> mc.level.dimension() == net.tsckey.dodo.iram.Iram.LEVEL && !net.tsckey.dodo.iram.client.JathoomScene.isActive(), 300, "skipped", () -> { shot("i_skipped"); LOG.info("skipped in {} ticks, health {}", mc.level.getGameTime() - skipped, mc.player.getHealth()); });
+        wait(45, "skipped", () -> { shot("i_skipped_name"); on(() -> { LOG.info("sneaks {}, sprints {}", sp().isShiftKeyDown(), sp().isSprinting()); sp().hurt(sp().damageSources().magic(), 1000); }); });
+        until(() -> mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD, 200, "home", () -> {});
+        wait(60, "home", () -> mc.options.hideGui = true);
+        // As others see it
+        wait(5, "outside", () -> { cmd("tp @a 4 202 15 -145 20"); on(() -> {
+            var other = new ServerPlayer(server(), world(), new com.mojang.authlib.GameProfile(UUID.randomUUID(), "other")/*? if >=1.21 {*/, net.minecraft.server.level.ClientInformation.createDefault()/*?}*/);
+            other.setPos(8.5, 201.7, 8.5); shown = JathoomEntity.appear(world(), new Vec3(7.3, 201, 9.6), other, JathoomEntity.Scene.STAND, false); }); });
+        wait(30, "outside", () -> { shot("i_outside_stand"); on(() -> shown.setScene(JathoomEntity.Scene.SINK)); });
+        wait(14, "outside", () -> shot("i_outside_sink"));
+        wait(10, "done", () -> LOG.info("ALL DONE")); wait(5, "end", () -> {});
+    }
+    JathoomEntity shown; long skipped;
+
+    net.tsckey.dodo.entity.custom.NasnasEntity nas() { return antha() instanceof net.tsckey.dodo.entity.custom.NasnasEntity n ? n : null; }
+    void nasCam(double turn, double dist, double up) { var m = nas(); if (m == null) return; Vec3 c = m.position().add(0, m.getBbHeight() < 1 ? 0.5 : m.getBbHeight() * 0.5, 0); cam(c.add(Vec3.directionFromRotation(0, (float) (m.yBodyRot + turn)).scale(dist)).add(0, up, 0), c); }
+    void inIram(double x, double y, double z, float yaw, float pitch) { on(() -> sp().teleportTo(world(), .5 + x, 100 + y, .5 + z, yaw, pitch)); }
+    void catchNas(AnthaAction wanted, double turn, double dist, double up, int... ages) {
+        until(() -> nas() != null && nas().getAction() == wanted, 900, wanted.name(), () -> { heal(); nasCam(turn, dist, up); });
+        int before = 0;
+        for (int age : ages) { wait(Math.max(1, age - before), wanted.name(), () -> { if (nas() != null) LOG.info("{} at {}: doing {}, player {} blocks away, at {}", wanted, age, nas().getAction(), nas().distanceTo(mc.player), nas().position()); shot("n_" + wanted.name().toLowerCase(Locale.ROOT) + "_" + age); nasCam(turn, dist, up); }); before = age; }
+        wait(1, wanted.name(), () -> mc.setCameraEntity(mc.player));
+    }
+    void nasnas() {
+        look = false; for (AnthaAction x : AnthaAction.values()) shots.put(x, 99);
+        boolean last = SCENARIO.equals("nasnas_last");
+        wait(40, "joined", () -> {
+            mc.options.fov().set(70); mc.options.gamma().set(0.5); mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+            for (String c : new String[]{"gamerule doMobSpawning false", "gamerule sendCommandFeedback false", "gamerule doDaylightCycle false", "gamerule keepInventory true", "time set midnight", "weather clear", "tp @a 11 201 8 90 20",
+                    "fill 2 200 3 14 206 17 spruce_planks hollow", "setblock 8 201 8 red_bed[facing=north,part=head]", "setblock 8 201 9 red_bed[facing=north,part=foot]", "gamemode survival @a"}) cmd(c);
+        });
+        wait(30, "room", () -> on(() -> { sp().getInventory().add(new ItemStack(ModItems.Miraj_Staff)); net.tsckey.dodo.effect.ModEffects.giveDread(sp()); try { var seen = net.tsckey.dodo.iram.Dream.class.getDeclaredField("seen"); seen.setAccessible(true); seen.set(net.tsckey.dodo.iram.Dream.of(sp()), true); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } sp().getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000); sp().setHealth(1000); sp().startSleepInBed(BED); }));
+        moment(JathoomEntity.Scene.STAND, 8);
+        wait(1, "skip", () -> mc.screen.keyPressed(340, 0, 0));
+        until(() -> mc.level.dimension() == net.tsckey.dodo.iram.Iram.LEVEL && !net.tsckey.dodo.iram.client.JathoomScene.isActive(), 300, "landed", () -> inIram(0, 0, 0, 180, 0));
+        until(() -> nas() != null && nas().getAction() == AnthaAction.RISE, 300, "rises", () -> turn(180, 0));
+        if (!last) {
+            wait(8, "rises", () -> shot("n_rise_8")); wait(8, "rises", () -> { shot("n_rise_16"); nasCam(25, 6, 0.5); });
+            wait(1, "rises", () -> { shot("n_rise_17"); mc.setCameraEntity(mc.player); }); wait(14, "title", () -> { shot("n_title"); nasCam(20, 5.5, 0.2); });
+            wait(6, "laughs", () -> shot("n_laugh"));
+            until(() -> nas().getAction() != AnthaAction.RISE, 60, "idle", () -> { mc.options.hideGui = true; nasCam(0, 5, 0); });
+            wait(1, "idle", () -> { shot("n_front"); nasCam(-90, 5, 0); });
+            wait(1, "idle", () -> { shot("n_cut"); nasCam(150, 5, 0.5); });
+            wait(1, "idle", () -> { shot("n_back"); mc.setCameraEntity(mc.player); });
+            catchNas(AnthaAction.HOP, 70, 6, 0.5, 1, 4, 7);
+            catchNas(AnthaAction.SLASH, 35, 6, 0.5, 9, 13, 15);
+            until(() -> nas() != null && nas().getFight() != null && count(net.tsckey.dodo.entity.custom.NasnasShadowEntity.class) > 0, 200, "shadow", () -> { heal(); Vec3 q = mc.player.position(); cam(q.add(7, 3, 1), q.add(0, 1.2, 0)); });
+            for (int t : new int[]{3, 6, 4, 4, 2}) wait(t, "shadow", () -> { shot("n_answer_" + System.currentTimeMillis() % 1000000); LOG.info("hits {}", hits); });
+            wait(1, "far", () -> { mc.setCameraEntity(mc.player); inIram(4, 0, 16, 180, 0); });
+            catchNas(AnthaAction.REACH, 75, 9, 1, 12, 21, 24);
+            catchNas(AnthaAction.DRAG, 75, 9, 1, 3, 8);
+            wait(2, "phase 2", () -> { mc.setCameraEntity(mc.player); LOG.info("hits {}", hits); inIram(0, 0, 4, 180, 0); on(() -> serverAntha().setHealth(serverAntha().getMaxHealth() * 0.6F)); });
+            catchNas(AnthaAction.ROAR, 20, 6, 0.5, 14);
+            catchNas(AnthaAction.TRADE, 20, 6, 0.5, 12);
+            until(() -> nas().getAction() == AnthaAction.IDLE, 60, "two of him", () -> { Vec3 q = nas().position(); Vec3 p = mc.player.position(); Vec3 d = p.subtract(q).multiply(1, 0, 1).normalize().yRot(1.57F); cam(p.add(d.scale(9)).add(0, 3, 0), p.add(0, 1, 0)); });
+            wait(3, "two of him", () -> { shot("n_two"); for (Entity e : mc.level.entitiesForRendering()) if (e instanceof net.tsckey.dodo.entity.custom.NasnasShadowEntity s) { Vec3 c = s.position().add(0, 1.5, 0); cam(c.add(Vec3.directionFromRotation(0, s.yBodyRot).scale(5)), c); } });
+            wait(1, "two of him", () -> { shot("n_two_wrong"); nasCam(0, 5, 0); });
+            wait(1, "two of him", () -> { shot("n_two_right"); mc.setCameraEntity(mc.player); look = true; mc.options.hideGui = false; });
+            wait(40, "two of him", () -> { shot("n_two_seen"); look = false; });
+            catchNas(AnthaAction.SINK, 30, 6, 1, 5, 11);
+            catchNas(AnthaAction.SUNK, 30, 6, 3, 20);
+            catchNas(AnthaAction.PIN, 60, 5, 1, 2, 5, 10, 15, 20, 28, 35);
+            wait(1, "pinned", () -> { look = true; mc.options.hideGui = false; }); wait(3, "pinned", () -> { shot("n_pinned"); LOG.info("hits {}", hits); LOG.info("ALL DONE"); });
+            wait(5, "end", () -> {}); return;
+        }
+        until(() -> nas().getAction() != AnthaAction.RISE, 100, "phase 3", () -> { inIram(0, 0, -3, 180, 0); on(() -> { sp().setGameMode(GameType.SPECTATOR); serverAntha().setHealth(serverAntha().getMaxHealth() * 0.3F); }); sideways(); });
+        catchNas(AnthaAction.FUSE, 25, 6.5, 0.5, 20, 34, 44);
+        wait(1, "edge", () -> { cam(new Vec3(26, 122, 34), new Vec3(0, 97, 0)); });
+        for (int t : new int[]{2, 10, 8, 8, 25}) wait(t, "edge", () -> shot("n_edge_" + mc.level.getGameTime() % 10000));
+        wait(1, "sweep", () -> { mc.setCameraEntity(mc.player); on(() -> { sp().setGameMode(GameType.SURVIVAL); sp().teleportTo(world(), .5, 100, 5.5, 180, 0); }); });
+        catchNas(AnthaAction.SWEEP, 25, 8, 1, 12, 19, 22, 30, 35);
+        wait(1, "sweep", () -> { nasCam(0, 6, 0.3); }); wait(1, "sweep", () -> { shot("n_fused_front"); nasCam(180, 6, 0.3); }); wait(1, "sweep", () -> { shot("n_fused_back"); mc.setCameraEntity(mc.player); LOG.info("hits {}", hits); look = true; mc.options.hideGui = false; });
+        wait(50, "seen", () -> { shot("n_fused_seen"); look = false; mc.options.hideGui = true; on(() -> { Vec3 q = serverAntha().position().add(Vec3.directionFromRotation(0, serverAntha().yBodyRot).scale(1.8)); sp().teleportTo(world(), q.x, 100, q.z, 0, 0); }); });
+        until(() -> nas().getAction() != AnthaAction.SLASH, 60, "next slash", () -> {});
+        catchNas(AnthaAction.SLASH, 35, 7, 0.5, 4, 9, 13, 15, 20);
+        wait(1, "pillar", () -> { mc.setCameraEntity(mc.player); inIram(8, 4, -8, 90, 30); });
+        catchNas(AnthaAction.REACH, 75, 10, 2, 12, 21, 24);
+        catchNas(AnthaAction.DRAG, 75, 10, 2, 2, 5, 9);
+        until(() -> nas().getAction() != AnthaAction.DRAG, 100, "off the pillar", () -> LOG.info("pulled down to {}", mc.player.position()));
+        until(() -> nas().getAction() != AnthaAction.DRAG, 100, "let go", () -> { LOG.info("hits {}", hits); inIram(0, 0, 18, 180, 0); });
+        until(() -> mc.player.getY() < 90, 100, "falls", () -> shot("n_falls"));
+        until(() -> mc.player.getY() > 104, 100, "back", () -> { shot("n_drops_back"); LOG.info("back at {}", mc.player.position()); });
+        wait(40, "dies", () -> { LOG.info("landed at {}, hits {}", mc.player.position(), hits); on(() -> serverAntha().hurt(sp().damageSources().genericKill(), 5000)); nasCam(30, 7, 1); });
+        wait(10, "dies", () -> shot("n_dies"));
+        until(() -> mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD, 500, "home", () -> LOG.info("home, health {}, effects {}", mc.player.getHealth(), mc.player.getActiveEffects()));
+        wait(20, "home", () -> LOG.info("ALL DONE")); wait(5, "end", () -> {});
+    }
+    void sideways() { mc.options.hideGui = true; }
+    int endTicks() { for (Entity e : mc.level.entitiesForRendering()) if (e instanceof net.tsckey.dodo.entity.custom.CollapseEntity c) return c.tickCount; return -1; }
+    void collapse(String name, int... ticks) {
+        for (int t : ticks) until(() -> endTicks() >= t, 200, "collapse " + t, () -> { LOG.info("collapse at {}, {} fps", endTicks(), mc.getFps()); shot(name + "_" + t); });
+    }
+    void ending() {
+        look = false; for (AnthaAction x : AnthaAction.values()) shots.put(x, 99);
+        boolean heart = SCENARIO.equals("ending_heart");
+        wait(40, "joined", () -> {
+            mc.options.fov().set(70); mc.options.gamma().set(0.5); mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+            for (String c : new String[]{"gamerule doMobSpawning false", "gamerule sendCommandFeedback false", "gamerule doDaylightCycle false", "gamerule keepInventory true", "time set midnight", "weather clear", "tp @a 11 201 8 90 20",
+                    "fill 2 200 3 14 206 17 spruce_planks hollow", "setblock 8 201 8 red_bed[facing=north,part=head]", "setblock 8 201 9 red_bed[facing=north,part=foot]", "gamemode survival @a"}) cmd(c);
+        });
+        wait(30, "room", () -> on(() -> { sp().getInventory().add(new ItemStack(ModItems.Miraj_Staff)); net.tsckey.dodo.effect.ModEffects.giveDread(sp()); try { var seen = net.tsckey.dodo.iram.Dream.class.getDeclaredField("seen"); seen.setAccessible(true); seen.set(net.tsckey.dodo.iram.Dream.of(sp()), true); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } sp().getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000); sp().setHealth(1000); sp().startSleepInBed(BED); }));
+        moment(JathoomEntity.Scene.STAND, 8);
+        wait(1, "skip", () -> mc.screen.keyPressed(340, 0, 0));
+        until(() -> mc.level.dimension() == net.tsckey.dodo.iram.Iram.LEVEL && !net.tsckey.dodo.iram.client.JathoomScene.isActive(), 300, "landed", () -> inIram(0, 0, 0, 180, 0));
+        until(() -> nas() != null && nas().getAction() == AnthaAction.RISE, 300, "rises", () -> {});
+        until(() -> nas().getAction() != AnthaAction.RISE, 100, "up", () -> { if (!heart) on(() -> serverAntha().setHealth(serverAntha().getMaxHealth() * 0.3F)); });
+        if (!heart) until(() -> nas().isFused() && nas().getAction() != AnthaAction.FUSE, 200, "fused", () -> {});
+        wait(heart ? 5 : 90, "dies", () -> { mc.options.hideGui = true; on(() -> { sp().setGameMode(GameType.SURVIVAL); if (heart) sp().getInventory().clearContent(); Vec3 q = serverAntha().position(); double z = q.z - (q.z > 0 ? 6 : -6); sp().teleportTo(world(), q.x, 100, z, q.z > 0 ? 0 : 180, 0); serverAntha().hurt(sp().damageSources().genericKill(), 5000); }); });
+        for (int t : new int[]{4, 14, 18, 22, 28, 34, 40, 46, 60, 70}) until(() -> nas() == null || nas().deathTime >= t, 100, "dies", () -> { LOG.info("dying for {}", nas() == null ? -1 : nas().deathTime); shot("e_dies_" + t); if (nas() != null && t < 60) nasCam(t < 20 ? 0 : 20, 7, 0.6); else { mc.setCameraEntity(mc.player); mc.options.hideGui = false; } });
+        if (heart) {
+            until(() -> count(net.minecraft.world.entity.item.ItemEntity.class) > 0, 60, "heart", () -> {});
+            wait(35, "heart", () -> { for (Entity e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.item.ItemEntity i) { mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, i.position().add(0, 0.3, 0)); LOG.info("heart at {}", i.position()); } });
+            wait(3, "heart", () -> { shot("h_lies"); on(() -> { for (Entity e : world().getAllEntities()) if (e instanceof net.minecraft.world.entity.item.ItemEntity i) sp().teleportTo(i.getX(), 100, i.getZ() + 1); }); });
+            wait(6, "heart", () -> shot("h_taken"));
+            wait(30, "heart", () -> { shot("h_holds"); mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); });
+            collapse("h_collapse", 12, 26, 40, 60, 80, 100, 115, 123, 128, 134, 145);
+            until(() -> mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD, 200, "home", () -> LOG.info("home with {}", mc.player.getInventory().items.subList(0, 3)));
+            wait(40, "home", () -> { shot("h_home"); LOG.info("ALL DONE"); });
+            wait(5, "end", () -> {}); return;
+        }
+        collapse("e_collapse", 3, 14, 26, 40, 55, 70, 85, 100, 112, 122, 128, 140, 155);
+        until(() -> mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD, 200, "home", () -> LOG.info("home, health {}, no gravity {}", mc.player.getHealth(), mc.player.isNoGravity()));
+        wait(12, "home", () -> shot("e_wakes"));
+        wait(30, "home", () -> { shot("e_home"); LOG.info("has {}", mc.player.getInventory().items.subList(0, 3)); LOG.info("ALL DONE"); }); wait(5, "end", () -> {});
+    }
+
     void miraj() {
         look = false; for (AnthaAction x : AnthaAction.values()) shots.put(x, 99);
         boolean island = SCENARIO.equals("miraj");

@@ -35,6 +35,7 @@ public class HauntedBlockModel extends ForwardingBakedModel {
 
     public static void register() {
         BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.Antha_Spawn_Block, RenderType.cutoutMipped());
+        BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.Iram_Flame, RenderType.translucent());
         ResourceLocation block = BuiltInRegistries.BLOCK.getKey(ModBlocks.Antha_Spawn_Block);
         ModelLoadingPlugin.register(plugin -> plugin.modifyModelAfterBake().register((model, context) -> {
             //? if >=1.21 {

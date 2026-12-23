@@ -30,6 +30,13 @@ import net.tsckey.dodo.entity.client.SlayedModel;
 import net.tsckey.dodo.entity.client.SlayedRenderer;
 import net.tsckey.dodo.entity.client.StaffShadowRenderer;
 import net.tsckey.dodo.entity.client.ToxinRenderer;
+import net.tsckey.dodo.iram.client.CollapseRenderer;
+import net.tsckey.dodo.iram.client.JathoomModel;
+import net.tsckey.dodo.iram.client.JathoomRenderer;
+import net.tsckey.dodo.iram.client.JathoomScene;
+import net.tsckey.dodo.iram.client.NasnasModel;
+import net.tsckey.dodo.iram.client.NasnasRenderer;
+import net.tsckey.dodo.iram.client.NasnasShadowRenderer;
 import net.tsckey.dodo.item.ModItems;
 import net.tsckey.dodo.item.client.StaffPieces;
 import net.tsckey.dodo.item.client.StaffTwirl;
@@ -57,6 +64,10 @@ public final class AnthaClient {
         registrar.register(ModEntities.TOXIN, ToxinRenderer::new);
         registrar.register(ModEntities.MIRAJ, MirajRenderer::new);
         registrar.register(ModEntities.MIRAJ_BODY, MirajBodyRenderer::new);
+        registrar.register(ModEntities.JATHOOM, JathoomRenderer::new);
+        registrar.register(ModEntities.NASNAS, NasnasRenderer::new);
+        registrar.register(ModEntities.NASNAS_SHADOW, NasnasShadowRenderer::new);
+        registrar.register(ModEntities.COLLAPSE, CollapseRenderer::new);
     }
 
     public static void registerModelLayers(BiConsumer<ModelLayerLocation, Supplier<LayerDefinition>> registrar) {
@@ -65,6 +76,8 @@ public final class AnthaClient {
         registrar.accept(KalkabotModel.LAYER, KalkabotModel::getTexturedModelData);
         registrar.accept(MirajModel.LAYER, MirajModel::getTexturedModelData);
         registrar.accept(MirajHareModel.LAYER, MirajHareModel::getTexturedModelData);
+        registrar.accept(JathoomModel.LAYER, JathoomModel::getTexturedModelData);
+        registrar.accept(NasnasModel.LAYER, NasnasModel::getTexturedModelData);
     }
 
     /** Lets a staff's model switch to its throwing pose while the staff is being charged. */
@@ -81,6 +94,7 @@ public final class AnthaClient {
     public static void endTick(Minecraft client) {
         AnthaTitleCard.tick(client);
         StaffTwirl.tick(client);
+        JathoomScene.tick(client);
     }
 
     @FunctionalInterface

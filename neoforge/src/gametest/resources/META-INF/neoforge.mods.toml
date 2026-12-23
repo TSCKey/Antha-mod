@@ -6,3 +6,6 @@ license = "MIT"
 modId = "antha_gametest"
 version = "1.0.0"
 displayName = "Antha Game Tests"
+
+[[mixins]]
+config = "antha_gametest.mixins.json"

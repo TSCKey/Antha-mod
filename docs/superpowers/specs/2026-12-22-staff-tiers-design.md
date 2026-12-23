@@ -65,8 +65,8 @@ Staffs that players already own change to these numbers too. The damage already 
 
 - A boss leaves his body, and right-clicking it with the staff of the tier before absorbs it. The staff drops as the next
   one. Enchantments, damage, name and mode carry over. In the game for Antha → Slayed → Kalkabot.
-- Al-Mi'raj and Al-Nasnas work the same way: Kalkabot → Al-Mi'raj → Nasnas. Al-Mi'raj's body
-  scatters, and the staff reassembles from the parts (see his design).
+- Then Kalkabot → Al-Mi'raj → Nasnas. Al-Mi'raj's body scatters, and the staff reassembles from the parts. For Al-Nasnas the
+  staff absorbs his whole dimension. See their designs.
 - A staff whose boss doesn't exist yet stays creative-only.
 
 ## Approaches

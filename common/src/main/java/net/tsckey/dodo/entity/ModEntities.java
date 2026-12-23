@@ -13,13 +13,17 @@ import net.tsckey.dodo.entity.custom.AnthaEntity;
 import net.tsckey.dodo.entity.custom.AnthaFight;
 import net.tsckey.dodo.entity.custom.AnthaGoatEntity;
 import net.tsckey.dodo.entity.custom.AnthaStaffProjectileEntity;
+import net.tsckey.dodo.entity.custom.CollapseEntity;
 import net.tsckey.dodo.entity.custom.DevilGoatEntity;
 import net.tsckey.dodo.entity.custom.EyeOfAnthaEntity;
+import net.tsckey.dodo.entity.custom.JathoomEntity;
 import net.tsckey.dodo.entity.custom.KalkabotBodyEntity;
 import net.tsckey.dodo.entity.custom.KalkabotEntity;
 import net.tsckey.dodo.entity.custom.KalkabotSpawnEntity;
 import net.tsckey.dodo.entity.custom.MirajBodyEntity;
 import net.tsckey.dodo.entity.custom.MirajEntity;
+import net.tsckey.dodo.entity.custom.NasnasEntity;
+import net.tsckey.dodo.entity.custom.NasnasShadowEntity;
 import net.tsckey.dodo.entity.custom.SlayedBodyEntity;
 import net.tsckey.dodo.entity.custom.SlayedEntity;
 import net.tsckey.dodo.entity.custom.StaffShadowEntity;
@@ -89,6 +93,23 @@ public class ModEntities {
             AnthaPlatform.INSTANCE.build("miraj_body", EntityType.Builder.<MirajBodyEntity>of(MirajBodyEntity::new, MobCategory.MISC)
                     .sized(0.9F, 1.8F).fireImmune().clientTrackingRange(10));
 
+    /** Never saved: a fight doesn't survive the game being closed (see Nightmares). */
+    public static final EntityType<NasnasEntity> NASNAS =
+            AnthaPlatform.INSTANCE.build("nasnas", EntityType.Builder.<NasnasEntity>of(NasnasEntity::new, MobCategory.MONSTER)
+                    .sized(NasnasEntity.WIDTH, NasnasEntity.HEIGHT)/*? if >=1.21 {*/.eyeHeight(ANTHA_EYE_HEIGHT)/*?}*/.fireImmune().noSave().clientTrackingRange(10));
+
+    public static final EntityType<NasnasShadowEntity> NASNAS_SHADOW =
+            AnthaPlatform.INSTANCE.build("nasnas_shadow", EntityType.Builder.<NasnasShadowEntity>of(NasnasShadowEntity::new, MobCategory.MONSTER)
+                    .sized(NasnasEntity.WIDTH, NasnasEntity.HEIGHT).fireImmune().noSave().noSummon().clientTrackingRange(10));
+
+    public static final EntityType<JathoomEntity> JATHOOM =
+            AnthaPlatform.INSTANCE.build("jathoom", EntityType.Builder.<JathoomEntity>of(JathoomEntity::new, MobCategory.MISC)
+                    .sized(0.9F, 3.0F).fireImmune().noSave().noSummon().clientTrackingRange(4));
+
+    public static final EntityType<CollapseEntity> COLLAPSE =
+            AnthaPlatform.INSTANCE.build("collapse", EntityType.Builder.<CollapseEntity>of(CollapseEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 3.0F).fireImmune().noSave().noSummon().clientTrackingRange(10));
+
     public static final EntityType<EyeOfAnthaEntity> EYE_OF_ANTHA =
             AnthaPlatform.INSTANCE.build("eye_of_antha", EntityType.Builder.<EyeOfAnthaEntity>of(EyeOfAnthaEntity::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(4));
@@ -108,6 +129,10 @@ public class ModEntities {
         registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("kalkabot_toxin"), TOXIN);
         registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("miraj"), MIRAJ);
         registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("miraj_body"), MIRAJ_BODY);
+        registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("nasnas"), NASNAS);
+        registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("nasnas_shadow"), NASNAS_SHADOW);
+        registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("jathoom"), JATHOOM);
+        registrar.register(BuiltInRegistries.ENTITY_TYPE, Antha.id("collapse"), COLLAPSE);
     }
 
     public static void createAttributes(BiConsumer<EntityType<? extends LivingEntity>, AttributeSupplier> attributes) {
@@ -115,6 +140,8 @@ public class ModEntities {
         attributes.accept(SLAYED, SlayedEntity.createSlayedAttributes().build());
         attributes.accept(KALKABOT, KalkabotEntity.createKalkabotAttributes().build());
         attributes.accept(MIRAJ, MirajEntity.createMirajAttributes().build());
+        attributes.accept(NASNAS, NasnasEntity.createNasnasAttributes().build());
+        attributes.accept(NASNAS_SHADOW, NasnasShadowEntity.createShadowAttributes().build());
         attributes.accept(KALKABOT_SPAWN, KalkabotSpawnEntity.createSpawnAttributes().build());
         for (var goat : List.of(ANTHA_GOAT, DEVIL_GOAT)) {
             attributes.accept(goat, Goat.createAttributes()

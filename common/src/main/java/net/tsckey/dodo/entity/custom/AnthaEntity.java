@@ -306,6 +306,11 @@ public class AnthaEntity extends Monster {
     }
 
     @Override
+    public boolean hurt(DamageSource source, float amount) {
+        return super.hurt(source, amount * fight.getDamageShare());
+    }
+
+    @Override
     public void addAdditionalSaveData(CompoundTag nbt) {
         super.addAdditionalSaveData(nbt);
         nbt.put("Fight", fight.toNbt());

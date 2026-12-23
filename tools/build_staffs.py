@@ -30,6 +30,10 @@ WOOD = ((62, 44, 40), (74, 53, 47), (50, 35, 33), (84, 62, 54))
 LAVA = ((196, 52, 14), (232, 96, 20), (250, 142, 34), (255, 198, 72))
 FIRE = ((255, 246, 176), (255, 214, 82), (252, 160, 34), (236, 98, 18), (182, 36, 14))
 WEB = (214, 214, 208)
+CARVED = ((136, 124, 104), (120, 108, 90))
+SHADOW = ((30, 26, 42), (38, 33, 54), (22, 19, 31), (52, 45, 74))
+RIM = ((60, 52, 86), (74, 65, 106), (20, 17, 28), (98, 88, 138))
+PALE = (188, 200, 232)
 
 
 def rnd(*key):
@@ -211,17 +215,6 @@ def kalkabot_shaft(w, h, frame):
     return c
 
 
-def nasnas_shaft(w, h, frame):
-    c = Canvas(w, h)
-    for j in range(h):
-        for i in range(w):
-            c.set(i, j, tint(WOOD[i % 3], .9 + .25 * rnd(i, j // 3)))
-            wrap = (j + i // 3) % 11
-            if wrap < 5:
-                c.set(i, j, tint(BONE[int(rnd('wrap', i, j) * 3)], (1.05, .97, .92, .84, .66)[wrap]))
-    return c
-
-
 def miraj_shaft(w, h, frame):
     c = Canvas(w, h)
     for j in range(h):
@@ -236,6 +229,42 @@ def miraj_shaft(w, h, frame):
     for top in range(13, h, 14):
         c.rect(0, top, w, 1, BRONZE[3])
     return c
+
+
+def grooved(w, h, frame):
+    """Bone with carved chevrons: a dark cut below a light edge."""
+    c = plain(BONE, 21)(w, h, frame)
+    for j in range(h):
+        for i in range(w):
+            k = (j + abs(i - w / 2 + .5)) % 5
+            if k < 2:
+                c.set(i, j, CARVED[1] if k < 1 else BONE[3])
+    return c
+
+
+def runes(w, h, frame):
+    c = plain(BONE, 22)(w, h, frame)
+    c.frame((BONE[2], CARVED[0], BONE[3], CARVED[1]))
+    for y in range(2, h - 3, 5):
+        for dx, dy in ((0, 0), (1, 1), (0, 2), (-1, 1)):
+            c.set(w // 2 + dx, y + dy, CARVED[1])
+    return c
+
+
+@functools.cache
+def wrapped(palette):
+    """A grip with a cord wound around it."""
+    def paint(w, h, frame):
+        c = Canvas(w, h)
+        for j in range(h):
+            for i in range(w):
+                turn = (j + i // 2) % 4
+                if palette is SHADOW:
+                    c.set(i, j, SHADOW[3 if turn == 0 else 0])
+                else:
+                    c.set(i, j, tint(palette[turn // 2], 1.25 if turn == 0 else .95))
+        return c
+    return paint
 
 
 # Moving paints.
@@ -336,6 +365,39 @@ def eye(w, h, frame):
             d = math.hypot(x, y) + flare + .1 * (rnd(i, j) - .5)
             c.set(i, j, (30, 12, 10) if abs(x) < .24 and abs(y) < .5 else (255, 226, 160) if d < .5
                   else (250, 150, 50) if d < .74 else (208, 72, 22) if d < 1.02 else (104, 30, 18))
+    return c
+
+
+@functools.cache
+def split_eye(mirrored):
+    """Burning on the side of bone, and pale on the side of shadow."""
+    def paint(w, h, frame):
+        c = eye(w, h, frame)
+        for row in c.px:
+            for i in range(w // 2):
+                light = sum(row[i][:3]) / 600
+                row[i] = (*(min(255, round(p * light * .9 + 10)) for p in PALE), 255)
+            if mirrored:
+                row.reverse()
+        return c
+    return paint
+
+
+def pale_eye(w, h, frame):
+    c = Canvas(w, h)
+    for j in range(h):
+        for i in range(w):
+            d = math.hypot((i + .5) / w * 2 - 1, (j + .5) / h * 2 - 1)
+            c.set(i, j, PALE if d < .6 else (96, 104, 140) if d < 1 else SHADOW[1])
+    return c
+
+
+def seam(w, h, frame):
+    """Fire that runs along it."""
+    c = Canvas(w, h)
+    for j in range(h):
+        glow = .5 + .5 * math.sin((j / 9 - frame / FRAMES) * math.tau)
+        c.rect(0, j, w, 1, (255, 214, 110) if glow > .75 else (250, 150, 50) if glow > .3 else (214, 84, 26))
     return c
 
 
@@ -631,65 +693,72 @@ def kalkabot():
 
 
 def nasnas():
-    """Half a being: one side is bound wood, the other carved stone."""
+    """The Reaching Hand: one half of it is bone, the other shadow, and it grips an eye that is split as well."""
     s = Staff('nasnas_staff')
-    s.box((-1.2, -SHAFT, -1.2), (1.2, SHAFT, 1.2), {'side': nasnas_shaft}, both=False)
-    wood, gold = plain(WOOD, 1), plain(GOLD, 2)
+    bone, joint = plain(BONE, 8), plain((BONE[2], BONE[0], (158, 146, 124), BONE[1]), 9)
+    shade, dusk = framed(SHADOW, RIM, 3), framed(SHADOW, RIM, 11)
+    collar = framed(GOLD, GOLD, 5)
 
-    def bound(w, h, frame):
-        c = Canvas(w, h)
-        for j in range(h):
-            for i in range(w):
-                c.set(i, j, tint(WOOD[i // 2 % 3], .85 + .3 * rnd(i, j // 4)))
-        for top in (6, 15):
-            for i in range(w):
-                for j in range(2):
-                    c.set(i, top + j + i // 5 % 2, tint(BONE[int(rnd(i, j, top) * 3)], 1 - .2 * j))
-        return c
+    # The shaft: a spine of carved pieces beside a broken shadow, held together by the seam.
+    s.box((-.16, -SHAFT, -1.22), (.16, SHAFT, 1.22), seam, moving=True, both=False)
 
-    def carved(w, h, frame):
-        c = plain(BONE, 4)(w, h, frame)
-        for top in (2, h - 11):
-            c.frame((BONE[2], (136, 124, 104), BONE[3], (120, 108, 90)), 1, top, w - 2, 9)
-            c.frame(((150, 138, 118),) * 4, w // 2 - 2, top + 3, 4, 4)
-            c.set(w // 2, top + 5, (120, 108, 90))
-        return c
+    def half(y0, y1, inner, outer, deep, paint):
+        """A piece on one side of the shaft, and the same one below the grip."""
+        for sign in (1, -1):
+            low, high = sorted((sign * y0, sign * y1))
+            left, right = sorted((inner, outer))
+            s.box((left, low, -deep), (right, high, deep), paint, both=False)
 
-    s.slab(1.7, 0, .7, gold)
-    s.slab(1.95, .7, 1.4, wood)
-    s.slab(2.95, 1.4, 2.2, gold)
-    s.box((-2.3, 2.2, -2.3), (0, 7.2, 2.3), bound)
-    s.box((0, 2.2, -2.4), (2.4, 7.2, 2.4), carved)
-    s.slab(3, 7.2, 7.9, gold)
-    s.slab(2.6, 7.9, 8.3, gold)
-    s.slab(1.9, 8.3, 8.7, gold)
+    y = 3.4
+    for height, out, deep, paint in ((.5, 1.62, 1.45, bone), (1.5, 1.2, 1.05, grooved), (.45, 1.5, 1.35, bone), (1.5, 1.2, 1.05, runes),
+                                     (.45, 1.5, 1.35, bone), (1.5, 1.25, 1.1, grooved), (.7, 1.65, 1.5, bone)):
+        half(y, y + height, .16, out, deep, paint)
+        y += height
+    y = 3.4
+    for n, (height, out, deep) in enumerate(((.8, 1.5, 1.4), (1.1, 1.1, 1), (.7, 1.45, 1.2), (1.2, 1.05, 1.05), (.6, 1.6, 1.3),
+                                             (1, 1.15, 1), (1.2, 1.45, 1.25))):
+        half(y, y + height, -.16, -out, deep, shade if n % 2 else dusk)
+        y += height
+    # Splinters of shadow that came loose.
+    for x, y, size in ((-1.95, 4.6, .22), (-2.2, 6.9, .3), (-1.9, 8.6, .18)):
+        for at in (y, -y):
+            s.box((x - size, at - size, -size), (x + size, at + size, size), shade, turn=('z', 45, (x, at, 0)), both=False)
+    half(3, 3.4, -1.35, 1.35, 1.35, collar)
+    s.box((.16, -3, -.92), (1, 3, .92), wrapped(WOOD), both=False)
+    s.box((-1, -3, -.92), (-.16, 3, .92), wrapped(SHADOW), both=False)
 
-    for sign in (-1, 1):
-        z = sign * 2.5
-        s.box((-1, 3.9, z - .14), (1, 5.9, z + .14), framed(GOLD, GOLD, 5), turn=('z', 45, (0, 4.9, 0)))
-        s.box((-.7, 4.2, z - .3), (.7, 5.6, z + .3), eye, moving=True)
-        # A chain from the eye to a charm on the ring, and another charm hanging off the ring.
-        for k in range(3):
-            half = .14 + k % 2 * .12
-            s.box((-half, 2.5 + k * .42, z - .08), (half, 2.9 + k * .42, z + .08), gold)
-        z = sign * 3
-        s.box((-.55, 1.3, z - .12), (.55, 2.4, z + .12), framed(GOLD, GOLD, 6))
-        s.box((-.2, 1.65, z - .18), (.2, 2.05, z + .18), plain(WOOD, 3))
-        s.box((-2.2, -.5, z - .1), (-1.5, 1.5, z + .1), framed(((96, 66, 24),) * 4, GOLD, 7))
+    # The wrist and the palm.
+    s.box((0, 0, -1.75), (1.75, .8, 1.75), collar)
+    s.box((-1.75, 0, -1.75), (0, .8, 1.75), shade)
+    s.box((0, .8, -1.3), (1.35, 1.5, 1.3), bone)
+    s.box((-1.35, .8, -1.3), (0, 1.5, 1.3), dusk)
+    s.box((-.16, 1.5, -1.5), (.16, 4.6, 1.5), seam, moving=True)
+    s.box((.16, 1.5, -.95), (1.3, 2.6, .95), bone)
+    s.box((-1.3, 1.5, -.95), (-.16, 2.6, .95), shade)
+    s.box((.16, 2.5, -1.2), (2.3, 4.6, 1.2), runes)
+    s.box((-2.3, 2.5, -1.2), (-.16, 4.6, 1.2), dusk)
+    s.box((1.2, 1.45, -1.3), (1.6, 2.55, 1.3), plain(GOLD, 2))
 
-    bone, shade = plain(BONE, 8), plain((BONE[2], BONE[0], (158, 146, 124), BONE[1]), 9)
-    for side in ('x+', 'x-'):
-        s.chain(side, 2.1, 5, 0, ((22.5, 1.5, .85, .86, wood), (45, .8, .8, .8, wood), (90, 1.9, .98, .94, bone),
-                                  (90, 1.5, .8, .78, shade), (112.5, 1.1, .6, .62, bone), (90, 1.5, .4, .42, bone)))
-        s.chain(side, 2.2, 3.2, 0, ((0, 1.3, .7, .7, bone), (45, .7, .62, .62, bone), (90, .7, .5, .5, shade),
-                                    (157.5, .6, .34, .4, bone)))
+    def fingers(side, first, second):
+        """Two fingers and a thumb. The shadow's are in pieces that float apart."""
+        long = ((67.5, 1.7, .85, .85, first), (90, .45, 1.05, 1.05, second), (90, 1.7, .75, .75, first),
+                (112.5, .4, .95, .95, second), (112.5, 1.6, .62, .62, first), (135, 1.5, .4, .4, second))
+        thumb = ((22.5, 1.2, .8, .8, first), (67.5, 1.5, .65, .65, second), (90, 1.1, .4, .4, first))
+        for reach, y, offset, segments in ((1.7, 4.3, -.85, long), (1.7, 4.3, .85, long), (2.1, 3.2, 0, thumb)):
+            if side == 'x+':
+                s.chain(side, reach, y, offset, segments)
+                continue
+            for angle, length, thick, wide, paint in segments:
+                dx, dy = math.cos(math.radians(angle)) * length, math.sin(math.radians(angle)) * length
+                s.chain(side, reach + dx * .1, y + dy * .1, offset, ((angle, length * .8, thick, wide, paint),))
+                reach, y = reach + dx, y + dy
 
-    # A bone flame with an eye in it.
-    for half, deep, y0, y1 in ((.8, .5, 8.7, 9.1), (1.2, .55, 9.1, 9.5), (1.5, .6, 9.5, 10.7), (1.15, .5, 10.7, 11.3),
-                               (.8, .42, 11.3, 12), (.5, .34, 12, 12.9), (.26, .24, 12.9, 14)):
-        s.box((-half, y0, -deep), (half, y1, deep), bone)
-    s.box((-.75, 9.35, -.78), (.75, 10.85, .78), {'north': eye, 'south': eye, 'all': plain(WOOD, 6)}, moving=True)
-    s.cross((0, 10.4, 0), 7, 5, motes(((176, 160, 128), (150, 132, 100), (44, 40, 44)), 7, 8))
+    fingers('x+', bone, joint)
+    fingers('x-', shade, dusk)
+    s.box((-1.5, 6.2, -1.5), (1.5, 9.2, 1.5), {'south': split_eye(False), 'north': split_eye(True), 'east': eye, 'west': pale_eye,
+                                               'all': plain(((104, 30, 18), (130, 44, 20), (84, 24, 16), (150, 60, 24)), 5)}, moving=True)
+    s.cross((0, 8.6, 0), 7, 8, motes((LAVA[2], SHADOW[3], SHADOW[0]), 4, 10))
+    s.plane((-3.2, 8, 0), 4, 9, motes((SHADOW[3], SHADOW[1], (66, 58, 90), SHADOW[0]), 7, 16))
     s.save()
 
 

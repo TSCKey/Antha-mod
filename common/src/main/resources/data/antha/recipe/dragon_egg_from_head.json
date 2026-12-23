@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "dragon_egg",
+  "ingredients": [
+    {
+      "item": "antha:dragon_egg_shell"
+    },
+    {
+      "item": "minecraft:dragon_head"
+    }
+  ],
+  "result": {
+    "id": "minecraft:dragon_egg",
+    "count": 1
+  }
+}

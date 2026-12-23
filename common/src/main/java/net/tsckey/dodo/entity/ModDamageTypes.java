@@ -56,6 +56,23 @@ public class ModDamageTypes {
 
     public static final ResourceKey<DamageType> MIRAJ_DIVE = key("miraj_dive");
 
+    /** The Nasnas' slashes. */
+    public static final ResourceKey<DamageType> NASNAS_ATTACK = key("nasnas_attack");
+
+    /** His shadow's answer to them. */
+    public static final ResourceKey<DamageType> NASNAS_SHADOW = key("nasnas_shadow");
+
+    public static final ResourceKey<DamageType> NASNAS_ARM = key("nasnas_arm");
+
+    /** Pinned to the floor, as al-jathoom does with sleepers. */
+    public static final ResourceKey<DamageType> NASNAS_JATHOOM = key("nasnas_jathoom");
+
+    /** One with his shadow. */
+    public static final ResourceKey<DamageType> NASNAS_FUSED = key("nasnas_fused");
+
+    /** Falling off Iram. */
+    public static final ResourceKey<DamageType> IRAM_VOID = key("iram_void");
+
     private static ResourceKey<DamageType> key(String name) {
         return ResourceKey.create(Registries.DAMAGE_TYPE, Antha.id(name));
     }
@@ -69,7 +86,11 @@ public class ModDamageTypes {
         target.addEffect(new MobEffectInstance(MobEffects.POISON, ticks, 1), attacker);
     }
 
-    public static DamageSource of(Level world, ResourceKey<DamageType> type, Entity attacker) {
+    public static DamageSource of(Level world, ResourceKey<DamageType> type) {
+        return of(world, type, null);
+    }
+
+    public static DamageSource of(Level world, ResourceKey<DamageType> type, @Nullable Entity attacker) {
         return new DamageSource(world.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type), attacker);
     }
 

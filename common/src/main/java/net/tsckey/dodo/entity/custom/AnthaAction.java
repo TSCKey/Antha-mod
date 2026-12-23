@@ -11,7 +11,7 @@ public enum AnthaAction {
     WIND_UP,
     CHARGE,
     ROAR,
-    /** Coming up out of his spawn block. */
+    /** Coming up out of his spawn block, or the Nasnas out of the floor. */
     RISE,
     // Only the Slain does the rest.
     /** Kneeling in his chains until someone wakes him. */
@@ -54,7 +54,29 @@ public enum AnthaAction {
     /** On top of a rib. */
     PERCH,
     DIVE,
-    DAZED;
+    DAZED,
+    // Only the Nasnas does the rest, and his shadow some of it. They hop with CROUCH and HOP.
+    /** The same, but quickly. */
+    APPEAR,
+    SLASH,
+    /** His arm grows until it reaches someone. */
+    REACH,
+    /** Pulling them to him. */
+    DRAG,
+    /** It gets dark, and he and his shadow change places. */
+    TRADE,
+    /** Nowhere to be seen. */
+    HIDDEN,
+    /** Sinking into the floor. */
+    SINK,
+    /** Only a dark spot on the floor. */
+    SUNK,
+    /** On top of someone. */
+    PIN,
+    /** Becoming one with his shadow. */
+    FUSE,
+    /** Two wide slashes with both arms. */
+    SWEEP;
 
     private static final AnthaAction[] VALUES = values();
 

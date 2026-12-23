@@ -1,0 +1,13 @@
+{
+  "type": "antha:iram",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "antha:iram",
+      "features": false,
+      "lakes": false,
+      "layers": [],
+      "structure_overrides": []
+    }
+  }
+}

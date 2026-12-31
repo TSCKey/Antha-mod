@@ -20,7 +20,7 @@ sourceSets {
     if (sc.current.parsed >= "26.1") {
         val modern = rootProject.file("common/src/modern/java")
         val replaced = modern.walk().filter { it.isFile }.map { it.relativeTo(modern).invariantSeparatorsPath }.toSet() +
-                listOf("GameRulesInvoker", "BooleanRuleInvoker", "client/LevelRendererMixin").map { "net/tsckey/dodo/mixin/$it.java" }
+                listOf("GameRulesInvoker", "BooleanRuleInvoker", "IntegerRuleInvoker", "client/LevelRendererMixin").map { "net/tsckey/dodo/mixin/$it.java" }
         fun PatternFilterable.leaveOutReplaced() {
             exclude { it.relativePath.pathString in replaced && !it.file.startsWith(modern) }
             // JSON models can shine in the dark there.
@@ -100,7 +100,7 @@ tasks {
         )
         inputs.properties(values)
         if (sc.current.parsed >= "26.1") filesMatching("antha.mixins.json") {
-            val removed = Regex("\\s*\"(GameRulesInvoker|BooleanRuleInvoker|client\\.LevelRendererMixin)\",")
+            val removed = Regex("\\s*\"(GameRulesInvoker|BooleanRuleInvoker|IntegerRuleInvoker|client\\.LevelRendererMixin)\",")
             val added = listOf("ItemInHandLayerMixin", "ItemLayerAccessor", "ItemStateAccessor", "LivingEntityRenderStateMixin")
             filter { line -> if (removed.matches(line)) "" else line.replace("\"client\": [", "\"client\": [" + added.joinToString("") { "\"client.$it\", " }) }
         }

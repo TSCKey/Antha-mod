@@ -28,7 +28,7 @@ public class AnthaGameTests {
 
     private static final List<Class<?>> TESTS = List.of(AnthaStaffGameTest.class, AnthaItemsGameTest.class,
             ArkGameTest.class, EyeOfAnthaGameTest.class, AnthaFightGameTest.class, SlayedGameTest.class, KalkabotGameTest.class, MirajGameTest.class,
-            DreadGameTest.class, IramGameTest.class, NasnasGameTest.class, AdvancementGameTest.class);
+            DreadGameTest.class, IramGameTest.class, NasnasGameTest.class, AdvancementGameTest.class, BossScalingGameTest.class);
 
     @GameTestGenerator
     public static Collection<TestFunction> all() {
@@ -72,6 +72,7 @@ public class AnthaGameTests {
 
     private static void run(Class<?> tests, Method method, GameTestHelper context) {
         try {
+            AnthaFightGameTest.gearAdvantage(context, 100);
             method.invoke(tests.getConstructor().newInstance(), context);
         } catch (InvocationTargetException e) {
             if (e.getCause() instanceof RuntimeException failure) {

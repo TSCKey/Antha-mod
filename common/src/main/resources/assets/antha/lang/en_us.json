@@ -171,6 +171,10 @@
   "advancements.antha.beat_nasnas.description": "Beat Al-Nasnas in Iram",
   "gamerule.anthaPunishCreative": "Antha bosses execute creative players",
   "gamerule.anthaPunishCreative.description": "If off, bosses fight creative players like anyone else, without being able to hurt them",
+  "gamerule.anthaGearAdvantage": "How much overpowered gear helps against Antha bosses",
+  "gamerule.anthaGearAdvantage.description": "From 0 to 100. At 0, bosses match players with far better gear than vanilla. At 100, they don't",
+  "gamerule.antha.gear_advantage": "How much overpowered gear helps against Antha bosses",
+  "gamerule.antha.gear_advantage.description": "From 0 to 100. At 0, bosses match players with far better gear than vanilla. At 100, they don't",
   "gamerule.antha.punish_creative": "Antha bosses execute creative players",
   "gamerule.antha.punish_creative.description": "If off, bosses fight creative players like anyone else, without being able to hurt them"
 }

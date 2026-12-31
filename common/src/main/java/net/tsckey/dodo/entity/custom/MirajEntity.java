@@ -221,8 +221,8 @@ public class MirajEntity extends SealedBossEntity {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        return super.hurt(source, getAction() == AnthaAction.STUCK ? amount * STUCK_FACTOR : amount);
+    protected float getWeakness(DamageSource source) {
+        return getAction() == AnthaAction.STUCK ? STUCK_FACTOR : 1.0F;
     }
 
     @Override

@@ -25,7 +25,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(sc.properties["mod.java"
 if (sc.current.parsed >= "26.1") sourceSets.main {
     val modern = rootProject.file("common/src/modern/java")
     val replaced = modern.walk().filter { it.isFile }.map { it.relativeTo(modern).invariantSeparatorsPath }.toSet() +
-            listOf("GameRulesInvoker", "BooleanRuleInvoker", "client/LevelRendererMixin").map { "net/tsckey/dodo/mixin/$it.java" }
+            listOf("GameRulesInvoker", "BooleanRuleInvoker", "IntegerRuleInvoker", "client/LevelRendererMixin").map { "net/tsckey/dodo/mixin/$it.java" }
     java.srcDir(modern)
     java.exclude { it.relativePath.pathString in replaced && !it.file.startsWith(modern) }
 }

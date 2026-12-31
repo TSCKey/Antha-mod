@@ -88,6 +88,12 @@ public class AnthaFightGameTest {
         /*? if >=26.1 {*//*server.getGameRules().set(ModGameRules.PUNISH_CREATIVE, punish, server);*//*?} else {*/server.getGameRules().getRule(ModGameRules.PUNISH_CREATIVE).set(punish, server);/*?}*/
     }
 
+    /** Tests start with 100, so that hits do what they say even to players and bosses with a lot of health. */
+    static void gearAdvantage(GameTestHelper context, int percent) {
+        MinecraftServer server = context.getLevel().getServer();
+        /*? if >=26.1 {*//*server.getGameRules().set(ModGameRules.GEAR_ADVANTAGE, percent, server);*//*?} else {*/server.getGameRules().getRule(ModGameRules.GEAR_ADVANTAGE).set(percent, server);/*?}*/
+    }
+
     private static void clear(GameTestHelper context) {
         punishCreative(context, true);
         List<Entity> leftovers = new ArrayList<>();

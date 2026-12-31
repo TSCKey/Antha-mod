@@ -64,6 +64,7 @@ public class AnthaFight {
     private int phase = 1;
     /** The game allows no more than 1024 health. For many players a boss takes less damage instead, as if he had the rest too. */
     private float damageShare = 1.0F;
+    private final BossScaling scaling = new BossScaling();
     private boolean entering;
     private int entranceTicks;
     private boolean roarPending;
@@ -214,6 +215,10 @@ public class AnthaFight {
     /** What is left of every hit on him. */
     float getDamageShare() {
         return damageShare;
+    }
+
+    BossScaling getScaling() {
+        return scaling;
     }
 
     public int getPhase() {

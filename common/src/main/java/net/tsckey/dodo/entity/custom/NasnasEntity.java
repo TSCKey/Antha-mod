@@ -272,11 +272,21 @@ public class NasnasEntity extends AnthaEntity {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    protected float getWeakness(DamageSource source) {
+        return hitsShadow(source) ? SHADOW_SIDE_FACTOR : 1.0F;
+    }
+
+    private boolean hitsShadow(DamageSource source) {
         Vec3 from = source.getSourcePosition();
-        boolean shadow = isFused() && from != null && isShadowSide(from) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
-        boolean hurt = super.hurt(source, shadow ? amount * SHADOW_SIDE_FACTOR : amount);
+        return isFused() && from != null && isShadowSide(from) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean shadow = hitsShadow(source);
+        boolean hurt = super.hurt(source, amount);
         if (hurt && shadow && level() instanceof ServerLevel world) {
+            Vec3 from = source.getSourcePosition();
             // It gives way like smoke.
             Vec3 side = position().add(from.subtract(position()).multiply(1, 0, 1).normalize().scale(0.6));
             world.sendParticles(ParticleTypes.LARGE_SMOKE, side.x, getY(0.5), side.z, 12, 0.2, 0.7, 0.2, 0.02);

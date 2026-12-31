@@ -455,6 +455,8 @@ public class KalkabotGameTest {
         nestArena(context);
         ServerPlayer player = tank(context, 3, 3);
         KalkabotEntity kalkabot = awake(context);
+        // They would also push the player around, so that the shield points somewhere else.
+        withoutSpawn(context);
         context.runAtTickTime(80, () -> {
             ServerLevel world = context.getLevel();
             float health = kalkabot.getHealth();

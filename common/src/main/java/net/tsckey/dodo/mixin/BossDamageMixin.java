@@ -35,7 +35,8 @@ public abstract class BossDamageMixin extends LivingEntity {
         antha$healthBefore = getHealth() + getAbsorptionAmount();
     }
 
-    @Inject(method = "actuallyHurt", at = @At("TAIL"))
+    // Not TAIL: the game returns early once absorption takes a whole hit.
+    @Inject(method = "actuallyHurt", at = @At("RETURN"))
     private void antha$afterHit(CallbackInfo info, @Local(argsOnly = true) DamageSource source) {
         boolean boss = source.getEntity() instanceof AnthaEntity || source.getEntity() instanceof NasnasShadowEntity;
         if (!boss || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !(level() instanceof ServerLevel world)) {

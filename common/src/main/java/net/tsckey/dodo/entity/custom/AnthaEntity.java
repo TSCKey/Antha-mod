@@ -38,6 +38,7 @@ import net.tsckey.dodo.entity.ai.AnthaExecutionGoal;
 import net.tsckey.dodo.entity.ai.AnthaHoverGoal;
 import net.tsckey.dodo.entity.ai.AnthaMeleeGoal;
 import net.tsckey.dodo.entity.ai.AnthaRoarGoal;
+import org.jetbrains.annotations.Nullable;
 //? if <1.21 {
 /*import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.tsckey.dodo.entity.ai.PathFollower;
@@ -60,6 +61,10 @@ public class AnthaEntity extends Monster {
     private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(AnthaEntity.class, EntityDataSerializers.INT);
 
     private final AnthaFight fight = createFight();
+
+    /** While something hurts him. */
+    @Nullable
+    private DamageSource hurtBy;
 
     /** Client only: one running animation per action. */
     private final Map<AnthaAction, AnimationState> animations = new EnumMap<>(AnthaAction.class);
@@ -316,7 +321,32 @@ public class AnthaEntity extends Monster {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        return super.hurt(source, amount * fight.getDamageShare());
+        DamageSource outer = hurtBy;
+        // Meant to be final, such as a command.
+        hurtBy = source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) ? null : source;
+        try {
+            return super.hurt(source, amount * getHitFactor(source));
+        } finally {
+            hurtBy = outer;
+        }
+    }
+
+    private float getHitFactor(DamageSource source) {
+        return fight.getDamageShare() * getWeakness(source);
+    }
+
+    /** What a hit is multiplied by because of what he is doing, or where it comes from. */
+    protected float getWeakness(DamageSource source) {
+        return 1.0F;
+    }
+
+    /** Other mods can still change a hit after hurt, so this is where it is limited. */
+    @Override
+    public void setHealth(float health) {
+        if (hurtBy != null && health < getHealth() && level() instanceof ServerLevel world) {
+            health = getHealth() - fight.getScaling().limit(world, hurtBy, getHealth() - health, getHitFactor(hurtBy));
+        }
+        super.setHealth(health);
     }
 
     @Override

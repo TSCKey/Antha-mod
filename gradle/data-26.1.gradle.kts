@@ -50,6 +50,8 @@ fun glowingModel(file: File): Map<String, Any?> {
     return model
 }
 
+val advancementBackground = Regex("\"background\": \"(\\w+:)textures/([^\"]+)\\.png\"")
+
 val generate = tasks.register("generateModernResources") {
     val output = layout.buildDirectory.dir("generated/modern-resources")
     inputs.files(fileTree(assets.resolve("models")), fileTree(recipes), fileTree(assets.resolve("textures/item")), rootProject.file("gradle/data-26.1.gradle.kts"))
@@ -86,6 +88,8 @@ tasks.withType<AbstractCopyTask>().matching { it.name == "processResources" || i
             recipes.list()!!.map { "data/antha/recipe/$it" } + "assets/antha/models/block/antha_spawn_block.json"
     val generated = layout.buildDirectory.dir("generated/modern-resources").get().asFile
     exclude { !it.isDirectory && it.relativePath.pathString in own && !it.file.startsWith(modern) && !it.file.startsWith(generated) }
+    // Pictures are named without their folder and ending there.
+    filesMatching("data/*/advancement/*.json") { filter { line -> line.replace(advancementBackground, "\"background\": \"$1$2\"") } }
     eachFile {
         path = path.replace("tags/block/snow_layer_cannot_survive_on.json", "tags/block/cannot_support_snow_layer.json")
     }

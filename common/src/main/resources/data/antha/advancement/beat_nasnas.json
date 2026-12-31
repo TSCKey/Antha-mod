@@ -1,0 +1,20 @@
+{
+  "parent": "antha:enter_iram",
+  "display": {
+    "icon": {
+      "id": "antha:nasnas_staff"
+    },
+    "title": {
+      "translate": "advancements.antha.beat_nasnas.title"
+    },
+    "description": {
+      "translate": "advancements.antha.beat_nasnas.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "beaten": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

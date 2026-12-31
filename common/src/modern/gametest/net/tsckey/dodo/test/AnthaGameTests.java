@@ -30,7 +30,7 @@ public class AnthaGameTests {
 
     private static final List<Class<?>> TESTS = List.of(AnthaStaffGameTest.class, AnthaItemsGameTest.class,
             ArkGameTest.class, EyeOfAnthaGameTest.class, AnthaFightGameTest.class, SlayedGameTest.class, KalkabotGameTest.class, MirajGameTest.class,
-            DreadGameTest.class, IramGameTest.class, NasnasGameTest.class);
+            DreadGameTest.class, IramGameTest.class, NasnasGameTest.class, AdvancementGameTest.class);
 
     public static void register(RegisterGameTestsEvent event) {
         Map<String, Holder<TestEnvironmentDefinition<?>>> batches = new HashMap<>();

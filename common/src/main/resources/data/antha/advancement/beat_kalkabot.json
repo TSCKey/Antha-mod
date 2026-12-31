@@ -1,0 +1,20 @@
+{
+  "parent": "antha:beat_slayed",
+  "display": {
+    "icon": {
+      "id": "antha:kalkabot_staff"
+    },
+    "title": {
+      "translate": "advancements.antha.beat_kalkabot.title"
+    },
+    "description": {
+      "translate": "advancements.antha.beat_kalkabot.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "beaten": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

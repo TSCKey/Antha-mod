@@ -25,6 +25,10 @@ tasks.withType<ProcessResources>().configureEach {
     filesMatching("data/*/recipe/cooked_*.json") { filter { line -> line.replace(cookingResult, "$1$2") } }
     filesMatching("data/*/recipe/*.json") { filter { line -> line.replace(recipeResult, "\"item\": ") } }
     filesMatching("data/*/advancement/**/*.json") { filter { line -> line.replace(itemPredicate, "\"items\": [$1]") } }
+    // Icons name their item like results do, and a place is in a single structure.
+    filesMatching("data/*/advancement/*.json") {
+        filter { line -> line.replace(recipeResult, "\"item\": ").replace("\"structures\": ", "\"structure\": ") }
+    }
     // A random number's range has a level of its own there.
     filesMatching("data/*/worldgen/structure/*.json") {
         filter { line -> line.replace("\"min_inclusive\"", "\"value\": { \"min_inclusive\"").replace(rangeEnd, "$0 }") }

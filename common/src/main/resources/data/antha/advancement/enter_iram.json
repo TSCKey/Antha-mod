@@ -1,0 +1,22 @@
+{
+  "parent": "antha:beat_miraj",
+  "display": {
+    "icon": {
+      "id": "minecraft:red_bed"
+    },
+    "title": {
+      "translate": "advancements.antha.enter_iram.title"
+    },
+    "description": {
+      "translate": "advancements.antha.enter_iram.description"
+    }
+  },
+  "criteria": {
+    "arrived": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "antha:iram"
+      }
+    }
+  }
+}

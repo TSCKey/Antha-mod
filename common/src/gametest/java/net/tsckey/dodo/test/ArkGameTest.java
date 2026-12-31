@@ -1,5 +1,6 @@
 package net.tsckey.dodo.test;
 
+import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
@@ -9,6 +10,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -149,6 +151,19 @@ public class ArkGameTest {
         useOnTop(player, new ItemStack(Items.STONE, 5), floor);
         context.assertTrue(world.getBlockState(spot).is(Blocks.STONE), "creative players may build");
         context.succeed();
+    }
+
+    @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE, batch = "ark_found")
+    public void standingOnTheArkIsAnAdvancement(GameTestHelper context) {
+        BlockPos spot = arkAbove(context);
+        ServerPlayer player = AnthaFightGameTest.join(context, GameType.SURVIVAL, 0, 0, 0);
+        // The game does this every second.
+        CriteriaTriggers.LOCATION.trigger(player);
+        context.assertFalse(AdvancementGameTest.has(player, "find_ark"), "not there yet");
+        player.teleportTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+        CriteriaTriggers.LOCATION.trigger(player);
+        context.assertTrue(AdvancementGameTest.has(player, "find_ark"), "on the ark");
+        AnthaFightGameTest.finish(context);
     }
 
     @GameTest(template = AnthaGameTests.EMPTY_STRUCTURE)

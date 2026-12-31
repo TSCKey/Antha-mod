@@ -276,6 +276,7 @@ public class IramGameTest {
         context.runAfterDelay(ARRIVED, () -> {
             checkArrived(context, player);
             context.assertTrue(!ModEffects.hasDread(player), "still has Dread");
+            context.assertTrue(AdvancementGameTest.has(player, "enter_iram"), "no advancement for arriving");
             context.assertTrue(player.getHealth() == 20, "the fall hurt");
             ServerLevel iram = iram(context);
             context.assertTrue(iram.getBlockState(player.blockPosition().below()).is(ModBlocks.Burning_Crack), "not on the crack");

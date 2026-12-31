@@ -22,6 +22,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.tsckey.dodo.ModAdvancements;
 import net.tsckey.dodo.ModGameRules;
 import net.tsckey.dodo.block.AnthaSpawnBlock;
 import net.tsckey.dodo.entity.ModDamageTypes;
@@ -477,6 +478,13 @@ public class AnthaFight {
         antha.setHealth(antha.getMaxHealth());
         puff(world);
         antha.discard();
+    }
+
+    /** He was beaten by everyone who is still fighting, whoever landed the last hit. */
+    void creditFighters() {
+        if (!isEntering() && antha.level() instanceof ServerLevel world) {
+            fighters(world).forEach(player -> ModAdvancements.beat(player, antha.getType()));
+        }
     }
 
     /** Cleans up everything the fight leaves in the world. Safe to call more than once. */

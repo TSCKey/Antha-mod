@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "id": "antha:eye_of_antha"
+    },
+    "title": {
+      "translate": "advancements.antha.find_ark.title"
+    },
+    "description": {
+      "translate": "advancements.antha.find_ark.description"
+    },
+    "background": "minecraft:textures/block/dark_oak_planks.png"
+  },
+  "criteria": {
+    "on_the_ark": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structures": "antha:ark"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

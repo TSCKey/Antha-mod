@@ -247,6 +247,7 @@ public class AnthaEntity extends Monster {
     @Override
     public void die(DamageSource source) {
         super.die(source);
+        fight.creditFighters();
         fight.end();
     }
 
